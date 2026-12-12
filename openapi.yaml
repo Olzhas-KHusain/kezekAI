@@ -1,446 +1,1036 @@
 openapi: 3.1.0
 info:
   title: KezekAI API
-  version: 0.1.0
-  description: Contract for sign-in, public booking, business administration, and employee tasks.
+  version: 0.2.0
+  description: >-
+    Целевой контракт V1, редакция 2. Отличается от текущего каркаса. Политика доступа и переходов в SPEC.md. Авторизация
+    через HttpOnly cookie или Bearer.
 servers:
   - url: http://localhost:8000/api/v1
 paths:
   /auth/register:
     post:
       operationId: registerCustomer
-      summary: Create a customer account
+      summary: Создать клиента
+      tags:
+        - public
+      security: []
       requestBody:
         required: true
-        content:
-          application/json:
-            schema: {$ref: '#/components/schemas/RegisterInput'}
+        content: {application/json: {schema: {$ref: '#/components/schemas/RegisterInput'}}}
       responses:
-        '201':
-          description: Account created
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/Session'}
-        '409': {$ref: '#/components/responses/Conflict'}
+        '201': {description: Создать клиента, content: {application/json: {schema: {$ref: '#/components/schemas/Session'}}}}
+        '409': {$ref: '#/components/responses/E409'}
+        '422': {$ref: '#/components/responses/E422'}
+  /auth/register-owner:
+    post:
+      operationId: registerOwner
+      summary: Создать владельца и новый неопубликованный бизнес с графиком и выбранным шаблоном
+      tags:
+        - public
+      security: []
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/OwnerInput'}}}
+      responses:
+        '201': {description: Создать владельца и новый неопубликованный бизнес с графиком и выбранным шаблоном, content: {application/json: {schema: {$ref: '#/components/schemas/Session'}}}}
+        '409': {$ref: '#/components/responses/E409'}
+        '422': {$ref: '#/components/responses/E422'}
   /auth/token:
     post:
       operationId: login
-      summary: Sign in to a customer, employee, or admin account
+      summary: Войти по email и паролю
+      tags:
+        - public
+      security: []
       requestBody:
         required: true
-        content:
-          application/json:
-            schema: {$ref: '#/components/schemas/LoginInput'}
+        content: {application/json: {schema: {$ref: '#/components/schemas/LoginInput'}}}
       responses:
-        '200':
-          description: Signed in
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/Session'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
+        '200': {description: Войти по email и паролю, content: {application/json: {schema: {$ref: '#/components/schemas/Session'}}}}
+        '401': {$ref: '#/components/responses/E401'}
+        '422': {$ref: '#/components/responses/E422'}
   /auth/logout:
     post:
       operationId: logout
-      security: [{SessionCookie: []}]
+      summary: Очистить cookie сессии
+      tags:
+        - session
+      security:
+        - {SessionCookie: []}
+        - {BearerToken: []}
       responses:
-        '200':
-          description: Session cookie cleared
+        '200': {description: Очистить cookie сессии, content: {application/json: {schema: {$ref: '#/components/schemas/SignedOut'}}}}
+        '401': {$ref: '#/components/responses/E401'}
   /auth/me:
     get:
       operationId: getCurrentUser
-      security: [{SessionCookie: []}]
+      summary: Текущий пользователь
+      tags:
+        - session
+      security:
+        - {SessionCookie: []}
+        - {BearerToken: []}
       responses:
-        '200':
-          description: Current authenticated user and memberships
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/CurrentUser'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
+        '200': {description: Текущий пользователь, content: {application/json: {schema: {$ref: '#/components/schemas/CurrentUser'}}}}
+        '401': {$ref: '#/components/responses/E401'}
+  /public/templates:
+    get:
+      operationId: listTemplates
+      summary: Редактируемые шаблоны для старта
+      tags:
+        - public
+      security: []
+      responses:
+        '200': {description: Редактируемые шаблоны для старта, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Template'}}}}}
   /public/businesses/{slug}:
     get:
       operationId: getPublicBusiness
+      summary: Опубликованный каталог без частных адресов
+      tags:
+        - public
+      security: []
       parameters:
-        - {in: path, name: slug, required: true, schema: {type: string}}
+        - {name: slug, in: path, required: true, schema: {type: string, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$'}}
       responses:
-        '200':
-          description: Public booking page information
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/PublicBusiness'}
-        '404': {$ref: '#/components/responses/NotFound'}
-  /public/businesses/{slug}/recommendations:
-    post:
-      operationId: recommendServiceAndSlots
-      summary: Suggest services and free slots; never creates a booking
-      parameters:
-        - {in: path, name: slug, required: true, schema: {type: string}}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {$ref: '#/components/schemas/RecommendationInput'}
-      responses:
-        '200':
-          description: Recommendation candidates and source label
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/RecommendationResult'}
+        '200': {description: Опубликованный каталог без частных адресов, content: {application/json: {schema: {$ref: '#/components/schemas/PublicBusiness'}}}}
+        '404': {$ref: '#/components/responses/E404'}
+        '422': {$ref: '#/components/responses/E422'}
   /public/businesses/{slug}/availability:
     get:
       operationId: listAvailableSlots
+      summary: Сумма, длительность и уникальные старты при наличии подходящего исполнителя
+      tags:
+        - public
+      security: []
       parameters:
-        - {in: path, name: slug, required: true, schema: {type: string}}
-        - {in: query, name: service_id, required: true, schema: {type: string, format: uuid}}
-        - {in: query, name: day, required: true, schema: {type: string, format: date}}
+        - {name: slug, in: path, required: true, schema: {type: string, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$'}}
+        - {name: service_id, in: query, required: true, schema: {type: string, format: uuid}}
+        - {name: addon_ids, in: query, required: false, schema: {type: array, items: {type: string, format: uuid}, uniqueItems: true}, style: form, explode: true}
+        - {name: day, in: query, required: true, schema: {type: string, format: date}}
       responses:
-        '200':
-          description: Available start times in Asia/Almaty
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/AvailabilityResult'}
+        '200': {description: 'Сумма, длительность и уникальные старты при наличии подходящего исполнителя', content: {application/json: {schema: {$ref: '#/components/schemas/AvailabilityResult'}}}}
+        '404': {$ref: '#/components/responses/E404'}
+        '422': {$ref: '#/components/responses/E422'}
   /bookings:
     post:
       operationId: createBooking
-      security: [{SessionCookie: []}]
+      summary: Проверить расчёт и адрес, зарезервировать сотрудника и создать requested
+      tags:
+        - customer
+      security:
+        - {SessionCookie: []}
+        - {BearerToken: []}
+      x-role: customer
       parameters:
-        - {in: header, name: Idempotency-Key, required: true, schema: {type: string, minLength: 8}}
+        - {name: Idempotency-Key, in: header, required: true, schema: {type: string, minLength: 8, maxLength: 120, description: Повтор от того же пользователя с тем же телом и маршрутом возвращает текущее состояние без повторных эффектов. Другое содержимое с тем же ключом даёт 409.}}
       requestBody:
         required: true
-        content:
-          application/json:
-            schema: {$ref: '#/components/schemas/CreateBookingInput'}
+        content: {application/json: {schema: {$ref: '#/components/schemas/CreateBookingInput'}}}
       responses:
-        '201':
-          description: Booking requested
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/Booking'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '409': {$ref: '#/components/responses/Conflict'}
-        '422': {$ref: '#/components/responses/InvalidInput'}
+        '201': {description: 'Проверить расчёт и адрес, зарезервировать сотрудника и создать requested', content: {application/json: {schema: {$ref: '#/components/schemas/Booking'}}}}
+        '401': {$ref: '#/components/responses/E401'}
+        '403': {$ref: '#/components/responses/E403'}
+        '404': {$ref: '#/components/responses/E404'}
+        '409': {$ref: '#/components/responses/E409'}
+        '422': {$ref: '#/components/responses/E422'}
   /bookings/mine:
     get:
       operationId: listMyBookings
-      security: [{SessionCookie: []}]
+      summary: Свои записи со снимками
+      tags:
+        - customer
+      security:
+        - {SessionCookie: []}
+        - {BearerToken: []}
+      x-role: customer
       responses:
-        '200':
-          description: Bookings belonging to the authenticated customer only
-          content:
-            application/json:
-              schema: {type: array, items: {$ref: '#/components/schemas/Booking'}}
+        '200': {description: Свои записи со снимками, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Booking'}}}}}
+        '401': {$ref: '#/components/responses/E401'}
+        '403': {$ref: '#/components/responses/E403'}
   /bookings/{booking_id}/cancel:
     post:
       operationId: cancelBooking
-      security: [{SessionCookie: []}]
+      summary: Отменить свою requested или confirmed до начала работы вместе с assigned
+      tags:
+        - customer
+      security:
+        - {SessionCookie: []}
+        - {BearerToken: []}
+      x-role: customer
       parameters:
-        - {in: path, name: booking_id, required: true, schema: {type: string, format: uuid}}
+        - {name: booking_id, in: path, required: true, schema: {type: string, format: uuid}}
+        - {name: Idempotency-Key, in: header, required: true, schema: {type: string, minLength: 8, maxLength: 120, description: Повтор от того же пользователя с тем же телом и маршрутом возвращает текущее состояние без повторных эффектов. Другое содержимое с тем же ключом даёт 409.}}
       responses:
-        '200':
-          description: Booking cancelled idempotently
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/Booking'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '404': {$ref: '#/components/responses/NotFound'}
+        '200': {description: Отменить свою requested или confirmed до начала работы вместе с assigned, content: {application/json: {schema: {$ref: '#/components/schemas/Booking'}}}}
+        '401': {$ref: '#/components/responses/E401'}
+        '403': {$ref: '#/components/responses/E403'}
+        '404': {$ref: '#/components/responses/E404'}
+        '409': {$ref: '#/components/responses/E409'}
+        '422': {$ref: '#/components/responses/E422'}
   /admin/business:
     get:
       operationId: getAdminBusiness
-      security: [{SessionCookie: []}]
+      summary: Настройки своего бизнеса и путь записи
+      tags:
+        - admin
+      security:
+        - {SessionCookie: []}
+        - {BearerToken: []}
+      x-role: admin
       responses:
-        '200':
-          description: Business owned by the authenticated admin
-          content:
-            application/json:
-              schema: {type: object, required: [id, name, slug], properties: {id: {type: string, format: uuid}, name: {type: string}, slug: {type: string}, address: {type: [string, 'null']}}}
-        '403': {$ref: '#/components/responses/Forbidden'}
+        '200': {description: Настройки своего бизнеса и путь записи, content: {application/json: {schema: {$ref: '#/components/schemas/Business'}}}}
+        '401': {$ref: '#/components/responses/E401'}
+        '403': {$ref: '#/components/responses/E403'}
+    put:
+      operationId: updateBusiness
+      summary: Изменить профиль и режим при сохранении ссылки
+      tags:
+        - admin
+      security:
+        - {SessionCookie: []}
+        - {BearerToken: []}
+      x-role: admin
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/BusinessInput'}}}
+      responses:
+        '200': {description: Изменить профиль и режим при сохранении ссылки, content: {application/json: {schema: {$ref: '#/components/schemas/Business'}}}}
+        '401': {$ref: '#/components/responses/E401'}
+        '403': {$ref: '#/components/responses/E403'}
+        '422': {$ref: '#/components/responses/E422'}
+  /admin/business/publish:
+    post:
+      operationId: publishBusiness
+      summary: Опубликовать настроенный бизнес с доступной услугой и исполнителем
+      tags:
+        - admin
+      security:
+        - {SessionCookie: []}
+        - {BearerToken: []}
+      x-role: admin
+      responses:
+        '200': {description: Опубликовать настроенный бизнес с доступной услугой и исполнителем, content: {application/json: {schema: {$ref: '#/components/schemas/Business'}}}}
+        '401': {$ref: '#/components/responses/E401'}
+        '403': {$ref: '#/components/responses/E403'}
+        '409': {$ref: '#/components/responses/E409'}
   /admin/services:
     get:
       operationId: listAdminServices
-      security: [{SessionCookie: []}]
+      summary: Услуги с дополнениями
+      tags:
+        - admin
+      security:
+        - {SessionCookie: []}
+        - {BearerToken: []}
+      x-role: admin
       responses:
-        '200':
-          description: Services for this admin's business
-          content:
-            application/json:
-              schema: {type: array, items: {$ref: '#/components/schemas/Service'}}
+        '200': {description: Услуги с дополнениями, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Service'}}}}}
+        '401': {$ref: '#/components/responses/E401'}
+        '403': {$ref: '#/components/responses/E403'}
     post:
       operationId: createAdminService
-      security: [{SessionCookie: []}]
+      summary: Добавить услугу с дополнениями
+      tags:
+        - admin
+      security:
+        - {SessionCookie: []}
+        - {BearerToken: []}
+      x-role: admin
       requestBody:
         required: true
-        content:
-          application/json:
-            schema: {$ref: '#/components/schemas/ServiceInput'}
+        content: {application/json: {schema: {$ref: '#/components/schemas/ServiceInput'}}}
       responses:
-        '201':
-          description: Service created for the admin's business
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/Service'}
+        '201': {description: Добавить услугу с дополнениями, content: {application/json: {schema: {$ref: '#/components/schemas/Service'}}}}
+        '401': {$ref: '#/components/responses/E401'}
+        '403': {$ref: '#/components/responses/E403'}
+        '422': {$ref: '#/components/responses/E422'}
+  /admin/services/{service_id}:
+    put:
+      operationId: updateAdminService
+      summary: Заменить условия услуги и набор дополнений без изменения прошлых снимков
+      tags:
+        - admin
+      security:
+        - {SessionCookie: []}
+        - {BearerToken: []}
+      x-role: admin
+      parameters:
+        - {name: service_id, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/ServiceInput'}}}
+      responses:
+        '200': {description: Заменить условия услуги и набор дополнений без изменения прошлых снимков, content: {application/json: {schema: {$ref: '#/components/schemas/Service'}}}}
+        '401': {$ref: '#/components/responses/E401'}
+        '403': {$ref: '#/components/responses/E403'}
+        '404': {$ref: '#/components/responses/E404'}
+        '422': {$ref: '#/components/responses/E422'}
   /admin/team:
     get:
       operationId: listAdminTeam
-      security: [{SessionCookie: []}]
+      summary: Команда и доступные каждому услуги
+      tags:
+        - admin
+      security:
+        - {SessionCookie: []}
+        - {BearerToken: []}
+      x-role: admin
       responses:
-        '200':
-          description: Staff and admins belonging to this business
-          content:
-            application/json:
-              schema: {type: array, items: {type: object, properties: {id: {type: string, format: uuid}, name: {type: string}, email: {type: string, format: email}, role: {type: string, enum: [employee, admin]}}}}
+        '200': {description: Команда и доступные каждому услуги, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/TeamMember'}}}}}
+        '401': {$ref: '#/components/responses/E401'}
+        '403': {$ref: '#/components/responses/E403'}
     post:
       operationId: addEmployee
-      security: [{SessionCookie: []}]
+      summary: Добавить сотрудника и назначить услуги
+      tags:
+        - admin
+      security:
+        - {SessionCookie: []}
+        - {BearerToken: []}
+      x-role: admin
       requestBody:
         required: true
-        content:
-          application/json:
-            schema: {type: object, required: [email, name, temporary_password], properties: {email: {type: string, format: email}, name: {type: string}, temporary_password: {type: string, minLength: 12, writeOnly: true}}}
+        content: {application/json: {schema: {$ref: '#/components/schemas/EmployeeInput'}}}
       responses:
-        '201':
-          description: Employee provisioned in the admin's business
+        '201': {description: Добавить сотрудника и назначить услуги, content: {application/json: {schema: {$ref: '#/components/schemas/TeamMember'}}}}
+        '401': {$ref: '#/components/responses/E401'}
+        '403': {$ref: '#/components/responses/E403'}
+        '404': {$ref: '#/components/responses/E404'}
+        '409': {$ref: '#/components/responses/E409'}
+        '422': {$ref: '#/components/responses/E422'}
+  /admin/team/{employee_user_id}/services:
+    put:
+      operationId: setEmployeeServices
+      summary: Заменить список услуг своего сотрудника
+      tags:
+        - admin
+      security:
+        - {SessionCookie: []}
+        - {BearerToken: []}
+      x-role: admin
+      parameters:
+        - {name: employee_user_id, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/QualificationInput'}}}
+      responses:
+        '200': {description: Заменить список услуг своего сотрудника, content: {application/json: {schema: {$ref: '#/components/schemas/TeamMember'}}}}
+        '401': {$ref: '#/components/responses/E401'}
+        '403': {$ref: '#/components/responses/E403'}
+        '404': {$ref: '#/components/responses/E404'}
+        '422': {$ref: '#/components/responses/E422'}
   /admin/hours:
     get:
-      operationId: getBusinessHours
-      security: [{SessionCookie: []}]
+      operationId: getAdminHours
+      summary: Оба расписания в Asia/Almaty
+      tags:
+        - admin
+      security:
+        - {SessionCookie: []}
+        - {BearerToken: []}
+      x-role: admin
       responses:
-        '200':
-          description: Business and employee weekly hours in Asia/Almaty
+        '200': {description: Оба расписания в Asia/Almaty, content: {application/json: {schema: {$ref: '#/components/schemas/Hours'}}}}
+        '401': {$ref: '#/components/responses/E401'}
+        '403': {$ref: '#/components/responses/E403'}
     put:
-      operationId: replaceBusinessHours
-      security: [{SessionCookie: []}]
+      operationId: replaceAdminHours
+      summary: Заменить графики своего бизнеса и его сотрудников
+      tags:
+        - admin
+      security:
+        - {SessionCookie: []}
+        - {BearerToken: []}
+      x-role: admin
       requestBody:
         required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [business_hours, employee_hours]
-              properties:
-                business_hours: {type: array, items: {$ref: '#/components/schemas/HoursEntry'}}
-                employee_hours: {type: array, items: {$ref: '#/components/schemas/EmployeeHoursEntry'}}
+        content: {application/json: {schema: {$ref: '#/components/schemas/HoursInput'}}}
       responses:
-        '200':
-          description: Weekly hours replaced for this business
+        '200': {description: Заменить графики своего бизнеса и его сотрудников, content: {application/json: {schema: {$ref: '#/components/schemas/HoursSaved'}}}}
+        '401': {$ref: '#/components/responses/E401'}
+        '403': {$ref: '#/components/responses/E403'}
+        '404': {$ref: '#/components/responses/E404'}
+        '422': {$ref: '#/components/responses/E422'}
   /admin/bookings:
     get:
-      operationId: listBusinessBookings
-      security: [{SessionCookie: []}]
+      operationId: listAdminBookings
+      summary: Записи и данные для календаря своего бизнеса
+      tags:
+        - admin
+      security:
+        - {SessionCookie: []}
+        - {BearerToken: []}
+      x-role: admin
       responses:
-        '200':
-          description: Bookings for the authenticated admin's business only
-          content:
-            application/json:
-              schema: {type: array, items: {$ref: '#/components/schemas/Booking'}}
-        '403': {$ref: '#/components/responses/Forbidden'}
+        '200': {description: Записи и данные для календаря своего бизнеса, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/AdminBooking'}}}}}
+        '401': {$ref: '#/components/responses/E401'}
+        '403': {$ref: '#/components/responses/E403'}
+  /admin/bookings/{booking_id}/candidates:
+    get:
+      operationId: listCandidates
+      summary: Доступные сотрудники для сохранённого интервала с исключением своей записи
+      tags:
+        - admin
+      security:
+        - {SessionCookie: []}
+        - {BearerToken: []}
+      x-role: admin
+      parameters:
+        - {name: booking_id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200': {description: Доступные сотрудники для сохранённого интервала с исключением своей записи, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Candidate'}}}}}
+        '401': {$ref: '#/components/responses/E401'}
+        '403': {$ref: '#/components/responses/E403'}
+        '404': {$ref: '#/components/responses/E404'}
+        '409': {$ref: '#/components/responses/E409'}
+        '422': {$ref: '#/components/responses/E422'}
   /admin/bookings/{booking_id}/confirm:
     post:
       operationId: confirmBooking
-      security: [{SessionCookie: []}]
+      summary: Подтвердить requested и создать одно assigned у выбранного исполнителя
+      tags:
+        - admin
+      security:
+        - {SessionCookie: []}
+        - {BearerToken: []}
+      x-role: admin
       parameters:
-        - {in: path, name: booking_id, required: true, schema: {type: string, format: uuid}}
+        - {name: booking_id, in: path, required: true, schema: {type: string, format: uuid}}
+        - {name: Idempotency-Key, in: header, required: true, schema: {type: string, minLength: 8, maxLength: 120, description: Повтор от того же пользователя с тем же телом и маршрутом возвращает текущее состояние без повторных эффектов. Другое содержимое с тем же ключом даёт 409.}}
       requestBody:
         required: true
-        content:
-          application/json:
-            schema: {type: object, required: [employee_user_id], properties: {employee_user_id: {type: string, format: uuid}}}
+        content: {application/json: {schema: {$ref: '#/components/schemas/ConfirmInput'}}}
       responses:
-        '200':
-          description: Confirmed booking with an assigned job
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/Booking'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '409': {$ref: '#/components/responses/Conflict'}
+        '200': {description: Подтвердить requested и создать одно assigned у выбранного исполнителя, content: {application/json: {schema: {$ref: '#/components/schemas/AdminBooking'}}}}
+        '401': {$ref: '#/components/responses/E401'}
+        '403': {$ref: '#/components/responses/E403'}
+        '404': {$ref: '#/components/responses/E404'}
+        '409': {$ref: '#/components/responses/E409'}
+        '422': {$ref: '#/components/responses/E422'}
+  /admin/bookings/{booking_id}/reassign:
+    post:
+      operationId: reassignBooking
+      summary: Заменить исполнителя у confirmed с assigned в одной транзакции
+      tags:
+        - admin
+      security:
+        - {SessionCookie: []}
+        - {BearerToken: []}
+      x-role: admin
+      parameters:
+        - {name: booking_id, in: path, required: true, schema: {type: string, format: uuid}}
+        - {name: Idempotency-Key, in: header, required: true, schema: {type: string, minLength: 8, maxLength: 120, description: Повтор от того же пользователя с тем же телом и маршрутом возвращает текущее состояние без повторных эффектов. Другое содержимое с тем же ключом даёт 409.}}
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/AssignmentInput'}}}
+      responses:
+        '200': {description: Заменить исполнителя у confirmed с assigned в одной транзакции, content: {application/json: {schema: {$ref: '#/components/schemas/AdminBooking'}}}}
+        '401': {$ref: '#/components/responses/E401'}
+        '403': {$ref: '#/components/responses/E403'}
+        '404': {$ref: '#/components/responses/E404'}
+        '409': {$ref: '#/components/responses/E409'}
+        '422': {$ref: '#/components/responses/E422'}
   /admin/bookings/{booking_id}/cancel:
     post:
       operationId: adminCancelBooking
-      security: [{SessionCookie: []}]
+      summary: Отменить requested или confirmed до начала работы вместе с assigned
+      tags:
+        - admin
+      security:
+        - {SessionCookie: []}
+        - {BearerToken: []}
+      x-role: admin
       parameters:
-        - {in: path, name: booking_id, required: true, schema: {type: string, format: uuid}}
+        - {name: booking_id, in: path, required: true, schema: {type: string, format: uuid}}
+        - {name: Idempotency-Key, in: header, required: true, schema: {type: string, minLength: 8, maxLength: 120, description: Повтор от того же пользователя с тем же телом и маршрутом возвращает текущее состояние без повторных эффектов. Другое содержимое с тем же ключом даёт 409.}}
       responses:
-        '200':
-          description: Booking cancelled within the admin's business
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/Booking'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '404': {$ref: '#/components/responses/NotFound'}
+        '200': {description: Отменить requested или confirmed до начала работы вместе с assigned, content: {application/json: {schema: {$ref: '#/components/schemas/AdminBooking'}}}}
+        '401': {$ref: '#/components/responses/E401'}
+        '403': {$ref: '#/components/responses/E403'}
+        '404': {$ref: '#/components/responses/E404'}
+        '409': {$ref: '#/components/responses/E409'}
+        '422': {$ref: '#/components/responses/E422'}
+  /admin/integrations:
+    get:
+      operationId: getIntegrationStatus
+      summary: Состояние настроек без секретов
+      tags:
+        - admin
+      security:
+        - {SessionCookie: []}
+        - {BearerToken: []}
+      x-role: admin
+      responses:
+        '200': {description: Состояние настроек без секретов, content: {application/json: {schema: {$ref: '#/components/schemas/Integrations'}}}}
+        '401': {$ref: '#/components/responses/E401'}
+        '403': {$ref: '#/components/responses/E403'}
   /employee/jobs:
     get:
       operationId: listAssignedJobs
-      security: [{SessionCookie: []}]
+      summary: Свои задания за день, по умолчанию сегодня в Алматы
+      tags:
+        - employee
+      security:
+        - {SessionCookie: []}
+        - {BearerToken: []}
+      x-role: employee
+      parameters:
+        - {name: day, in: query, required: false, schema: {type: string, format: date}}
       responses:
-        '200':
-          description: Jobs assigned to the authenticated employee only
-          content:
-            application/json:
-              schema: {type: array, items: {$ref: '#/components/schemas/Job'}}
+        '200': {description: 'Свои задания за день, по умолчанию сегодня в Алматы', content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Job'}}}}}
+        '401': {$ref: '#/components/responses/E401'}
+        '403': {$ref: '#/components/responses/E403'}
+        '422': {$ref: '#/components/responses/E422'}
   /employee/jobs/{job_id}/status:
     post:
       operationId: updateAssignedJobStatus
-      security: [{SessionCookie: []}]
+      summary: Начать assigned или завершить in_progress вместе с записью
+      tags:
+        - employee
+      security:
+        - {SessionCookie: []}
+        - {BearerToken: []}
+      x-role: employee
       parameters:
-        - {in: path, name: job_id, required: true, schema: {type: string, format: uuid}}
-        - {in: header, name: Idempotency-Key, required: true, schema: {type: string}}
+        - {name: job_id, in: path, required: true, schema: {type: string, format: uuid}}
+        - {name: Idempotency-Key, in: header, required: true, schema: {type: string, minLength: 8, maxLength: 120, description: Повтор от того же пользователя с тем же телом и маршрутом возвращает текущее состояние без повторных эффектов. Другое содержимое с тем же ключом даёт 409.}}
       requestBody:
         required: true
-        content:
-          application/json:
-            schema: {type: object, required: [status], properties: {status: {type: string, enum: [in_progress, completed]}}}
+        content: {application/json: {schema: {$ref: '#/components/schemas/JobStatusInput'}}}
       responses:
-        '200':
-          description: Job status updated according to the approved transition table
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/Job'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '409': {$ref: '#/components/responses/Conflict'}
+        '200': {description: Начать assigned или завершить in_progress вместе с записью, content: {application/json: {schema: {$ref: '#/components/schemas/Job'}}}}
+        '401': {$ref: '#/components/responses/E401'}
+        '403': {$ref: '#/components/responses/E403'}
+        '404': {$ref: '#/components/responses/E404'}
+        '409': {$ref: '#/components/responses/E409'}
+        '422': {$ref: '#/components/responses/E422'}
 components:
   securitySchemes:
     SessionCookie:
       type: apiKey
       in: cookie
       name: kezekai_session
+    BearerToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
   responses:
-    Unauthorized:
-      description: Missing or invalid authentication
-    Forbidden:
-      description: Authenticated actor lacks permission for this resource
-    NotFound:
-      description: Resource not found in the actor's authorized scope
-    Conflict:
-      description: Slot, idempotency key, or transition conflict
-    InvalidInput:
-      description: Request violates a booking or validation rule
+    E401:
+      description: Требуется вход или сессия истекла
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    E403:
+      description: Роль не разрешает действие
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    E404:
+      description: Объект отсутствует в разрешённой области
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    E409:
+      description: Конфликт времени, версии расчёта, состояния, уникальности или ключа повтора
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    E422:
+      description: Ошибка данных или нарушение правила ввода
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
   schemas:
     RegisterInput:
       type: object
-      required: [email, password, name]
+      additionalProperties: false
+      required:
+        - name
+        - email
+        - password
       properties:
+        name: {type: string, minLength: 1, pattern: \S, maxLength: 160}
         email: {type: string, format: email}
-        password: {type: string, minLength: 12, writeOnly: true}
-        name: {type: string, minLength: 1}
+        password: {type: string, minLength: 12, maxLength: 256, writeOnly: true}
     LoginInput:
       type: object
-      required: [email, password]
+      additionalProperties: false
+      required:
+        - email
+        - password
       properties:
         email: {type: string, format: email}
         password: {type: string, writeOnly: true}
-    Session:
-      type: object
-      required: [user]
-      properties:
-        user: {$ref: '#/components/schemas/CurrentUser'}
     CurrentUser:
       type: object
-      required: [id, name, email, role]
+      additionalProperties: false
+      required:
+        - id
+        - name
+        - email
+        - role
+        - business_id
       properties:
         id: {type: string, format: uuid}
-        name: {type: string}
+        name: {type: string, minLength: 1, pattern: \S, maxLength: 160}
         email: {type: string, format: email}
         role: {type: string, enum: [customer, employee, admin]}
         business_id: {type: [string, 'null'], format: uuid}
-    Service:
+    Session:
       type: object
-      required: [id, name, duration_minutes, buffer_minutes]
+      additionalProperties: false
+      required:
+        - user
+      properties:
+        user: {$ref: '#/components/schemas/CurrentUser'}
+    SignedOut:
+      type: object
+      additionalProperties: false
+      required:
+        - status
+      properties:
+        status: {const: signed_out}
+    OwnerInput:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - email
+        - password
+        - business_name
+        - slug
+        - mode
+        - address
+        - business_hours
+      properties:
+        name: {type: string, minLength: 1, pattern: \S, maxLength: 160}
+        email: {type: string, format: email}
+        password: {type: string, minLength: 12, maxLength: 256, writeOnly: true}
+        business_name: {type: string, minLength: 1, pattern: \S, maxLength: 160}
+        slug: {type: string, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$'}
+        mode: {type: string, enum: [at_business, at_customer]}
+        address: {type: [string, 'null'], maxLength: 500}
+        template: {$ref: '#/components/schemas/TemplateKey'}
+        business_hours: {type: array, items: {$ref: '#/components/schemas/HoursEntry'}}
+      allOf:
+        - {if: {properties: {mode: {const: at_business}}}, then: {properties: {address: {type: string, minLength: 1, pattern: \S, maxLength: 500}}}}
+    TemplateKey:
+      type: string
+      enum:
+        - cleaning
+        - car_wash
+        - barbershop
+    Template:
+      type: object
+      additionalProperties: false
+      required:
+        - key
+        - name
+        - mode
+        - services
+      properties:
+        key: {$ref: '#/components/schemas/TemplateKey'}
+        name: {type: string, minLength: 1, pattern: \S, maxLength: 160}
+        mode: {type: string, enum: [at_business, at_customer]}
+        services: {type: array, items: {$ref: '#/components/schemas/ServiceInput'}}
+    BusinessInput:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - mode
+        - address
+      properties:
+        name: {type: string, minLength: 1, pattern: \S, maxLength: 160}
+        mode: {type: string, enum: [at_business, at_customer]}
+        address: {type: [string, 'null'], maxLength: 500}
+      if:
+        properties: {mode: {const: at_business}}
+      then:
+        properties: {address: {type: string, minLength: 1, pattern: \S, maxLength: 500}}
+    Business:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - name
+        - mode
+        - address
+        - slug
+        - timezone
+        - published
+        - booking_path
       properties:
         id: {type: string, format: uuid}
-        name: {type: string}
-        description: {type: [string, 'null']}
-        duration_minutes: {type: integer, minimum: 1}
-        buffer_minutes: {type: integer, minimum: 0, default: 0}
+        name: {type: string, minLength: 1, pattern: \S, maxLength: 160}
+        mode: {type: string, enum: [at_business, at_customer]}
+        address: {type: [string, 'null'], maxLength: 500}
+        slug: {type: string, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$'}
+        timezone: {type: string, const: Asia/Almaty}
+        published: {type: boolean}
+        booking_path: {type: string, pattern: '^/book/[a-z0-9-]+$'}
+    AddonInput:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - price_kzt
+        - duration_minutes
+      properties:
+        name: {type: string, minLength: 1, pattern: \S, maxLength: 160}
+        price_kzt: {type: integer, minimum: 1}
+        duration_minutes: {type: integer, minimum: 1, maximum: 1440}
+    Addon:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - name
+        - price_kzt
+        - duration_minutes
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string, minLength: 1, pattern: \S, maxLength: 160}
+        price_kzt: {type: integer, minimum: 1}
+        duration_minutes: {type: integer, minimum: 1, maximum: 1440}
+    AddonSnapshot:
+      type: object
+      additionalProperties: false
+      required:
+        - addon_id
+        - name
+        - price_kzt
+        - duration_minutes
+      properties:
+        addon_id: {type: string, format: uuid}
+        name: {type: string, minLength: 1, pattern: \S, maxLength: 160}
+        price_kzt: {type: integer, minimum: 1}
+        duration_minutes: {type: integer, minimum: 1, maximum: 1440}
     ServiceInput:
       type: object
-      required: [name, duration_minutes]
+      additionalProperties: false
+      required:
+        - name
+        - price_kzt
+        - duration_minutes
       properties:
-        name: {type: string, minLength: 1}
-        description: {type: [string, 'null']}
+        name: {type: string, minLength: 1, pattern: \S, maxLength: 180}
+        description: {type: [string, 'null'], maxLength: 4000}
+        price_kzt: {type: integer, minimum: 0}
         duration_minutes: {type: integer, minimum: 1, maximum: 1440}
         buffer_minutes: {type: integer, minimum: 0, maximum: 1440, default: 0}
-    HoursEntry:
+        addons: {type: array, items: {$ref: '#/components/schemas/AddonInput'}}
+    Service:
       type: object
-      required: [weekday, opens_at, closes_at]
+      additionalProperties: false
+      required:
+        - id
+        - name
+        - description
+        - price_kzt
+        - duration_minutes
+        - buffer_minutes
+        - addons
       properties:
-        weekday: {type: integer, minimum: 0, maximum: 6}
-        opens_at: {type: string, format: time}
-        closes_at: {type: string, format: time}
-    EmployeeHoursEntry:
-      allOf:
-        - {$ref: '#/components/schemas/HoursEntry'}
-        - type: object
-          required: [employee_user_id]
-          properties:
-            employee_user_id: {type: string, format: uuid}
+        id: {type: string, format: uuid}
+        name: {type: string, minLength: 1, pattern: \S, maxLength: 180}
+        description: {type: [string, 'null'], maxLength: 4000}
+        price_kzt: {type: integer, minimum: 0}
+        duration_minutes: {type: integer, minimum: 1, maximum: 1440}
+        buffer_minutes: {type: integer, minimum: 0, maximum: 1440, default: 0}
+        addons: {type: array, items: {$ref: '#/components/schemas/Addon'}}
     PublicBusiness:
       type: object
-      required: [id, name, slug, timezone, services]
+      additionalProperties: false
+      required:
+        - id
+        - name
+        - mode
+        - address
+        - slug
+        - timezone
+        - services
       properties:
         id: {type: string, format: uuid}
-        name: {type: string}
-        slug: {type: string}
+        name: {type: string, minLength: 1, pattern: \S, maxLength: 160}
+        mode: {type: string, enum: [at_business, at_customer]}
+        address: {type: [string, 'null'], maxLength: 500}
+        slug: {type: string, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$'}
         timezone: {type: string, const: Asia/Almaty}
-        address: {type: [string, 'null']}
         services: {type: array, items: {$ref: '#/components/schemas/Service'}}
-    RecommendationInput:
+    EmployeeInput:
       type: object
-      required: [request_text]
+      additionalProperties: false
+      required:
+        - email
+        - name
+        - temporary_password
+        - service_ids
       properties:
-        request_text: {type: string, minLength: 2, maxLength: 2000}
-        preferred_date: {type: [string, 'null'], format: date}
-    RecommendationResult:
+        email: {type: string, format: email}
+        name: {type: string, minLength: 1, pattern: \S, maxLength: 160}
+        temporary_password: {type: string, minLength: 12, maxLength: 256, writeOnly: true}
+        service_ids: {type: array, items: {type: string, format: uuid}, uniqueItems: true}
+    TeamMember:
       type: object
-      required: [source, candidates]
+      additionalProperties: false
+      required:
+        - id
+        - name
+        - email
+        - role
+        - service_ids
       properties:
-        source: {type: string, enum: [ai, deterministic_fallback]}
-        candidates:
-          type: array
-          items:
-            type: object
-            required: [service_id, service_name, starts_at, reason]
-            properties:
-              service_id: {type: string, format: uuid}
-              service_name: {type: string}
-              starts_at: {type: string, format: date-time}
-              reason: {type: string}
+        id: {type: string, format: uuid}
+        name: {type: string, minLength: 1, pattern: \S, maxLength: 160}
+        email: {type: string, format: email}
+        role: {type: string, enum: [employee, admin]}
+        service_ids: {type: array, items: {type: string, format: uuid}, uniqueItems: true}
+    QualificationInput:
+      type: object
+      additionalProperties: false
+      required:
+        - service_ids
+      properties:
+        service_ids: {type: array, items: {type: string, format: uuid}, uniqueItems: true}
+    HoursEntry:
+      type: object
+      additionalProperties: false
+      required:
+        - weekday
+        - opens_at
+        - closes_at
+      properties:
+        weekday: {type: integer, minimum: 0, maximum: 6}
+        opens_at: {type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9](:00)?$'}
+        closes_at: {type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9](:00)?$'}
+    EmployeeHoursEntry:
+      type: object
+      additionalProperties: false
+      required:
+        - employee_user_id
+        - weekday
+        - opens_at
+        - closes_at
+      properties:
+        employee_user_id: {type: string, format: uuid}
+        weekday: {type: integer, minimum: 0, maximum: 6}
+        opens_at: {type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9](:00)?$'}
+        closes_at: {type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9](:00)?$'}
+    HoursInput:
+      type: object
+      additionalProperties: false
+      required:
+        - business_hours
+        - employee_hours
+      properties:
+        business_hours: {type: array, items: {$ref: '#/components/schemas/HoursEntry'}}
+        employee_hours: {type: array, items: {$ref: '#/components/schemas/EmployeeHoursEntry'}}
+    Hours:
+      type: object
+      additionalProperties: false
+      required:
+        - timezone
+        - business_hours
+        - employee_hours
+      properties:
+        timezone: {type: string, const: Asia/Almaty}
+        business_hours: {type: array, items: {$ref: '#/components/schemas/HoursEntry'}}
+        employee_hours: {type: array, items: {$ref: '#/components/schemas/EmployeeHoursEntry'}}
+    HoursSaved:
+      type: object
+      additionalProperties: false
+      required:
+        - status
+        - timezone
+      properties:
+        status: {const: updated}
+        timezone: {type: string, const: Asia/Almaty}
     AvailabilityResult:
       type: object
-      required: [timezone, service_id, date, slots]
+      additionalProperties: false
+      required:
+        - timezone
+        - date
+        - service_id
+        - addon_ids
+        - service_name
+        - base_price_kzt
+        - base_duration_minutes
+        - addons
+        - total_price_kzt
+        - duration_minutes
+        - buffer_minutes
+        - quote_version
+        - slots
       properties:
         timezone: {type: string, const: Asia/Almaty}
-        service_id: {type: string, format: uuid}
         date: {type: string, format: date}
-        slots:
-          type: array
-          items:
-            type: object
-            required: [employee_user_id, starts_at]
-            properties:
-              employee_user_id: {type: string, format: uuid}
-              starts_at: {type: string, format: date-time}
+        service_id: {type: string, format: uuid}
+        addon_ids: {type: array, items: {type: string, format: uuid}, uniqueItems: true}
+        service_name: {type: string, minLength: 1, pattern: \S}
+        base_price_kzt: {type: integer, minimum: 0}
+        base_duration_minutes: {type: integer, minimum: 1}
+        addons: {type: array, items: {$ref: '#/components/schemas/AddonSnapshot'}}
+        total_price_kzt: {type: integer, minimum: 0}
+        duration_minutes: {type: integer, minimum: 1}
+        buffer_minutes: {type: integer, minimum: 0}
+        quote_version: {type: string, minLength: 1, pattern: \S}
+        slots: {type: array, items: {type: object, additionalProperties: false, required: [starts_at], properties: {starts_at: {type: string, format: date-time}}}, uniqueItems: true}
     CreateBookingInput:
       type: object
-      required: [business_slug, service_id, employee_user_id, starts_at]
+      additionalProperties: false
+      required:
+        - business_slug
+        - service_id
+        - addon_ids
+        - starts_at
+        - quote_version
       properties:
-        business_slug: {type: string}
+        business_slug: {type: string, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$'}
         service_id: {type: string, format: uuid}
-        employee_user_id: {type: string, format: uuid}
+        addon_ids: {type: array, items: {type: string, format: uuid}, uniqueItems: true}
         starts_at: {type: string, format: date-time}
-        request_text: {type: [string, 'null'], maxLength: 2000}
+        quote_version: {type: string, minLength: 1, pattern: \S}
+        customer_address: {type: string, minLength: 1, pattern: \S, maxLength: 500, description: Обязателен при at_customer. При at_business передавать нельзя.}
     Booking:
       type: object
-      required: [id, service_id, employee_user_id, starts_at, ends_at, buffer_minutes, status]
+      additionalProperties: false
+      required:
+        - id
+        - service_id
+        - service_name
+        - base_price_kzt
+        - base_duration_minutes
+        - addons
+        - total_price_kzt
+        - duration_minutes
+        - buffer_minutes
+        - mode
+        - service_address
+        - start_at
+        - end_at
+        - status
       properties:
         id: {type: string, format: uuid}
         service_id: {type: string, format: uuid}
-        employee_user_id: {type: string, format: uuid}
-        starts_at: {type: string, format: date-time}
-        ends_at: {type: string, format: date-time}
+        service_name: {type: string, minLength: 1, pattern: \S}
+        base_price_kzt: {type: integer, minimum: 0}
+        base_duration_minutes: {type: integer, minimum: 1}
+        addons: {type: array, items: {$ref: '#/components/schemas/AddonSnapshot'}}
+        total_price_kzt: {type: integer, minimum: 0}
+        duration_minutes: {type: integer, minimum: 1}
         buffer_minutes: {type: integer, minimum: 0}
+        mode: {type: string, enum: [at_business, at_customer]}
+        service_address: {type: string, minLength: 1, pattern: \S}
+        start_at: {type: string, format: date-time}
+        end_at: {type: string, format: date-time}
         status: {type: string, enum: [requested, confirmed, cancelled, completed]}
+    AdminBooking:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - service_id
+        - service_name
+        - base_price_kzt
+        - base_duration_minutes
+        - addons
+        - total_price_kzt
+        - duration_minutes
+        - buffer_minutes
+        - mode
+        - service_address
+        - start_at
+        - end_at
+        - status
+        - employee_user_id
+        - customer_name
+        - job_status
+      properties:
+        id: {type: string, format: uuid}
+        service_id: {type: string, format: uuid}
+        service_name: {type: string, minLength: 1, pattern: \S}
+        base_price_kzt: {type: integer, minimum: 0}
+        base_duration_minutes: {type: integer, minimum: 1}
+        addons: {type: array, items: {$ref: '#/components/schemas/AddonSnapshot'}}
+        total_price_kzt: {type: integer, minimum: 0}
+        duration_minutes: {type: integer, minimum: 1}
+        buffer_minutes: {type: integer, minimum: 0}
+        mode: {type: string, enum: [at_business, at_customer]}
+        service_address: {type: string, minLength: 1, pattern: \S}
+        start_at: {type: string, format: date-time}
+        end_at: {type: string, format: date-time}
+        status: {type: string, enum: [requested, confirmed, cancelled, completed]}
+        employee_user_id: {type: string, format: uuid}
+        customer_name: {type: string, minLength: 1, pattern: \S}
+        job_status: {type: [string, 'null'], enum: [assigned, in_progress, completed, cancelled, null]}
+    Candidate:
+      type: object
+      additionalProperties: false
+      required:
+        - employee_user_id
+        - name
+      properties:
+        employee_user_id: {type: string, format: uuid}
+        name: {type: string, minLength: 1, pattern: \S, maxLength: 160}
+    ConfirmInput:
+      type: object
+      additionalProperties: false
+      required:
+        - employee_user_id
+      properties:
+        employee_user_id: {type: string, format: uuid}
+    AssignmentInput:
+      type: object
+      additionalProperties: false
+      required:
+        - employee_user_id
+      properties:
+        employee_user_id: {type: string, format: uuid}
     Job:
       type: object
-      required: [id, booking_id, status]
+      additionalProperties: false
+      required:
+        - id
+        - booking_id
+        - assigned_employee_user_id
+        - mode
+        - service_address
+        - start_at
+        - end_at
+        - service_name
+        - addon_names
+        - status
       properties:
         id: {type: string, format: uuid}
         booking_id: {type: string, format: uuid}
+        assigned_employee_user_id: {type: string, format: uuid}
+        mode: {type: string, enum: [at_business, at_customer]}
+        service_address: {type: string, minLength: 1, pattern: \S}
+        start_at: {type: string, format: date-time}
+        end_at: {type: string, format: date-time}
+        service_name: {type: string, minLength: 1, pattern: \S}
+        addon_names: {type: array, items: {type: string, minLength: 1, pattern: \S}}
         status: {type: string, enum: [assigned, in_progress, completed, cancelled]}
+    JobStatusInput:
+      type: object
+      additionalProperties: false
+      required:
+        - status
+      properties:
+        status: {type: string, enum: [in_progress, completed]}
+    Integrations:
+      type: object
+      additionalProperties: false
+      required:
+        - telegram
+        - calendar
+        - maps
+      properties:
+        telegram: {type: string, enum: [configured, not_configured]}
+        calendar: {type: string, enum: [not_configured]}
+        maps: {type: string, enum: [not_configured]}
+    Error:
+      type: object
+      additionalProperties: false
+      required:
+        - detail
+      properties:
+        detail: {type: string, minLength: 1, pattern: \S}

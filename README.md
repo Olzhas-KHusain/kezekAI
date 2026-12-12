@@ -1,6 +1,6 @@
 # KezekAI
 
-KezekAI is a universal, configurable platform for businesses that accept bookings or assign service work. Its first planned flow is public-link booking with signed-in customers, service/time recommendations, and Telegram notifications.
+KezekAI is a universal, configurable platform for businesses that accept bookings or assign service work. V1 targets business signup, a shared booking link, priced services with add-ons, a single reserved employee, confirmation and job completion.
 
 The owner chose a universal product direction and authorized implementation before customer interviews. This is not market validation: no interviews have been conducted yet, and the course requirement for pre-code validation is a documented risk.
 
@@ -9,16 +9,15 @@ The owner chose a universal product direction and authorized implementation befo
 - Let customers request or book a service online.
 - Give business owners and staff a shared view of bookings, assignments, and job status.
 - Help service providers receive and update work from a phone.
-- Keep customer, booking, and payment information connected.
-- Suggest a service and available slot based on the customer's request and the business catalog.
-- Notify the business in Telegram after a confirmed booking.
+- Show server-calculated prices and duration before a customer submits a request.
+- Keep Telegram optional. Revision 2 drops recommendations and offline access.
 - Support configurable services, schedules, teams, and business rules.
 
 The initial interface includes an internal seven-day booking calendar, separate weekly hours for the business and each employee, and a Google Maps directions link when the business has an address. Google Calendar sync and Maps APIs remain unconnected pending provider decisions and credentials.
 
 ## Project status
 
-**Status:** V1 scope/design approved; implementation underway on a feature branch. Interviews: 0. No demand validation, production hosting, or live external API connections are claimed.
+**Status** — V1 revision 2 is planned. The current scaffold predates this spec. The root contract describes the target. Generated types and app code will follow after plan approval. Interviews: 0. No demand validation, production hosting, or live external API connections are claimed.
 
 See [SPEC.md](SPEC.md) for the current product hypothesis, [PLAN.md](PLAN.md) for delivery phases, [PROGRESS.md](PROGRESS.md) for the current status, and [AGENTS.md](AGENTS.md) for repository working rules. Project skills live in `.agents/skills/`; upstream skill source and revision data are recorded in `skills-lock.json`.
 
@@ -41,7 +40,7 @@ See [SPEC.md](SPEC.md) for the current product hypothesis, [PLAN.md](PLAN.md) fo
 
 ## Run locally
 
-Requirements: Docker Desktop with Compose. From the repository root in PowerShell:
+Docker Desktop with Compose is required for the planned baseline check. The commands below remain unverified in Compose. The initial scaffold has a known FastAPI version compatibility risk (see PROGRESS.md). From the repository root in PowerShell:
 
 ```powershell
 Copy-Item .env.example .env

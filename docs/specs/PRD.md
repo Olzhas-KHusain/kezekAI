@@ -1,85 +1,38 @@
-# KezekAI V1 — Product Requirements
+# KezekAI V1 — от регистрации бизнеса до выполненного задания
 
-**Status:** implementation baseline approved by the owner on 2026-12-12. Market validation is incomplete (0 interviews at start); this is a universal product choice, not validated demand. See [open questions](../OPEN_QUESTIONS.md) and [Issue #12](https://github.com/Olzhas-KHusain/kezekAI/issues/12).
+Редакция 2 от 12.12.2026 · [Issue #12](https://github.com/Olzhas-KHusain/kezekAI/issues/12) · Целевые требования. План ожидает «ок». Фактическое состояние см. в [PROGRESS](../../PROGRESS.md).
 
-## Outcome
+## Что должно получиться
 
-Let a business share one booking link, help a signed-in customer choose an appropriate service and available time, save the booking without conflicts, and notify the business through Telegram when configured.
+Владелец без доступа к базе создаёт бизнес и получает ссылку. Клиент до отправки видит стоимость и длительность. Администратор подтверждает заявку с одним исполнителем. Исполнитель открывает её на телефоне и завершает работу. Все трое видят согласованный результат после обновления страницы.
 
-## Users and roles
+Клининг, автомойка и барбершоп используют одни формы и правила. Шаблон только подставляет редактируемые настройки. Универсальность — решение владельца. Интервью на старте — 0. Спрос и готовность платить ещё не проверены.
 
-- **Customer:** creates an account, browses a public business page, requests a service/time, and sees/cancels only their own bookings.
-- **Employee:** sees only assigned jobs, can update permitted job statuses while online, and can read a potentially stale cached snapshot offline.
-- **Admin:** manages schedule, services, staff assignment, and bookings for one business only. The admin role includes dispatcher duties; there is no fourth role.
+## Пользовательские сценарии и критерии приёмки
 
-All authorization happens on the backend. The UI is not a security boundary.
+| ID | Действие | Наблюдаемый результат |
+|---|---|---|
+| A1 | Владелец регистрируется по email и паролю | Получает роль `admin` только в своём новом бизнесе. Ошибка регистрации не оставляет частично созданный бизнес. Обычная регистрация создаёт `customer`. |
+| A2 | Проходит три шага настройки | 1. Профиль, шаблон, режим, адрес заведения при приёме на месте и график бизнеса. 2. Услуги, дополнения, цены, минуты и буфер. 3. Сотрудники, их услуги и часы. В конце можно скопировать и открыть `/book/{slug}`. |
+| A3 | Меняет настройки в «Услугах» и «Команде» | Каталог и доступное время отражают сохранённые изменения. Сотрудник без подходящей услуги или смены слотов не создаёт. Уже оформленная запись сохраняет исходные значения. |
+| C1 | Клиент открывает ссылку | Видит название, режим, место приёма при визите и каталог с ценами в ₸. Для просмотра вход не нужен. Чужие адреса и список сотрудников не публикуются. |
+| C2 | Выбирает услугу → дополнения → время → подтверждение | Дополнения можно пропустить. Состав заказа, сумма и длительность рассчитаны сервером. Изменение выбора сбрасывает старый слот. При выезде нужен непустой адрес клиента. Для визита показываем место приёма. |
+| C3 | Входит или регистрируется и отправляет заявку | Выбор сохраняется при входе. Перед записью сервер повторяет проверку. Успех показывает «Ожидает подтверждения», время и итог. При конфликте клиент видит объяснение и актуальные варианты без второй записи. |
+| C4 | Открывает «Мои записи» | Только свои записи, сохранённые услуги, дополнения, адрес, время, итог и статус. Отмена доступна только по [правилам](../../SPEC.md). |
+| A4 | Открывает календарь и записи | Записи своего бизнеса по времени Алматы. Видны статус и зарезервированный сотрудник. При подтверждении можно сохранить его или выбрать доступную замену. Появляется ровно одно задание. |
+| E1 | Сотрудник открывает «Сегодня» и карточку | Видит только назначенные ему задания за местную дату, время, услугу, дополнения, адрес выполнения и статус. Адрес клиента доступен только при выезде и наличии доступа к этому заданию. |
+| E2 | Нажимает «Начать», затем «Завершить» | После первого действия задание в работе. После второго задание и запись завершены. Повтор не создаёт второе событие. Завершённое задание нельзя начать заново. |
 
-## Core journey
+## Примеры приёмки с синтетическими данными
 
-1. Admin configures a business profile, services, service duration, service buffer, employees, and working hours.
-2. Admin shares a stable public URL for that business.
-3. Customer signs in (guest booking is not supported), chooses a service or enters a short request, and asks for a recommendation.
-4. The system returns a clearly identified AI recommendation only when an AI provider is configured; otherwise it returns an explicitly labeled deterministic fallback based on the catalog and availability.
-5. Customer selects and confirms a slot.
-6. Backend checks business hours, employee hours, future time, exact service duration, per-service buffer (default 0), tenant scope, and conflicts. Database consistency prevents concurrent double booking.
-7. Booking starts in `requested`; admin confirms it and assigns an employee. The confirmed booking creates/links an assigned job.
-8. Telegram notification is queued/sent through an adapter when configured. Failure is visible and retryable; it does not roll back a valid booking.
-9. Customer can cancel their own requested/confirmed booking. Admin can cancel within their business. Cancellation releases availability once.
-10. Assigned employee advances their own job from `assigned` to `in_progress` to `completed`. Booking can be marked completed only after its linked job is completed.
+- **Клининг, выезд.** Айгерім задаёт уборку 12 000 ₸ на 90 минут с буфером 15 минут. Данияр добавляет мытьё окон за 3 000 ₸ и 30 минут. При старте в 10:00 клиент видит 15 000 ₸ и окончание в 12:00. У сотрудника по имени Асқар занят интервал до 12:15. Без адреса заявка отклоняется. Изменение цены в каталоге не меняет сумму заявки.
+- **Барбершоп, визит.** Аружан оформляет стрижку за 5 000 ₸ на 45 минут без дополнений. Адрес берётся из профиля. Два подходящих мастера дают один вариант времени. После первой записи на это же время остаётся второй мастер. После второй свободных мест нет.
+- **Автомойка.** Проверить создание из шаблона и редактирование названия, режима, цен и графика теми же формами. Полный браузерный прогон обязателен для двух примеров выше.
 
-## Functional requirements
+Суммы и имена в примерах — данные проверки. Реальные тарифы задаёт владелец.
 
-### Identity and access
+## Интерфейс и доказательства
 
-- Email/password account login for local-first implementation; signup creates a customer account. Admin creation is a trusted provisioning operation, not open public signup.
-- Exactly three roles: `customer`, `employee`, `admin`.
-- Business membership is derived from authenticated server-side state; never trust client-provided actor or tenant IDs.
-- Customers can only list/read/cancel their own bookings. Employees can only read/update jobs assigned to them. Admins can access only the business they administer.
+Русский язык, ширина от 360 px, видимый фокус, подписи полей, ошибки рядом с полем. У каждого списка есть загрузка, ошибка с повтором и пустое состояние с доступным следующим действием. Во время отправки исключить двойное нажатие. Счётчики берутся из данных с явным периодом. Не выводить фиктивные метрики и действия без обработчика. При потере сети показать ошибку, не сохранять задания и адреса для офлайн-доступа.
 
-### Services, schedules, booking
-
-- Business publishes name, slug, time zone, location/address, contact and public booking page.
-- Service duration is required and stored in minutes. Post-booking buffer is service-specific, defaults to 0 minutes, and is included when checking employee overlap.
-- Availability is evaluated in `Asia/Almaty` (UTC+5) for business and employee working hours.
-- Reject past or out-of-hours starts, a missing service duration, or an overlapping active booking.
-- At most one concurrent booking can occupy an employee's interval. Cancellation and slot release happen atomically.
-- Rescheduling excludes the booking itself from overlap checks and uses the same atomic reservation boundary.
-- Use only booking/job transitions in `.agents/skills/status-flow/SKILL.md`; no other transition is implied.
-
-### Recommendations and integrations
-
-- Recommendation input is a customer's free-text description and optional preferred date/time range.
-- Recommendation results include service ID, proposed slot, human-readable reason, and whether the source is configured AI or deterministic fallback.
-- Customer must confirm a suggested slot before booking is created.
-- V1 includes an internal seven-day booking calendar and a direct map-directions link for a business address. External calendar synchronization and map APIs are separate integration seams; providers, credentials, and live connection status remain to be decided. Do not call a placeholder or link a completed provider integration.
-- A business address can be displayed as text; the current directions link opens Google Maps from its public URL. Map tiles and a Maps API adapter need a later provider decision.
-
-### Offline employee view
-
-- A service worker or app cache may retain read-only assigned-job data.
-- Clearly show the last synchronization time and warn that the snapshot may be stale.
-- Hide/disable mutations while offline; do not queue offline writes.
-
-## Non-functional requirements
-
-- Russian UI at launch, responsive from 360 px wide through desktop, semantic forms and visible focus.
-- API contract uses OpenAPI 3.1 and drives generated TypeScript types.
-- PostgreSQL is the source of truth; local DB uses Docker Compose. The production domain/DB is deferred.
-- External integration timeouts and failures must not corrupt booking state.
-- No secrets, customer PII, or real interview notes in Git.
-- Never claim interviews, demand validation, connected APIs, security checks, deployment, or load results unless evidence is linked.
-
-## Acceptance criteria
-
-See [Issue #12](https://github.com/Olzhas-KHusain/kezekAI/issues/12). Required checks include allowed/forbidden booking cases, conflict race, slot release, customer/employee/admin foreign-access attempts, all allowed/forbidden status transitions, repeat requests, and OpenAPI/client alignment. These are acceptance requirements; a requirement is not evidence that its check has passed.
-
-## Out of scope
-
-Payments, marketplace acquisition, CRM beyond records needed for bookings, accounting/payroll/inventory, routing optimization, custom vertical workflows, guest booking, offline writes, and autonomous AI changes to bookings.
-
-## Product and course risks
-
-- Product-market fit and willingness to pay are unknown.
-- Universal scope is explicitly unvalidated and can overgeneralize requirements.
-- Requirements call for 15 interviews before code and a seven-day walking skeleton. Owner chose to proceed with zero interviews; the deadline leaves less than seven days from start. Instructor interpretation is unresolved.
-- Local email/password identity is selected; account recovery/verification, AI, calendar sync, Maps API, and Telegram provider choices remain open.
+Проверить A1–E2 в независимых сессиях на двух шаблонах. Отдельно проверить конкурентную запись, запреты чужого доступа, переходы и повторы на реальной PostgreSQL. Записать команды и фактические результаты в [PROGRESS](../../PROGRESS.md). Границы выпуска и заменённые решения — в [SPEC](../../SPEC.md).

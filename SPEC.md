@@ -1,95 +1,53 @@
-# KezekAI Product Specification (Working Draft)
+# KezekAI V1 — спецификация
 
-**Status:** Owner-approved product direction and design; unvalidated business hypothesis. Product implementation is proceeding before interviews at the owner's explicit direction. This is a documented deviation from the course validation gate.
+12 декабря 2026 · редакция 2 · [Issue #12](https://github.com/Olzhas-KHusain/kezekAI/issues/12) · [PRD](docs/specs/PRD.md) · [OpenAPI 3.1](openapi.yaml)
 
-## 1. Product summary
+Требования владельца для первой рабочей версии. План реализации ожидает подтверждения. Реализованные возможности и результаты запусков — в [PROGRESS](PROGRESS.md).
 
-KezekAI is a universal, configurable platform for businesses that schedule services or assign work. The owner chose a product flow that is intended to work across industries rather than targeting one trade. This is a product-direction decision, not evidence that buyers across industries share the same needs.
+## Какие решения заменены
 
-No target-user interviews have been conducted as of 12 December 2026. The first version is being built before interviews at the owner's direction; market demand, target buyer, willingness to pay, and cross-industry fit remain unvalidated.
+| Ранее в #12, обзорах и первой версии документов | Действующее решение |
+|---|---|
+| Администратор появляется только через ручное создание или seed | Самостоятельная регистрация владельца создаёт новый бизнес и его администратора. |
+| Рекомендации по описанию, включая подбор по ключевым словам | Клиент сам выбирает услугу, дополнения и время. Убрать обе ветки подбора из API и интерфейса. |
+| Клиент передаёт сотрудника, время выдаётся по каждому сотруднику | Клиент видит уникальные времена. При создании сервер резервирует одного исполнителя с нужной услугой и сменой. |
+| Длительность зависит только от услуги | Сервер учитывает также дополнения и сохраняет состав, стоимость и время. |
+| Подтверждение закрепляет исполнителя окончательно | Админ вправе сменить его и после подтверждения, пока задание в `assigned`. |
+| Отмена задания только админом, в коде отмена записи оставляет задание активным | При разрешённой отмене записи система отменяет связанное `assigned`. После начала работы отмены нет. |
+| Офлайн-кэш сотрудника, уведомление как условие успеха | Только онлайн. Telegram опционален, его отсутствие или сбой не влияют на результат. |
+| Старый план и обзоры как критерии готовности | Для V1 действуют эта редакция, PRD и [новый план](PLAN.md). Архивные обзоры сохраняют историю. |
 
-## 2. Problem hypothesis
+Вне V1 также оплата, повторные записи, групповые занятия, бригады, аренда, CRM, бухгалтерия и отраслевые процессы. Синхронизация календаря с провайдером, карты как API и реальная доставка Telegram не требуются для локальной приёмки. Внутренний календарь и ссылка на маршрут по публичному адресу заведения остаются.
 
-Small service teams may manage customer requests, schedules, staff assignments, job details, messages, and payments across separate tools or manual channels. This can cause missed requests, scheduling conflicts, repeated data entry, unclear job ownership, and time spent following up on payments or customers.
+## Доступ и настройки
 
-This is a hypothesis, not a validated finding. Customer interviews and other demand tests must establish which problems are real and which should shape the product.
+Три роли. `admin` включает владельца и управляет только своим бизнесом, `customer` создаёт, читает и отменяет только свои записи, `employee` видит и меняет только свои задания. Публичны шаблоны, опубликованный каталог и свободное время. Создание записи требует сессии клиента. Сервер проверяет доступ для каждой команды, списка, вложенного ID и повтора. [role-access](.agents/skills/role-access/SKILL.md)
 
-## 3. Intended users and roles
+Шаблоны `cleaning`, `car_wash` и `barbershop` задают изменяемые начальные данные. Дальше работают общие сущности и правила. В режиме `at_business` адрес выполнения берётся из профиля. В `at_customer` обязателен введённый клиентом адрес после удаления пробелов по краям. Сохранять фактический адрес в записи. Не передавать приватный адрес на публичную страницу, в логи, внешние уведомления или локальный кэш.
 
-- **Business owner/admin:** configures services, staff, availability, business rules, and customer-facing pages; monitors bookings and payments.
-- **Business admin:** configures services, staff, availability, and bookings for one business; this role includes dispatcher/manager actions.
-- **Employee:** views only assigned work and updates permitted job statuses from a mobile device.
-- **Customer:** discovers available services, requests or books a time, receives updates, and manages their booking.
+## Расчёт и резерв
 
-Exactly three account roles are used: `customer`, `employee`, and `admin`. There is no separate dispatcher role. Server authorization and tenant scope follow `.agents/skills/role-access/SKILL.md`.
+1. Сервер находит активную услугу внутри бизнеса и выбранные дополнения этой услуги. Отклоняет повторы ID, чужие и недоступные дополнения. В расчёте каждое выбранное дополнение учитывается один раз.
+2. `total_price_kzt = service.price_kzt + Σ addon.price_kzt`. `duration_minutes = service.duration_minutes + Σ addon.duration_minutes`. Буфер услуги применяется один раз, по умолчанию 0 минут. В сумму и длительность для клиента он не входит. Итоги из формы не принимаются.
+3. Дата и оба недельных графика в `Asia/Almaty` (UTC+5). Шаг выдачи 15 минут от начала пересечения смен, как в текущем коде. Допустим только будущий старт из доступного ряда. Нет смены, услуги у сотрудника или корректной длительности — нет слота.
+4. `end_at = start_at + duration_minutes`. Весь полуинтервал `[start_at, end_at + buffer_minutes)` обязан поместиться в оба графика. Ровно до закрытия можно. Пересечения запрещены для одного сотрудника с `requested` и `confirmed`. Конец занятого интервала может совпадать со следующим стартом.
+5. Показ времени ничего не резервирует. На отправке повторить расчёт в БД и проверку доступности. Если условия расчёта изменились, запросить новое подтверждение цены и времени. Если один исполнитель уже занят, попробовать другого подходящего. Нет кандидатов — `409`, обновить варианты.
+6. В одной транзакции сохранить `requested`, снимок услуги, дополнений, адреса, сумм, времени и буфера, зарезервировать одного сотрудника. Правки каталога не меняют существующие записи. При замене проверять сохранённый интервал, исключить саму запись, сохранить прежнее назначение при ошибке. [booking-rules](.agents/skills/booking-rules/SKILL.md)
 
-## 4. Core workflow hypothesis
+## Переходы и назначение
 
-1. A business configures its service catalog, prices or quote rules, staff, and availability.
-2. A customer submits a request or books an available time.
-3. The business reviews the request and assigns a staff member or team.
-4. The assigned provider receives the job details and updates its status while completing the service.
-5. The business records completion and collects or reconciles payment.
-6. The customer receives confirmation and can book again or leave feedback.
+| Действие | Кто | Запись | Задание |
+|---|---|---|---|
+| Отправка | Клиент | → requested | отсутствует |
+| Подтверждение с текущим или другим подходящим свободным сотрудником | Админ | requested → confirmed | создать одно assigned |
+| Замена после подтверждения | Админ | confirmed без смены статуса | только assigned, изменить исполнителя того же задания |
+| Отмена заявки | Её клиент или админ | requested → cancelled | отсутствует |
+| Отмена до начала | Её клиент или админ | confirmed → cancelled | система одновременно меняет assigned → cancelled |
+| Начало | Назначенный сотрудник | confirmed | assigned → in_progress |
+| Завершение | Назначенный сотрудник | confirmed → completed вслед за заданием | in_progress → completed |
 
-The exact workflow, payment model, and degree of automation depend on the chosen initial segment.
+С началом `in_progress` отмена и переназначение запрещены. Завершённые и отменённые сущности терминальны. Отдельной команды завершения записи и прямой отмены задания нет. Любой другой переход отклоняется сервером. Повтор одной команды не создаёт новых эффектов. При конкуренции состояние проверяется под блокировкой. Отмена освобождает резерв ровно один раз. [status-flow](.agents/skills/status-flow/SKILL.md)
 
-## 5. Candidate MVP capabilities
+## Приёмка
 
-The approved V1 vertical slice is: business creates a public booking link → customer signs in → chooses a service or describes a need → receives a recommendation for service/time → books an available slot → the business receives a Telegram notification. The booking must be persisted and server-validated.
-
-The V1 also includes an admin schedule/configuration view and an employee's assigned work view. Employee offline access is read-only; cached information may be stale, and mutations are unavailable until internet returns.
-
-Payments, broad CRM, accounting, payroll, inventory, marketplace/customer acquisition guarantees, route optimization, bespoke industry workflows, and autonomous AI mutations are out of scope.
-
-## 6. Out of scope until validated
-
-- A universal marketplace that guarantees customer acquisition.
-- A complete ERP, accounting, payroll, or inventory system.
-- Advanced route optimization, multi-country tax handling, or complex franchise management.
-- Autonomous AI decisions that can change bookings, prices, or payments without review.
-- Supporting every service vertical with bespoke workflows in the first release.
-
-## 7. Initial quality requirements
-
-- Protect tenant and customer data; enforce authorization on every business-owned record.
-- Store no credentials or secrets in source control; provide only sanitized configuration examples.
-- Make booking and payment operations safe against duplicate requests where applicable.
-- Provide traceable status changes for bookings and jobs.
-- Keep mobile workflows usable on common phone screen sizes.
-- Define measurable response-time and availability targets after architecture and deployment choices are made.
-
-## 8. Integrations and AI
-
-The first-release needs chosen by the owner are account sign-in, an internal booking calendar, maps, and Telegram notifications. Local first-party email/password sign-in is selected. The UI has an internal seven-day calendar and a directions link using a Google Maps URL; external calendar sync, Maps APIs, and Telegram credentials remain TBD. The course requires at least three meaningful external API integrations; provider choices and actual integration state must be recorded honestly. Until credentials/providers are available, local adapters may remain explicit stubs and must not be described as connected.
-
-AI should suggest a service and available time from the configured catalog and schedule; it must not create or change a booking without the customer confirming. The LLM provider is TBD. The UI and API should degrade to a clearly labeled rules-based suggestion when no AI provider is configured, rather than silently calling a heuristic “AI”.
-
-## 9. Acceptance criteria for the first vertical slice
-
-- Russian-speaking customer can create an account and sign in; guest booking is unavailable.
-- A business can publish a shareable booking page with its services, staff availability, address, and contact details.
-- Customer can select a service or enter a request, view suggested service/time options, and confirm a slot.
-- Server checks business and assigned employee hours, future start, service duration and per-service buffer (default 0), and overlapping active bookings.
-- Concurrent requests cannot reserve overlapping bookings for the same employee; cancellation releases the slot once.
-- Exactly three roles are enforced server-side: customer sees only own bookings, employee only assigned jobs, admin only own-business data.
-- Status updates follow `.agents/skills/status-flow/SKILL.md`; invalid and repeated updates do not apply twice.
-- Confirmed booking queues/sends a Telegram notification when configured. Calendar and maps adapters are clearly identified as live or unavailable.
-- Employee can read a potentially stale cached view offline but cannot create or update records until reconnected.
-- Local setup uses Docker Compose PostgreSQL and requires no hosted database or production domain.
-- No demand, user, or integration claim is presented without evidence.
-
-## 10. Open decisions
-
-- How will account verification/recovery work, and which external calendar, maps, Telegram, and AI providers will be enabled? See `docs/OPEN_QUESTIONS.md`.
-- Where will production be hosted, and what domain/database credentials will be provided? This is deferred.
-- Which buyer pays and which pricing unit fits the product? No evidence yet.
-- Whether broad cross-industry scope is viable. Current scope is an owner choice, not a validated conclusion.
-
-## 11. Delivery and evidence constraints
-
-- Team has four people and assigned workstreams in `PLAN.md`.
-- Deadline: 17 December 2026, 23:59 `Asia/Almaty` (UTC+5).
-- The requirements file calls for 15 interviews before implementation and a seven-day walking skeleton. At implementation start on 12 December, no interviews had been conducted and fewer than seven calendar days remained. Owner explicitly directed the team to proceed without waiting. Therefore this delivery cannot claim compliance with the interview-before-code gate or a completed seven-day window unless the instructor approves an exception or evidence establishes an earlier start.
-- No interviews, demand experiments, paid APIs, production setup, or third-party integrations are claimed complete unless recorded with verifiable evidence.
-
+[Сценарии и экраны](docs/specs/PRD.md) · [Транзакции и доступ](docs/specs/ARCHITECTURE.md) · [Модель](docs/specs/DATA_MODEL.md) · [Вопросы и риски курса](docs/OPEN_QUESTIONS.md). Дедлайн 17.12.2026 в 23:59 по Алматы. В команде четверо. Направление универсальное по решению владельца. Интервью на старте — 0, обязательная проверка спроса до разработки и семидневный период не подтверждены.

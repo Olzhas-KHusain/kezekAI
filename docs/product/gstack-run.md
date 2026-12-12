@@ -1,5 +1,7 @@
 # gstack Install and Review Run Record
 
+> Архив первой редакции. Прежние решения о составе V1, рекомендациях, офлайн-режиме и роли Telegram заменены [редакцией 2](../../SPEC.md). История проверок сохранена.
+
 **Date:** 2026-12-12, Asia/Almaty  
 **Source:** <https://github.com/garrytan/gstack>  
 **Source version:** 1.110.3.0  

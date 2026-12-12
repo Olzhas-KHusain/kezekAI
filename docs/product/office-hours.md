@@ -1,5 +1,7 @@
 # Office Hours — KezekAI V1
 
+> Архив первой редакции. Прежние решения о составе V1, рекомендациях, офлайн-режиме и роли Telegram заменены [редакцией 2](../../SPEC.md). История проверок сохранена.
+
 **Review provenance:** Re-evaluation of the owner-approved V1 using the vendored gstack office-hours guidance (source snapshot v1.110.3.0). The actual `/office-hours` command was not invoked in the current agent runtime; this note is not a command transcript or market research. See `gstack-run.md`.
 
 ## Product decision

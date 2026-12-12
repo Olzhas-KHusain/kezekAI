@@ -1,5 +1,7 @@
 # Engineering Review — KezekAI V1
 
+> Архив первой редакции. Прежние решения о составе V1, рекомендациях, офлайн-режиме и роли Telegram заменены [редакцией 2](../../SPEC.md). История проверок сохранена.
+
 **Review provenance:** Written review applying vendored gstack `/plan-eng-review` guidance and the project's `booking-rules`, `role-access`, and `status-flow` skills (gstack source v1.110.3.0). The slash command was not run by the current runtime. See `gstack-run.md`.
 
 ## Approved baseline

@@ -1,5 +1,7 @@
 # CEO Review — KezekAI V1
 
+> Архив первой редакции. Прежние решения о составе V1, рекомендациях, офлайн-режиме и роли Telegram заменены [редакцией 2](../../SPEC.md). История проверок сохранена.
+
 **Review provenance:** Scope review applying vendored gstack `/plan-ceo-review` guidance (v1.110.3.0). The slash command was not invoked by the current agent runtime; this is a written review, not a gstack transcript. See `gstack-run.md`.
 
 ## Decision

@@ -10,7 +10,7 @@ This log records decisions, evidence gaps, and interventions. Do not silently tu
 | Q-02 | Complete the 15 interviews and three demand/WTP methods required by the assignment. | At implementation start the count was 0. The owner directed the team to proceed without them; this is a course-compliance gap. | Product & Growth; ongoing; never fabricate |
 | Q-03 | What are teammates 2–4's GitHub handles and names for issue assignment? | Needed to assign issues to the correct accounts. | Team; unassigned until provided |
 | Q-04 | Ask the instructor how to handle the course validation gate and seven-day walking-skeleton requirement given the confirmed 17 Dec 2026 deadline. | Starting implementation 12 Dec leaves less than seven days and no time for the required pre-code interview gate. | Owner/team; urgent external clarification |
-| Q-05 | Which external calendar, maps, Telegram bot, and LLM providers should be enabled, and how should account recovery/verification work? | Needed to move optional provider integrations and account recovery from local/unconfigured to connected. | Owner/team; providers and secrets pending; local email/password sign-in is selected |
+| Q-05 | Which external calendar, maps, and optional Telegram bot providers should be enabled, and how should account recovery/verification work? | Needed to move optional provider integrations and account recovery from local/unconfigured to connected. | Owner/team; providers and secrets pending; local email/password sign-in is selected |
 | Q-06 | Production domain, VPS, and hosted database provider/credentials? | Needed for deployment, not local development. | Owner will send later |
 | Q-07 | How should signup verification and account recovery work? | Account security and user recovery; email/SMS provider has not been selected. | Owner/team; keep local development provider-neutral |
 | Q-08 | What product pricing/buyer model is supported by evidence? | No interviews or willingness-to-pay tests yet. | Product & Growth; evidence pending |
@@ -23,11 +23,20 @@ This log records decisions, evidence gaps, and interventions. Do not silently tu
 - Deadline: 17 December 2026, 23:59, `Asia/Almaty` (UTC+5).
 - Stack: FastAPI, PostgreSQL, React/TypeScript, OpenAPI 3.1. Use Docker Compose for a local PostgreSQL database.
 - UI language: Russian. Customer login is required; guest booking is not allowed.
-- First-release needs include sign-in, calendar, maps, and a Telegram notification for the core booking flow. Integration providers/configuration are not yet known. Account login may be first-party and does not by itself satisfy the course requirement for three external APIs.
+- V1 includes sign-in, the internal calendar and a public business directions link. Telegram is optional. Integration providers/configuration are not yet known. Account login may be first-party and does not by itself satisfy the course requirement for three external APIs.
 - Visual direction and modular monolith in the V1 proposal are approved.
-- Employee can view a cached offline snapshot which may be stale; mutations require internet.
+- Superseded in revision 2. Remove offline snapshots and recommendations. Require a live connection.
+- Owner registration creates a separate business. Templates supply configuration only. Server totals include add-ons. The full buffer must fit both schedules.
+- Admin may change the reserved employee at confirmation and while assigned. Customer or admin cancellation of a confirmed booking must also cancel the assigned job. Starting work blocks both actions.
 - Hosted domain/server/database information will arrive later and does not block local development.
 - Existing role, booking, timezone, buffer, and status-transition decisions remain as defined by `.agents/skills/role-access/SKILL.md`, `.agents/skills/booking-rules/SKILL.md`, and `.agents/skills/status-flow/SKILL.md`.
+
+## На согласование вместе с планом
+
+| ID | Предложение для V1 | Статус |
+|---|---|---|
+| Q-09 | Цены в целых ₸ от нуля, каждое дополнение можно выбрать один раз. Никакого списания денег. | Предложение к этапу 3 |
+| Q-10 | При изменении суммы, длительности, адреса или буфера после показа клиенту вернуть 409 и заново показать условия. | Предложение к этапу 3 |
 
 ## Evidence and course constraints
 
@@ -37,4 +46,5 @@ The assignment calls for 15 real target-user interviews before application codin
 
 | Date | Decision | Owner | Updated references |
 |---|---|---|---|
-| 2026-12-12 | Universal product direction; proceed without interviews; four-person team; deadline 17 Dec 2026 Asia/Almaty; stack, language, auth, integrations, design, and offline policy confirmed above. | Product owner | `SPEC.md`, `PLAN.md`, `README.md`, `docs/specs/`, Issue #12 |
+| 2026-12-12 | Universal product direction; proceed without interviews; four-person team; deadline 17 Dec 2026 Asia/Almaty; stack, language and auth confirmed. Initial offline and recommendation decisions superseded below. | Product owner | `SPEC.md`, `PLAN.md`, `README.md`, `docs/specs/`, Issue #12 |
+| 2026-12-12 | Revision 2. Online-only booking through completion, one qualified employee, cancellation and reassignment only before work starts, buffer inside both shifts, optional Telegram. | Product owner | `SPEC.md`, `docs/specs/PRD.md`, project skills, #12 |

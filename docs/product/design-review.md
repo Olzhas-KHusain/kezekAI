@@ -1,5 +1,7 @@
 # Design Review — KezekAI V1
 
+> Архив первой редакции. Прежние решения о составе V1, рекомендациях, офлайн-режиме и роли Telegram заменены [редакцией 2](../../SPEC.md). История проверок сохранена.
+
 **Review provenance:** Updated design review using the vendored gstack `/plan-design-review` source rubric at v1.110.3.0. No slash-command run or design-binary result is claimed. Owner approved the visual + modular-monolith proposal on 2026-12-12. See `gstack-run.md`.
 
 ## Approved hierarchy

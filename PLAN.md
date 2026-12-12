@@ -8,7 +8,7 @@ This plan maps the course requirements into delivery phases. The team should exe
 - Create GitHub labels, issue templates, and PR conventions before feature work.
 - Ensure every project change has an appropriately labeled issue and linked PR/commit (`Closes #N` or `Refs #N`).
 - Keep this documentation current; add stack-specific setup once the stack is selected.
-- Add skills only after the user supplies the requested list; record source and evidence in `SKILLS.md`.
+- Store approved project skills in `.agents/skills/<skill-name>/`; keep upstream source and revision data in `skills-lock.json` where applicable, and record actual use in `PROGRESS.md` and linked issues/PRs.
 
 **Exit condition:** team ownership and issue workflow are clear; repository contains no secrets.
 
@@ -45,7 +45,7 @@ This plan maps the course requirements into delivery phases. The team should exe
 
 ## Phase 4 — AI-native engineering workflow
 
-- Add the approved open-source skills and the team's 2–3 custom skills; maintain `SKILLS.md` with usage evidence.
+- Keep approved open-source and custom skills under `.agents/skills/`; retain upstream source/revision data in `skills-lock.json` where applicable and record concrete usage evidence in `PROGRESS.md` and linked issues/PRs.
 - Implement a state-persisted agent orchestrator with explicit stages, retry/cost limits, isolated branches, logs, QA, and human approval before production.
 - Implement a phone text or voice request path through a labeled GitHub Issue to development deployment.
 - Add read-only AI-assisted incident diagnosis connected to observability data and deploy history.

@@ -29,7 +29,7 @@ KezekAI is a universal, configurable scheduling and operations platform for diff
 - First-release decisions: FastAPI, PostgreSQL, React/TypeScript, OpenAPI 3.1, Russian UI, required sign-in, local PostgreSQL through Docker Compose, and Asia/Almaty (UTC+5). The customer-booking core flow must use the three project skills.
 - V1 revision 2 supersedes the initial recommendation and employee cache decisions. Keep the app online-only. Do not add AI suggestions, payments, recurring bookings, groups, crews or rentals.
 - Use the internal calendar. Telegram is optional. Never describe an adapter or placeholder as a live integration.
-- Use the current SPEC.md and docs/specs/ for the target. The application and generated types at stage 0 still implement the earlier scaffold. One employee per booking. Templates are configuration only.
+- Use the current SPEC.md and docs/specs/ for the target. Run the contract tests and regenerate frontend types after changes to openapi.yaml. One employee per booking. Templates are configuration only.
 
 ## Verification and reporting
 

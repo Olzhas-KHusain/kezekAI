@@ -1,62 +1,54 @@
 # KezekAI
 
-KezekAI is a universal, configurable platform for businesses that accept bookings or assign service work. V1 targets business signup, a shared booking link, priced services with add-ons, a single reserved employee, confirmation and job completion.
+Сервис онлайн-записи для малого бизнеса. Владелец настраивает услуги, цены, графики и команду. Клиент открывает ссылку, видит стоимость и выбирает время. Администратор подтверждает заявку, сотрудник видит назначенное задание и отмечает выполнение.
 
-The owner chose a universal product direction and authorized implementation before customer interviews. This is not market validation: no interviews have been conducted yet, and the course requirement for pre-code validation is a documented risk.
+Клининг, автомойка и барбершоп используют один код. Шаблоны можно редактировать. Для выезда требуется адрес клиента, для визита используется адрес бизнеса. Интерфейс на русском, цены в тенге, время по Алматы.
 
-## Product direction
+[Проверки и скриншоты](docs/qa/v1.md) · [Сценарии](docs/specs/PRD.md) · [Правила](SPEC.md) · [План](PLAN.md) · [Прогресс](PROGRESS.md) · [Вопросы](docs/OPEN_QUESTIONS.md)
 
-- Let customers request or book a service online.
-- Give business owners and staff a shared view of bookings, assignments, and job status.
-- Help service providers receive and update work from a phone.
-- Show server-calculated prices and duration before a customer submits a request.
-- Keep Telegram optional. Revision 2 drops recommendations and offline access.
-- Support configurable services, schedules, teams, and business rules.
+## Локальный запуск
 
-The initial interface includes an internal seven-day booking calendar, separate weekly hours for the business and each employee, and a Google Maps directions link when the business has an address. Google Calendar sync and Maps APIs remain unconnected pending provider decisions and credentials.
-
-## Project status
-
-**Status** — V1 revision 2 is planned. The current scaffold predates this spec. The root contract describes the target. Generated types and app code will follow after plan approval. Interviews: 0. No demand validation, production hosting, or live external API connections are claimed.
-
-See [SPEC.md](SPEC.md) for the current product hypothesis, [PLAN.md](PLAN.md) for delivery phases, [PROGRESS.md](PROGRESS.md) for the current status, and [AGENTS.md](AGENTS.md) for repository working rules. Project skills live in `.agents/skills/`; upstream skill source and revision data are recorded in `skills-lock.json`.
-
-## Development principles
-
-- Validate the target user and pain before locking the MVP scope.
-- Track project changes through properly labeled GitHub Issues and linked pull requests, as required by the course.
-- Keep product, architecture, API, and acceptance criteria documented as they evolve.
-- Never commit secrets. Use sanitized `.env.example` templates only.
-- Record real evidence and outcomes; do not invent interviews, user counts, revenue, or test results.
-
-## Stack and local setup
-
-- Backend: FastAPI / Python.
-- Frontend: React + TypeScript.
-- Contract: OpenAPI 3.1.
-- Local persistence: PostgreSQL via Docker Compose.
-- UI language: Russian; business timezone: `Asia/Almaty` (UTC+5).
-- Hosted database/domain: pending owner-provided details.
-
-## Run locally
-
-Docker Desktop with Compose is required for the planned baseline check. The commands below remain unverified in Compose. The initial scaffold has a known FastAPI version compatibility risk (see PROGRESS.md). From the repository root in PowerShell:
+Нужны Docker Desktop с Linux-контейнерами и Docker Compose v2. Команды для PowerShell из корня проекта. Используйте новый проект Compose с отдельным томом PostgreSQL. Старую базу без версии Alembic сначала нужно [сверить](docs/specs/DATA_MODEL.md).
 
 ```powershell
-Copy-Item .env.example .env
-docker compose up --build -d
+$env:WEB_PORT='5180'
+$env:API_PORT='8020'
+$env:DB_PORT='55435'
+$env:JWT_SECRET=[Guid]::NewGuid().ToString("N")+[Guid]::NewGuid().ToString("N")
+docker compose config --quiet
+docker compose -p kezekai-v1 up --build -d
+docker compose -p kezekai-v1 ps
+Invoke-RestMethod http://localhost:8020/health
 ```
 
-Before creating demo accounts, set these values in the current PowerShell session to credentials you choose (never commit them): `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`, `SEED_EMPLOYEE_EMAIL`, `SEED_EMPLOYEE_PASSWORD`, `SEED_BUSINESS_NAME`, and `SEED_BUSINESS_SLUG`. Passwords must be at least 12 characters. Then run:
+При первом запуске API применяет миграции. Дождитесь ответа `ok`. Логи доступны через `docker compose -p kezekai-v1 logs --tail 100 api`. Остановить сервисы с сохранением данных можно через `docker compose -p kezekai-v1 stop`. Чтобы снова запустить те же контейнеры, используйте `docker compose -p kezekai-v1 start`. Смена JWT_SECRET при пересоздании API потребует повторного входа.
 
-```powershell
-docker compose run --rm api python -m app.seed_demo
-```
+[Сайт](http://localhost:5180/) · [Создать бизнес](http://localhost:5180/setup) · [Документация FastAPI](http://localhost:8020/docs)
 
-The local web app is at <http://localhost:5173>, API documentation at <http://localhost:8000/docs>, and a demo booking URL is shown by the seed command as `/book/<slug>`. Customer accounts can register from the UI. Demo data is synthetic. Local Compose uses a local-only database password; replace development secrets and database policy before any hosted deployment.
+## Как пройти сценарий
 
-OpenAPI types can be generated with `cd frontend; npm install; npm run typegen`. First-release UI contains an internal bookings calendar and a directions link into Google Maps; external Google Calendar sync and map API integrations are not connected. Production domain, hosted DB credentials, auth recovery, and provider keys are not included.
+1. Создайте бизнес, укажите короткое имя ссылки, режим, расписание и данные владельца. Выберите шаблон или заполните каталог вручную.
+2. Проверьте цены, длительность и буфер. Добавьте сотрудника с отдельной почтой, выберите его услуги и смены. Нажмите «Открыть запись».
+3. Откройте ссылку вида `/book/{slug}` в отдельном профиле браузера. Выберите услугу, дополнения и свободное время. Зарегистрируйтесь как клиент, при выезде укажите адрес и отправьте заявку.
+4. В кабинете владельца откройте «Записи» и нажмите «Обновить». Подтвердите заявку. Заменить сотрудника можно до начала работы.
+5. Войдите под учётной записью сотрудника, выберите нужный день, начните работу и завершите задание. Проверьте результат в «Моих записях» клиента.
 
-## Course submission
+Для параллельной работы используйте независимые профили браузера. Вкладки внутри одного профиля разделяют cookie. На чистой базе демобизнеса нет.
 
-The deadline is **17 December 2026 at 23:59 Asia/Almaty**. The owner authorized proceeding without interviews; this means the interview-before-code course gate is not satisfied. Track the rest of the rubric and resulting risks without inventing evidence.
+## Где находится код
+
+| Каталог | Назначение |
+|---|---|
+| [frontend/src](frontend/src) | React, TypeScript, экраны по ролям и формы настройки |
+| [backend/app](backend/app) | FastAPI, правила расписания, резервирование, доступ и статусы |
+| [backend/migrations](backend/migrations) | Версии схемы PostgreSQL |
+| [backend/tests](backend/tests) и [frontend/e2e](frontend/e2e) | Проверки API и браузерные сценарии |
+| [openapi.yaml](openapi.yaml) | Контракт API и источник типов фронтенда |
+| [docs/specs](docs/specs) | Требования, архитектура и модель данных |
+| [.agents/skills](.agents/skills) | Инструкции для агентов. Порядок работы описан в [AGENTS.md](AGENTS.md) |
+
+## Границы версии
+
+Локальная V1 работает онлайн. Внутренний календарь и ссылка на карту не требуют внешних ключей. Для опциональной отправки в Telegram нужны `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` и `TELEGRAM_BUSINESS_SLUG` одного бизнеса. Храните значения только в локальном окружении. Не используйте настройки локальной базы и cookie в продакшене.
+
+Платежи, повторяющиеся записи, AI-подбор, офлайн-режим, группы, бригады и аренда в эту версию не входят. Команда начала разработку до интервью по решению владельца. Подтверждения спроса и производственного развёртывания пока нет.

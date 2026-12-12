@@ -4,7 +4,7 @@
 
 ## Текущая версия от 12 декабря 2026
 
-[Issue #12](https://github.com/Olzhas-KHusain/kezekAI/issues/12) · [PR #14](https://github.com/Olzhas-KHusain/kezekAI/pull/14) · `feature/v1-scope-gstack-spec`. Редакция 2 заменяет прежний план запуска с рекомендациями и автономным режимом. Обязательная точка остановки — показать план и получить «ок» после этапа 0.
+[Issue #12](https://github.com/Olzhas-KHusain/kezekAI/issues/12) · [PR #14](https://github.com/Olzhas-KHusain/kezekAI/pull/14) · `feature/v1-scope-gstack-spec`. Редакция 2 заменяет прежний план запуска с рекомендациями и автономным режимом. Владелец одобрил план после этапа 0. [Результаты проверок](docs/qa/v1.md).
 
 | Этап | Что сделать | Условие перехода |
 |---|---|---|

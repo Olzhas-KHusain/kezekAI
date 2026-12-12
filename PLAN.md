@@ -2,6 +2,8 @@
 
 This plan maps the course requirements into delivery phases. The team should execute through properly labeled GitHub Issues and linked pull requests. Keep the scope narrow: a configurable platform can have a broad long-term direction, but the first release needs one validated target segment and one end-to-end workflow.
 
+The issue-specific, step-by-step V1 roadmap is [docs/superpowers/plans/2026-12-12-kezekai-v1.md](docs/superpowers/plans/2026-12-12-kezekai-v1.md). The current design proposal is [docs/superpowers/specs/2026-12-12-kezekai-v1-design.md](docs/superpowers/specs/2026-12-12-kezekai-v1-design.md); it is not approved for implementation yet. Owner decisions and blockers are tracked in [docs/OPEN_QUESTIONS.md](docs/OPEN_QUESTIONS.md). All three documents are tracked by [Issue #10](https://github.com/Olzhas-KHusain/kezekAI/issues/10).
+
 ## Phase 0 — Repository and team setup
 
 - Confirm team size and each member's primary ownership.

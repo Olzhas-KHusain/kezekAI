@@ -13,7 +13,8 @@ Project setup and product discovery preparation.
 - Recorded the product direction as a configurable service-business operations platform.
 - Recorded that the initial target segment, stack, integrations, and feature scope still need decisions and validation.
 - Installed 20 approved upstream skills under .agents/skills/; source and revision data are recorded in skills-lock.json.
-- Created booking-rules, role-access, and status-flow project skills under .agents/skills/ (Issue #5; PR review pending).
+- Removed the obsolete root SKILLS.md placeholder in [PR #3](https://github.com/Olzhas-KHusain/kezekAI/pull/3), closing [Issue #2](https://github.com/Olzhas-KHusain/kezekAI/issues/2).
+- Added booking-rules, role-access, and status-flow project skills under .agents/skills/ in [PR #6](https://github.com/Olzhas-KHusain/kezekAI/pull/6), closing [Issue #5](https://github.com/Olzhas-KHusain/kezekAI/issues/5).
 
 ## In progress
 

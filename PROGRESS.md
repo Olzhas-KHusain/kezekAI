@@ -9,10 +9,11 @@ Project setup and product discovery preparation.
 ## Completed
 
 - Created the public GitHub repository `Olzhas-KHusain/kezekAI`.
-- Added initial repository documentation: `README.md`, `SPEC.md`, `PROGRESS.md`, `PLAN.md`, `AGENTS.md`, and `SKILLS.md`.
+- Added initial repository documentation: README.md, SPEC.md, PROGRESS.md, PLAN.md, and AGENTS.md.
 - Recorded the product direction as a configurable service-business operations platform.
 - Recorded that the initial target segment, stack, integrations, and feature scope still need decisions and validation.
-- Recorded that the user will provide the skills to add; no skills have been installed or authored in this setup step.
+- Installed 20 approved upstream skills under .agents/skills/; source and revision data are recorded in skills-lock.json.
+- Created booking-rules, role-access, and status-flow project skills under .agents/skills/ (Issue #5; PR review pending).
 
 ## In progress
 
@@ -25,10 +26,9 @@ Project setup and product discovery preparation.
 - No application features or production infrastructure have been implemented.
 - No customer interviews, demand experiments, or pilot results are recorded yet.
 - No third-party APIs have been integrated.
-- No skills have been added.
+- No project features have used these skills yet; the application code and test harness are not present.
 - No load tests or deployment evidence exist yet.
 
 ## Evidence policy
 
 Update this file when work is actually completed. Add links to issues, pull requests, commits, reports, and demos where available. Never mark planned work as completed or enter fabricated metrics.
-

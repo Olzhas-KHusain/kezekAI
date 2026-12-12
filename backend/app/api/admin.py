@@ -1,3 +1,6 @@
+from app.team import member, publish, set_services
+from app.onboarding import validate_hours
+from app.schemas import QualificationInput
 from app.catalog import save_service
 from app.onboarding import profile
 from app.schemas import BusinessInput
@@ -82,8 +85,7 @@ def admin_team(user: User = Depends(current_user), db: Session = Depends(get_db)
         .all()
     )
     return [
-        {"id": member.id, "name": member.name, "email": member.email, "role": role}
-        for member, role in rows
+        member(db, business.id, actor) for actor, role in rows
     ]
 
 
@@ -107,9 +109,25 @@ def add_employee(
     db.add(employee)
     db.flush()
     db.add(Membership(business_id=business.id, user_id=employee.id, role="employee"))
+    db.flush()
+    set_services(db, business.id, employee.id, payload.service_ids)
     db.commit()
-    db.refresh(employee)
-    return {"id": employee.id, "name": employee.name, "email": employee.email, "role": employee.role}
+    return member(db, business.id, employee)
+
+
+@router.put("/admin/team/{employee_user_id}/services")
+def qualifications(employee_user_id: UUID, payload: QualificationInput, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    business = get_admin_business(db, user)
+    set_services(db, business.id, employee_user_id, payload.service_ids)
+    db.commit()
+    return member(db, business.id, db.get(User, employee_user_id))
+
+
+@router.post("/admin/business/publish")
+def publish_business(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    business = get_admin_business(db, user)
+    publish(db, business)
+    return profile(business)
 
 
 @router.get(f"/admin/hours")
@@ -133,13 +151,14 @@ def replace_hours(
 ):
     business = get_admin_business(db, user)
     business_membership(db, user, business.id, "admin")
+    validate_hours(payload.business_hours + payload.employee_hours)
     if any(entry.opens_at >= entry.closes_at for entry in payload.business_hours + payload.employee_hours):
         raise HTTPException(status_code=422, detail="Время закрытия должно быть позже открытия")
     employee_ids = {
         row[0] for row in db.query(Membership.user_id).filter_by(business_id=business.id, role="employee").all()
     }
     if any(entry.employee_user_id not in employee_ids for entry in payload.employee_hours):
-        raise HTTPException(status_code=422, detail="Расписание содержит сотрудника другого бизнеса")
+        raise HTTPException(status_code=404, detail="Расписание содержит сотрудника другого бизнеса")
     db.query(BusinessHours).filter_by(business_id=business.id).delete()
     db.query(EmployeeHours).filter_by(business_id=business.id).delete()
     db.add_all([

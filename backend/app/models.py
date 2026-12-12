@@ -210,3 +210,10 @@ class IntegrationState(Base):
     provider: Mapped[str | None] = mapped_column(String(100), nullable=True)
     enabled: Mapped[bool] = mapped_column(Boolean, default=False)
     status: Mapped[str] = mapped_column(String(32), default="not_configured")
+
+
+class EmployeeService(Base):
+    __tablename__ = "employee_services"
+    business_id: Mapped[UUID] = mapped_column(primary_key=True)
+    employee_user_id: Mapped[UUID] = mapped_column(primary_key=True)
+    service_id: Mapped[UUID] = mapped_column(primary_key=True)

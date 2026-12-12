@@ -71,7 +71,11 @@ class ServiceInput(Input):
     buffer_minutes: int = Field(default=0, ge=0, le=1440)
 
 
-class EmployeeInput(Input):
+class QualificationInput(Input):
+    service_ids: list[UUID]
+
+
+class EmployeeInput(QualificationInput):
     email: EmailStr
     name: str = Field(min_length=1, max_length=160)
     temporary_password: str = Field(min_length=12, max_length=256)

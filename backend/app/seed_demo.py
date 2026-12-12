@@ -55,6 +55,9 @@ def main():
                 buffer_minutes=0,
             ),
         ])
+        from app.team import set_services
+        db.flush()
+        set_services(db, business.id, employee.id, [db.query(Service).filter_by(business_id=business.id).one().id])
         for weekday in range(6):
             db.add(BusinessHours(
                 business_id=business.id,

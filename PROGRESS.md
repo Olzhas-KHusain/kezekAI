@@ -5,9 +5,32 @@
 **Working branch:** `feature/v1-scope-gstack-spec`  
 **Deadline:** 2026-12-17 23:59 Asia/Almaty (UTC+5)
 
-## Current phase
+## Этап 0 — редакция 2, ожидается «ок»
 
-Approved product direction and first implementation scaffold. The application is being built in a clean repository clone on a feature branch. Production domain/hosted database and provider credentials remain pending.
+| Шаг #12 | Результат |
+|---|---|
+| `f78dc01` | [PRD](docs/specs/PRD.md), [SPEC](SPEC.md), документы и скиллы. Архивные требования помечены. Уточнения владельца внесены в [журнал](docs/OPEN_QUESTIONS.md). |
+| `beaba8e` | [Архитектура](docs/specs/ARCHITECTURE.md) и [модель данных](docs/specs/DATA_MODEL.md). |
+| `c8e13c6` | [Целевой OpenAPI 0.2.0](openapi.yaml). Временные типы созданы вне репозитория. |
+| План | [Этапы 1–4](docs/superpowers/plans/2026-12-12-kezekai-booking-v1.md) и [распределение работы](PLAN.md). |
+
+Использованы writing-plans для порядка и критериев, booking-rules для слотов, role-access для доступа, status-flow для атомарной отмены и verification-before-completion для проверки. Владелец подтвердил смену сотрудника вплоть до начала работы, отмену assigned вместе с записью, полный буфер в обеих сменах и опциональный Telegram. Суммы и правила повторного подтверждения вынесены в Q-09 и Q-10.
+
+### Что проверялось в этапе 0
+
+- `git status --short --branch`, `git ls-remote origin refs/heads/feature/v1-scope-gstack-spec`. Исходная точка `ed3896a`. Прочитаны правила, предыдущие обзоры, спецификации, Compose и реализации API и UI. Issue #12 открыт с меткой enhancement.
+- `frontend/node_modules/.bin/openapi-typescript.cmd openapi.yaml -o ../kezek-preview/stage0.d.ts` и `frontend/node_modules/.bin/tsc.cmd --strict --noEmit --skipLibCheck false --lib ES2022,DOM ../kezek-preview/stage0.d.ts` завершились успешно.
+- Локальная проверка `node` с js-yaml и node:assert/strict подтвердила уникальность 30 operationId, корректность 153 внутренних ссылок, 35 схем, параметры путей, наличие авторизации и ожидаемых ролей на защищённых группах, отсутствие рекомендаций и входных полей employee_user_id и total_price_kzt у клиента при создании. Проверка `git diff --cached --check` перед коммитами.
+- Проверка Markdown через `node` подтвердила 50 локальных ссылок, 10 критериев PRD, 16 задач с номерами Issue и отсутствие правок backend/frontend.
+- В этом этапе не запускались Compose, приложение, регрессионные или браузерные тесты. Типы приложения пока от предыдущего контракта. Изменения приложения начнутся только после одобрения.
+
+### Ограничения текущего каркаса
+
+В более раннем локальном просмотре без Docker работали PostgreSQL 18, Vite и API с FastAPI 0.128.0. Проверялись /health, три входа и загрузка каталога и слотов. В том окружении FastAPI 0.168.0 отклонял openapi_version в конструкторе. Проверить воспроизводимость в Compose. Подтверждение выбирает первого сотрудника, нет цен, квалификаций и самостоятельной регистрации владельца. Отмена не закрывает связанное задание. До этапа 3 сохраняются рекомендации и локальный кэш. Без подключения провайдеров реальная доставка не проверялась.
+
+## Архив первого каркаса
+
+Ниже факты и ограничения на момент предыдущих коммитов. Решения о рекомендациях, офлайн-кэше и обязательности Telegram заменены редакцией 2.
 
 ## Owner decisions recorded
 

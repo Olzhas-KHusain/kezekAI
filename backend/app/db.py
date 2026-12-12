@@ -24,6 +24,7 @@ def get_db() -> Generator[Session, None, None]:
 
 def initialize_database() -> None:
     from pathlib import Path
+
     from alembic import command
     from alembic.config import Config
 

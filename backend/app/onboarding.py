@@ -6,17 +6,26 @@ from app.security import hash_password
 
 
 def profile(business):
-    return dict(id=business.id, name=business.name, slug=business.slug, mode=business.mode,
-                address=business.address, timezone=business.timezone, published=business.published,
-                booking_path="/book/" + business.slug)
+    return dict(
+        id=business.id,
+        name=business.name,
+        slug=business.slug,
+        mode=business.mode,
+        address=business.address,
+        timezone=business.timezone,
+        published=business.published,
+        booking_path="/book/" + business.slug,
+    )
 
 
 def validate_hours(rows):
     seen = set()
     for row in rows:
         key = getattr(row, "employee_user_id", None), row.weekday
-        if key in seen or row.opens_at >= row.closes_at or any(
-            t.tzinfo or t.second or t.microsecond for t in (row.opens_at, row.closes_at)
+        if (
+            key in seen
+            or row.opens_at >= row.closes_at
+            or any(t.tzinfo or t.second or t.microsecond for t in (row.opens_at, row.closes_at))
         ):
             raise HTTPException(422, "Проверьте часы работы и повторяющиеся дни")
         seen.add(key)
@@ -24,10 +33,18 @@ def validate_hours(rows):
 
 def register_owner(db, data):
     validate_hours(data.business_hours)
-    user = User(email=str(data.email).lower(), name=data.name,
-                password_hash=hash_password(data.password), role="admin")
-    business = Business(name=data.business_name, slug=data.slug, mode=data.mode,
-                        address=data.address if data.mode == "at_business" else None)
+    user = User(
+        email=str(data.email).lower(),
+        name=data.name,
+        password_hash=hash_password(data.password),
+        role="admin",
+    )
+    business = Business(
+        name=data.business_name,
+        slug=data.slug,
+        mode=data.mode,
+        address=data.address if data.mode == "at_business" else None,
+    )
     try:
         db.add_all([user, business])
         db.flush()
@@ -36,8 +53,9 @@ def register_owner(db, data):
             db.add(BusinessHours(business_id=business.id, **row.model_dump()))
         if data.template:
             from app.catalog import save_service
-            from app.templates import TEMPLATES
             from app.schemas import ServiceInput
+            from app.templates import TEMPLATES
+
             template = next(t for t in TEMPLATES if t["key"] == data.template)
             for row in template["services"]:
                 save_service(db, business.id, ServiceInput(**row))

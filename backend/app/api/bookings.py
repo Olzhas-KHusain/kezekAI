@@ -1,9 +1,11 @@
 from uuid import UUID
+
+from fastapi import APIRouter, Depends, Header, HTTPException
 from sqlalchemy.orm import Session
-from fastapi import APIRouter, Depends, HTTPException, Header
+
 from app.api.deps import require_role
 from app.db import get_db
-from app.models import Booking, BookingStatus, StatusEvent, User
+from app.models import Booking, User
 from app.reservations import reserve
 from app.schemas import BookingInput, CustomerBooking
 from app.security import current_user
@@ -12,30 +14,41 @@ router = APIRouter()
 
 
 @router.post("/bookings", response_model=CustomerBooking, status_code=201)
-def create_booking(payload: BookingInput,
-                   key: str = Header(alias="Idempotency-Key", min_length=8,max_length=120),
-                   user: User = Depends(current_user), db: Session = Depends(get_db)):
+def create_booking(
+    payload: BookingInput,
+    key: str = Header(alias="Idempotency-Key", min_length=8, max_length=120),
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+):
     require_role(user, "customer")
-    return reserve(db,user,payload,key)
+    return reserve(db, user, payload, key)
 
 
-@router.get(f"/bookings/mine", response_model=list[CustomerBooking])
+@router.get("/bookings/mine", response_model=list[CustomerBooking])
 def my_bookings(user: User = Depends(current_user), db: Session = Depends(get_db)):
     require_role(user, "customer")
-    return db.query(Booking).filter_by(customer_user_id=user.id).order_by(Booking.start_at.desc()).all()
+    return (
+        db.query(Booking)
+        .filter_by(customer_user_id=user.id)
+        .order_by(Booking.start_at.desc())
+        .all()
+    )
 
 
-
-
-@router.post("/bookings/{booking_id}/cancel",response_model=CustomerBooking)
-def customer_cancel(booking_id:UUID,key:str=Header(alias="Idempotency-Key",min_length=8,max_length=120),
-                    user:User=Depends(current_user),db:Session=Depends(get_db)):
+@router.post("/bookings/{booking_id}/cancel", response_model=CustomerBooking)
+def customer_cancel(
+    booking_id: UUID,
+    key: str = Header(alias="Idempotency-Key", min_length=8, max_length=120),
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+):
     from app.models import Business
     from app.workflow import cancel
-    require_role(user,"customer")
-    query = db.query(Booking).filter_by(id=booking_id,customer_user_id=user.id)
+
+    require_role(user, "customer")
+    query = db.query(Booking).filter_by(id=booking_id, customer_user_id=user.id)
     bid = query.with_entities(Booking.business_id).scalar()
     if not bid:
-        raise HTTPException(404,"Запись не найдена")
+        raise HTTPException(404, "Запись не найдена")
     db.query(Business).filter_by(id=bid).with_for_update().one()
-    return cancel(db,user,query.with_for_update().one(),key)
+    return cancel(db, user, query.with_for_update().one(), key)

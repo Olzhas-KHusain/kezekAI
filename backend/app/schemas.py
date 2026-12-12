@@ -1,8 +1,8 @@
-from datetime import date, datetime, time
+from datetime import datetime, time
+from typing import Literal
 from uuid import UUID
 
-from typing import Literal
-from pydantic import model_validator, field_validator, BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 
 
 class Input(BaseModel):
@@ -112,7 +112,7 @@ class BookingInput(Input):
     addon_ids: list[UUID]
     starts_at: datetime
     quote_version: str
-    customer_address: str | None = Field(default=None,min_length=1,max_length=500)
+    customer_address: str | None = Field(default=None, min_length=1, max_length=500)
 
 
 class AddonSnapshot(AddonInput):

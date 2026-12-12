@@ -1,11 +1,9 @@
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from app.models import Booking, BookingStatus, Business, BusinessHours, EmployeeHours
-
 
 BUSINESS_TIMEZONE = ZoneInfo("Asia/Almaty")
 SLOT_STEP_MINUTES = 15
@@ -34,7 +32,9 @@ def local_time_range(db: Session, business: Business, employee_id, day: date):
     return (opens, closes) if opens < closes else None
 
 
-def available_starts(db: Session, business: Business, service, employee_id, day: date, exclude_id=None):
+def available_starts(
+    db: Session, business: Business, service, employee_id, day: date, exclude_id=None
+):
     local_range = local_time_range(db, business, employee_id, day)
     if local_range is None:
         return []
@@ -63,10 +63,15 @@ def available_starts(db: Session, business: Business, service, employee_id, day:
         overlaps = any(
             slot_start < booking.end_at + timedelta(minutes=booking.buffer_minutes)
             and booking.start_at < occupied_end
-            for booking in existing if booking.id != exclude_id
+            for booking in existing
+            if booking.id != exclude_id
         )
         # The service plus its own buffer must fit in both the business and employee hours.
-        if slot_start > now and slot_end + buffer <= close_local.astimezone(now.tzinfo) and not overlaps:
+        if (
+            slot_start > now
+            and slot_end + buffer <= close_local.astimezone(now.tzinfo)
+            and not overlaps
+        ):
             results.append(slot_start)
         candidate += timedelta(minutes=SLOT_STEP_MINUTES)
     return results

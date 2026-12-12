@@ -21,8 +21,8 @@ os.environ["JWT_SECRET"] = uuid4().hex + uuid4().hex
 os.environ["TELEGRAM_BOT_TOKEN"] = ""
 os.environ["TELEGRAM_CHAT_ID"] = ""
 
-from app.main import app
 from app.db import engine as app_engine
+from app.main import app
 
 
 @pytest.fixture(scope="session", autouse=True)

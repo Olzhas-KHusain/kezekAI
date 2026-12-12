@@ -1,5 +1,6 @@
 from fastapi import HTTPException, Response
 from sqlalchemy.orm import Session
+
 from app.config import settings
 from app.models import Business, Membership, User
 from app.schemas import SessionView, UserView
@@ -27,7 +28,12 @@ def get_admin_business(db: Session, user: User) -> Business:
     membership = db.query(Membership).filter_by(user_id=user.id, role="admin").first()
     if membership is None:
         raise HTTPException(status_code=403, detail="Не найден бизнес администратора")
-    business = db.query(Business).filter_by(id=membership.business_id, active=True).with_for_update().one_or_none()
+    business = (
+        db.query(Business)
+        .filter_by(id=membership.business_id, active=True)
+        .with_for_update()
+        .one_or_none()
+    )
     if business is None:
         raise HTTPException(status_code=404, detail="Бизнес не найден")
     return business

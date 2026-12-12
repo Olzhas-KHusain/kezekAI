@@ -11,7 +11,6 @@ from app.config import settings
 from app.db import get_db
 from app.models import Membership, User
 
-
 password_hash = PasswordHash.recommended()
 bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -41,10 +40,14 @@ def current_user(
         subject = jwt.decode(token, settings.jwt_secret, algorithms=["HS256"])["sub"]
         user_id = UUID(subject)
     except (jwt.PyJWTError, KeyError, ValueError):
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Сессия недействительна") from None
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="Сессия недействительна"
+        ) from None
     user = db.get(User, user_id)
     if user is None or not user.active:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Учётная запись недоступна")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="Учётная запись недоступна"
+        )
     return user
 
 

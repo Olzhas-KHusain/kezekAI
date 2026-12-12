@@ -13,8 +13,25 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Create a customer account */
+        /** Создать клиента */
         post: operations["registerCustomer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/register-owner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Создать владельца и новый неопубликованный бизнес с графиком и выбранным шаблоном */
+        post: operations["registerOwner"];
         delete?: never;
         options?: never;
         head?: never;
@@ -30,7 +47,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Sign in to a customer, employee, or admin account */
+        /** Войти по email и паролю */
         post: operations["login"];
         delete?: never;
         options?: never;
@@ -47,6 +64,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** Очистить cookie сессии */
         post: operations["logout"];
         delete?: never;
         options?: never;
@@ -61,7 +79,25 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** Текущий пользователь */
         get: operations["getCurrentUser"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Редактируемые шаблоны для старта */
+        get: operations["listTemplates"];
         put?: never;
         post?: never;
         delete?: never;
@@ -77,26 +113,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** Опубликованный каталог без частных адресов */
         get: operations["getPublicBusiness"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/public/businesses/{slug}/recommendations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Suggest services and free slots; never creates a booking */
-        post: operations["recommendServiceAndSlots"];
         delete?: never;
         options?: never;
         head?: never;
@@ -110,6 +130,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** Сумма, длительность и уникальные старты при наличии подходящего исполнителя */
         get: operations["listAvailableSlots"];
         put?: never;
         post?: never;
@@ -128,6 +149,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** Проверить расчёт и адрес, зарезервировать сотрудника и создать requested */
         post: operations["createBooking"];
         delete?: never;
         options?: never;
@@ -142,6 +164,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** Свои записи со снимками */
         get: operations["listMyBookings"];
         put?: never;
         post?: never;
@@ -160,6 +183,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** Отменить свою requested или confirmed до начала работы вместе с assigned */
         post: operations["cancelBooking"];
         delete?: never;
         options?: never;
@@ -174,9 +198,28 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** Настройки своего бизнеса и путь записи */
         get: operations["getAdminBusiness"];
-        put?: never;
+        /** Изменить профиль и режим при сохранении ссылки */
+        put: operations["updateBusiness"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/business/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Опубликовать настроенный бизнес с доступной услугой и исполнителем */
+        post: operations["publishBusiness"];
         delete?: never;
         options?: never;
         head?: never;
@@ -190,9 +233,28 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** Услуги с дополнениями */
         get: operations["listAdminServices"];
         put?: never;
+        /** Добавить услугу с дополнениями */
         post: operations["createAdminService"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/services/{service_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Заменить условия услуги и набор дополнений без изменения прошлых снимков */
+        put: operations["updateAdminService"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -206,9 +268,28 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** Команда и доступные каждому услуги */
         get: operations["listAdminTeam"];
         put?: never;
+        /** Добавить сотрудника и назначить услуги */
         post: operations["addEmployee"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/team/{employee_user_id}/services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Заменить список услуг своего сотрудника */
+        put: operations["setEmployeeServices"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -222,8 +303,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["getBusinessHours"];
-        put: operations["replaceBusinessHours"];
+        /** Оба расписания в Asia/Almaty */
+        get: operations["getAdminHours"];
+        /** Заменить графики своего бизнеса и его сотрудников */
+        put: operations["replaceAdminHours"];
         post?: never;
         delete?: never;
         options?: never;
@@ -238,7 +321,25 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["listBusinessBookings"];
+        /** Записи и данные для календаря своего бизнеса */
+        get: operations["listAdminBookings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/bookings/{booking_id}/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Доступные сотрудники для сохранённого интервала с исключением своей записи */
+        get: operations["listCandidates"];
         put?: never;
         post?: never;
         delete?: never;
@@ -256,7 +357,25 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** Подтвердить requested и создать одно assigned у выбранного исполнителя */
         post: operations["confirmBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/bookings/{booking_id}/reassign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Заменить исполнителя у confirmed с assigned в одной транзакции */
+        post: operations["reassignBooking"];
         delete?: never;
         options?: never;
         head?: never;
@@ -272,7 +391,25 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** Отменить requested или confirmed до начала работы вместе с assigned */
         post: operations["adminCancelBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/integrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Состояние настроек без секретов */
+        get: operations["getIntegrationStatus"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -286,6 +423,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** Свои задания за день, по умолчанию сегодня в Алматы */
         get: operations["listAssignedJobs"];
         put?: never;
         post?: never;
@@ -304,6 +442,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** Начать assigned или завершить in_progress вместе с записью */
         post: operations["updateAssignedJobStatus"];
         delete?: never;
         options?: never;
@@ -316,18 +455,15 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         RegisterInput: {
+            name: string;
             /** Format: email */
             email: string;
             password: string;
-            name: string;
         };
         LoginInput: {
             /** Format: email */
             email: string;
             password: string;
-        };
-        Session: {
-            user: components["schemas"]["CurrentUser"];
         };
         CurrentUser: {
             /** Format: uuid */
@@ -338,72 +474,172 @@ export interface components {
             /** @enum {string} */
             role: "customer" | "employee" | "admin";
             /** Format: uuid */
-            business_id?: string | null;
+            business_id: string | null;
+        };
+        Session: {
+            user: components["schemas"]["CurrentUser"];
+        };
+        SignedOut: {
+            /** @constant */
+            status: "signed_out";
+        };
+        OwnerInput: {
+            name: string;
+            /** Format: email */
+            email: string;
+            password: string;
+            business_name: string;
+            slug: string;
+            /** @enum {string} */
+            mode: "at_business" | "at_customer";
+            address: string | null;
+            template?: components["schemas"]["TemplateKey"];
+            business_hours: components["schemas"]["HoursEntry"][];
+        } & unknown;
+        /** @enum {string} */
+        TemplateKey: "cleaning" | "car_wash" | "barbershop";
+        Template: {
+            key: components["schemas"]["TemplateKey"];
+            name: string;
+            /** @enum {string} */
+            mode: "at_business" | "at_customer";
+            services: components["schemas"]["ServiceInput"][];
+        };
+        BusinessInput: {
+            name: string;
+            /** @enum {string} */
+            mode: "at_business" | "at_customer";
+            address: string | null;
+        };
+        Business: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @enum {string} */
+            mode: "at_business" | "at_customer";
+            address: string | null;
+            slug: string;
+            /** @constant */
+            timezone: "Asia/Almaty";
+            published: boolean;
+            booking_path: string;
+        };
+        AddonInput: {
+            name: string;
+            price_kzt: number;
+            duration_minutes: number;
+        };
+        Addon: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            price_kzt: number;
+            duration_minutes: number;
+        };
+        AddonSnapshot: {
+            /** Format: uuid */
+            addon_id: string;
+            name: string;
+            price_kzt: number;
+            duration_minutes: number;
+        };
+        ServiceInput: {
+            name: string;
+            description?: string | null;
+            price_kzt: number;
+            duration_minutes: number;
+            /** @default 0 */
+            buffer_minutes: number;
+            addons?: components["schemas"]["AddonInput"][];
         };
         Service: {
             /** Format: uuid */
             id: string;
             name: string;
-            description?: string | null;
+            description: string | null;
+            price_kzt: number;
             duration_minutes: number;
             /** @default 0 */
             buffer_minutes: number;
-        };
-        ServiceInput: {
-            name: string;
-            description?: string | null;
-            duration_minutes: number;
-            /** @default 0 */
-            buffer_minutes: number;
-        };
-        HoursEntry: {
-            weekday: number;
-            /** Format: time */
-            opens_at: string;
-            /** Format: time */
-            closes_at: string;
-        };
-        EmployeeHoursEntry: components["schemas"]["HoursEntry"] & {
-            /** Format: uuid */
-            employee_user_id: string;
+            addons: components["schemas"]["Addon"][];
         };
         PublicBusiness: {
             /** Format: uuid */
             id: string;
             name: string;
+            /** @enum {string} */
+            mode: "at_business" | "at_customer";
+            address: string | null;
             slug: string;
             /** @constant */
             timezone: "Asia/Almaty";
-            address?: string | null;
             services: components["schemas"]["Service"][];
         };
-        RecommendationInput: {
-            request_text: string;
-            /** Format: date */
-            preferred_date?: string | null;
+        EmployeeInput: {
+            /** Format: email */
+            email: string;
+            name: string;
+            temporary_password: string;
+            service_ids: string[];
         };
-        RecommendationResult: {
+        TeamMember: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: email */
+            email: string;
             /** @enum {string} */
-            source: "ai" | "deterministic_fallback";
-            candidates: {
-                /** Format: uuid */
-                service_id: string;
-                service_name: string;
-                /** Format: date-time */
-                starts_at: string;
-                reason: string;
-            }[];
+            role: "employee" | "admin";
+            service_ids: string[];
+        };
+        QualificationInput: {
+            service_ids: string[];
+        };
+        HoursEntry: {
+            weekday: number;
+            opens_at: string;
+            closes_at: string;
+        };
+        EmployeeHoursEntry: {
+            /** Format: uuid */
+            employee_user_id: string;
+            weekday: number;
+            opens_at: string;
+            closes_at: string;
+        };
+        HoursInput: {
+            business_hours: components["schemas"]["HoursEntry"][];
+            employee_hours: components["schemas"]["EmployeeHoursEntry"][];
+        };
+        Hours: {
+            /** @constant */
+            timezone: "Asia/Almaty";
+            business_hours: components["schemas"]["HoursEntry"][];
+            employee_hours: components["schemas"]["EmployeeHoursEntry"][];
+        };
+        HoursSaved: {
+            /** @constant */
+            status: "updated";
+            /** @constant */
+            timezone: "Asia/Almaty";
         };
         AvailabilityResult: {
             /** @constant */
             timezone: "Asia/Almaty";
-            /** Format: uuid */
-            service_id: string;
             /** Format: date */
             date: string;
+            /** Format: uuid */
+            service_id: string;
+            addon_ids: string[];
+            service_name: string;
+            base_price_kzt: number;
+            base_duration_minutes: number;
+            addons: components["schemas"]["AddonSnapshot"][];
+            total_price_kzt: number;
+            duration_minutes: number;
+            buffer_minutes: number;
+            quote_version: string;
             slots: {
-                /** Format: uuid */
-                employee_user_id: string;
                 /** Format: date-time */
                 starts_at: string;
             }[];
@@ -412,71 +648,155 @@ export interface components {
             business_slug: string;
             /** Format: uuid */
             service_id: string;
-            /** Format: uuid */
-            employee_user_id: string;
+            addon_ids: string[];
             /** Format: date-time */
             starts_at: string;
-            request_text?: string | null;
+            quote_version: string;
+            /** @description Обязателен при at_customer. При at_business передавать нельзя. */
+            customer_address?: string;
         };
         Booking: {
             /** Format: uuid */
             id: string;
             /** Format: uuid */
             service_id: string;
-            /** Format: uuid */
-            employee_user_id: string;
-            /** Format: date-time */
-            starts_at: string;
-            /** Format: date-time */
-            ends_at: string;
+            service_name: string;
+            base_price_kzt: number;
+            base_duration_minutes: number;
+            addons: components["schemas"]["AddonSnapshot"][];
+            total_price_kzt: number;
+            duration_minutes: number;
             buffer_minutes: number;
             /** @enum {string} */
+            mode: "at_business" | "at_customer";
+            service_address: string;
+            /** Format: date-time */
+            start_at: string;
+            /** Format: date-time */
+            end_at: string;
+            /** @enum {string} */
             status: "requested" | "confirmed" | "cancelled" | "completed";
+        };
+        AdminBooking: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            service_id: string;
+            service_name: string;
+            base_price_kzt: number;
+            base_duration_minutes: number;
+            addons: components["schemas"]["AddonSnapshot"][];
+            total_price_kzt: number;
+            duration_minutes: number;
+            buffer_minutes: number;
+            /** @enum {string} */
+            mode: "at_business" | "at_customer";
+            service_address: string;
+            /** Format: date-time */
+            start_at: string;
+            /** Format: date-time */
+            end_at: string;
+            /** @enum {string} */
+            status: "requested" | "confirmed" | "cancelled" | "completed";
+            /** Format: uuid */
+            employee_user_id: string;
+            customer_name: string;
+            /** @enum {string|null} */
+            job_status: "assigned" | "in_progress" | "completed" | "cancelled" | null;
+        };
+        Candidate: {
+            /** Format: uuid */
+            employee_user_id: string;
+            name: string;
+        };
+        ConfirmInput: {
+            /** Format: uuid */
+            employee_user_id: string;
+        };
+        AssignmentInput: {
+            /** Format: uuid */
+            employee_user_id: string;
         };
         Job: {
             /** Format: uuid */
             id: string;
             /** Format: uuid */
             booking_id: string;
+            /** Format: uuid */
+            assigned_employee_user_id: string;
+            /** @enum {string} */
+            mode: "at_business" | "at_customer";
+            service_address: string;
+            /** Format: date-time */
+            start_at: string;
+            /** Format: date-time */
+            end_at: string;
+            service_name: string;
+            addon_names: string[];
             /** @enum {string} */
             status: "assigned" | "in_progress" | "completed" | "cancelled";
         };
+        JobStatusInput: {
+            /** @enum {string} */
+            status: "in_progress" | "completed";
+        };
+        Integrations: {
+            /** @enum {string} */
+            telegram: "configured" | "not_configured";
+            /** @enum {string} */
+            calendar: "not_configured";
+            /** @enum {string} */
+            maps: "not_configured";
+        };
+        Error: {
+            detail: string;
+        };
     };
     responses: {
-        /** @description Missing or invalid authentication */
-        Unauthorized: {
+        /** @description Требуется вход или сессия истекла */
+        E401: {
             headers: {
                 [name: string]: unknown;
             };
-            content?: never;
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
         };
-        /** @description Authenticated actor lacks permission for this resource */
-        Forbidden: {
+        /** @description Роль не разрешает действие */
+        E403: {
             headers: {
                 [name: string]: unknown;
             };
-            content?: never;
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
         };
-        /** @description Resource not found in the actor's authorized scope */
-        NotFound: {
+        /** @description Объект отсутствует в разрешённой области */
+        E404: {
             headers: {
                 [name: string]: unknown;
             };
-            content?: never;
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
         };
-        /** @description Slot, idempotency key, or transition conflict */
-        Conflict: {
+        /** @description Конфликт времени, версии расчёта, состояния, уникальности или ключа повтора */
+        E409: {
             headers: {
                 [name: string]: unknown;
             };
-            content?: never;
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
         };
-        /** @description Request violates a booking or validation rule */
-        InvalidInput: {
+        /** @description Ошибка данных или нарушение правила ввода */
+        E422: {
             headers: {
                 [name: string]: unknown;
             };
-            content?: never;
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
         };
     };
     parameters: never;
@@ -499,7 +819,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Account created */
+            /** @description Создать клиента */
             201: {
                 headers: {
                     [name: string]: unknown;
@@ -508,7 +828,34 @@ export interface operations {
                     "application/json": components["schemas"]["Session"];
                 };
             };
-            409: components["responses"]["Conflict"];
+            409: components["responses"]["E409"];
+            422: components["responses"]["E422"];
+        };
+    };
+    registerOwner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OwnerInput"];
+            };
+        };
+        responses: {
+            /** @description Создать владельца и новый неопубликованный бизнес с графиком и выбранным шаблоном */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Session"];
+                };
+            };
+            409: components["responses"]["E409"];
+            422: components["responses"]["E422"];
         };
     };
     login: {
@@ -524,7 +871,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Signed in */
+            /** @description Войти по email и паролю */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -533,7 +880,8 @@ export interface operations {
                     "application/json": components["schemas"]["Session"];
                 };
             };
-            401: components["responses"]["Unauthorized"];
+            401: components["responses"]["E401"];
+            422: components["responses"]["E422"];
         };
     };
     logout: {
@@ -545,13 +893,16 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Session cookie cleared */
+            /** @description Очистить cookie сессии */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["SignedOut"];
+                };
             };
+            401: components["responses"]["E401"];
         };
     };
     getCurrentUser: {
@@ -563,7 +914,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Current authenticated user and memberships */
+            /** @description Текущий пользователь */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -572,7 +923,27 @@ export interface operations {
                     "application/json": components["schemas"]["CurrentUser"];
                 };
             };
-            401: components["responses"]["Unauthorized"];
+            401: components["responses"]["E401"];
+        };
+    };
+    listTemplates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Редактируемые шаблоны для старта */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Template"][];
+                };
+            };
         };
     };
     getPublicBusiness: {
@@ -586,7 +957,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Public booking page information */
+            /** @description Опубликованный каталог без частных адресов */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -595,39 +966,15 @@ export interface operations {
                     "application/json": components["schemas"]["PublicBusiness"];
                 };
             };
-            404: components["responses"]["NotFound"];
-        };
-    };
-    recommendServiceAndSlots: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                slug: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RecommendationInput"];
-            };
-        };
-        responses: {
-            /** @description Recommendation candidates and source label */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RecommendationResult"];
-                };
-            };
+            404: components["responses"]["E404"];
+            422: components["responses"]["E422"];
         };
     };
     listAvailableSlots: {
         parameters: {
             query: {
                 service_id: string;
+                addon_ids?: string[];
                 day: string;
             };
             header?: never;
@@ -638,7 +985,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Available start times in Asia/Almaty */
+            /** @description Сумма, длительность и уникальные старты при наличии подходящего исполнителя */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -647,6 +994,8 @@ export interface operations {
                     "application/json": components["schemas"]["AvailabilityResult"];
                 };
             };
+            404: components["responses"]["E404"];
+            422: components["responses"]["E422"];
         };
     };
     createBooking: {
@@ -664,7 +1013,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Booking requested */
+            /** @description Проверить расчёт и адрес, зарезервировать сотрудника и создать requested */
             201: {
                 headers: {
                     [name: string]: unknown;
@@ -673,9 +1022,11 @@ export interface operations {
                     "application/json": components["schemas"]["Booking"];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["InvalidInput"];
+            401: components["responses"]["E401"];
+            403: components["responses"]["E403"];
+            404: components["responses"]["E404"];
+            409: components["responses"]["E409"];
+            422: components["responses"]["E422"];
         };
     };
     listMyBookings: {
@@ -687,7 +1038,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Bookings belonging to the authenticated customer only */
+            /** @description Свои записи со снимками */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -696,12 +1047,16 @@ export interface operations {
                     "application/json": components["schemas"]["Booking"][];
                 };
             };
+            401: components["responses"]["E401"];
+            403: components["responses"]["E403"];
         };
     };
     cancelBooking: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
             path: {
                 booking_id: string;
             };
@@ -709,7 +1064,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Booking cancelled idempotently */
+            /** @description Отменить свою requested или confirmed до начала работы вместе с assigned */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -718,8 +1073,11 @@ export interface operations {
                     "application/json": components["schemas"]["Booking"];
                 };
             };
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
+            401: components["responses"]["E401"];
+            403: components["responses"]["E403"];
+            404: components["responses"]["E404"];
+            409: components["responses"]["E409"];
+            422: components["responses"]["E422"];
         };
     };
     getAdminBusiness: {
@@ -731,22 +1089,67 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Business owned by the authenticated admin */
+            /** @description Настройки своего бизнеса и путь записи */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** Format: uuid */
-                        id: string;
-                        name: string;
-                        slug: string;
-                        address?: string | null;
-                    };
+                    "application/json": components["schemas"]["Business"];
                 };
             };
-            403: components["responses"]["Forbidden"];
+            401: components["responses"]["E401"];
+            403: components["responses"]["E403"];
+        };
+    };
+    updateBusiness: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BusinessInput"];
+            };
+        };
+        responses: {
+            /** @description Изменить профиль и режим при сохранении ссылки */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Business"];
+                };
+            };
+            401: components["responses"]["E401"];
+            403: components["responses"]["E403"];
+            422: components["responses"]["E422"];
+        };
+    };
+    publishBusiness: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Опубликовать настроенный бизнес с доступной услугой и исполнителем */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Business"];
+                };
+            };
+            401: components["responses"]["E401"];
+            403: components["responses"]["E403"];
+            409: components["responses"]["E409"];
         };
     };
     listAdminServices: {
@@ -758,7 +1161,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Services for this admin's business */
+            /** @description Услуги с дополнениями */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -767,6 +1170,8 @@ export interface operations {
                     "application/json": components["schemas"]["Service"][];
                 };
             };
+            401: components["responses"]["E401"];
+            403: components["responses"]["E403"];
         };
     };
     createAdminService: {
@@ -782,7 +1187,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Service created for the admin's business */
+            /** @description Добавить услугу с дополнениями */
             201: {
                 headers: {
                     [name: string]: unknown;
@@ -791,6 +1196,39 @@ export interface operations {
                     "application/json": components["schemas"]["Service"];
                 };
             };
+            401: components["responses"]["E401"];
+            403: components["responses"]["E403"];
+            422: components["responses"]["E422"];
+        };
+    };
+    updateAdminService: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                service_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServiceInput"];
+            };
+        };
+        responses: {
+            /** @description Заменить условия услуги и набор дополнений без изменения прошлых снимков */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Service"];
+                };
+            };
+            401: components["responses"]["E401"];
+            403: components["responses"]["E403"];
+            404: components["responses"]["E404"];
+            422: components["responses"]["E422"];
         };
     };
     listAdminTeam: {
@@ -802,23 +1240,17 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Staff and admins belonging to this business */
+            /** @description Команда и доступные каждому услуги */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** Format: uuid */
-                        id?: string;
-                        name?: string;
-                        /** Format: email */
-                        email?: string;
-                        /** @enum {string} */
-                        role?: "employee" | "admin";
-                    }[];
+                    "application/json": components["schemas"]["TeamMember"][];
                 };
             };
+            401: components["responses"]["E401"];
+            403: components["responses"]["E403"];
         };
     };
     addEmployee: {
@@ -830,25 +1262,57 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": {
-                    /** Format: email */
-                    email: string;
-                    name: string;
-                    temporary_password: string;
-                };
+                "application/json": components["schemas"]["EmployeeInput"];
             };
         };
         responses: {
-            /** @description Employee provisioned in the admin's business */
+            /** @description Добавить сотрудника и назначить услуги */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["TeamMember"];
+                };
             };
+            401: components["responses"]["E401"];
+            403: components["responses"]["E403"];
+            404: components["responses"]["E404"];
+            409: components["responses"]["E409"];
+            422: components["responses"]["E422"];
         };
     };
-    getBusinessHours: {
+    setEmployeeServices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employee_user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QualificationInput"];
+            };
+        };
+        responses: {
+            /** @description Заменить список услуг своего сотрудника */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamMember"];
+                };
+            };
+            401: components["responses"]["E401"];
+            403: components["responses"]["E403"];
+            404: components["responses"]["E404"];
+            422: components["responses"]["E422"];
+        };
+    };
+    getAdminHours: {
         parameters: {
             query?: never;
             header?: never;
@@ -857,16 +1321,20 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Business and employee weekly hours in Asia/Almaty */
+            /** @description Оба расписания в Asia/Almaty */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Hours"];
+                };
             };
+            401: components["responses"]["E401"];
+            403: components["responses"]["E403"];
         };
     };
-    replaceBusinessHours: {
+    replaceAdminHours: {
         parameters: {
             query?: never;
             header?: never;
@@ -875,23 +1343,26 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": {
-                    business_hours: components["schemas"]["HoursEntry"][];
-                    employee_hours: components["schemas"]["EmployeeHoursEntry"][];
-                };
+                "application/json": components["schemas"]["HoursInput"];
             };
         };
         responses: {
-            /** @description Weekly hours replaced for this business */
+            /** @description Заменить графики своего бизнеса и его сотрудников */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["HoursSaved"];
+                };
             };
+            401: components["responses"]["E401"];
+            403: components["responses"]["E403"];
+            404: components["responses"]["E404"];
+            422: components["responses"]["E422"];
         };
     };
-    listBusinessBookings: {
+    listAdminBookings: {
         parameters: {
             query?: never;
             header?: never;
@@ -900,22 +1371,52 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Bookings for the authenticated admin's business only */
+            /** @description Записи и данные для календаря своего бизнеса */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Booking"][];
+                    "application/json": components["schemas"]["AdminBooking"][];
                 };
             };
-            403: components["responses"]["Forbidden"];
+            401: components["responses"]["E401"];
+            403: components["responses"]["E403"];
+        };
+    };
+    listCandidates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Доступные сотрудники для сохранённого интервала с исключением своей записи */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Candidate"][];
+                };
+            };
+            401: components["responses"]["E401"];
+            403: components["responses"]["E403"];
+            404: components["responses"]["E404"];
+            409: components["responses"]["E409"];
+            422: components["responses"]["E422"];
         };
     };
     confirmBooking: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
             path: {
                 booking_id: string;
             };
@@ -923,30 +1424,65 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": {
-                    /** Format: uuid */
-                    employee_user_id: string;
-                };
+                "application/json": components["schemas"]["ConfirmInput"];
             };
         };
         responses: {
-            /** @description Confirmed booking with an assigned job */
+            /** @description Подтвердить requested и создать одно assigned у выбранного исполнителя */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Booking"];
+                    "application/json": components["schemas"]["AdminBooking"];
                 };
             };
-            403: components["responses"]["Forbidden"];
-            409: components["responses"]["Conflict"];
+            401: components["responses"]["E401"];
+            403: components["responses"]["E403"];
+            404: components["responses"]["E404"];
+            409: components["responses"]["E409"];
+            422: components["responses"]["E422"];
+        };
+    };
+    reassignBooking: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignmentInput"];
+            };
+        };
+        responses: {
+            /** @description Заменить исполнителя у confirmed с assigned в одной транзакции */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminBooking"];
+                };
+            };
+            401: components["responses"]["E401"];
+            403: components["responses"]["E403"];
+            404: components["responses"]["E404"];
+            409: components["responses"]["E409"];
+            422: components["responses"]["E422"];
         };
     };
     adminCancelBooking: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
             path: {
                 booking_id: string;
             };
@@ -954,20 +1490,23 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Booking cancelled within the admin's business */
+            /** @description Отменить requested или confirmed до начала работы вместе с assigned */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Booking"];
+                    "application/json": components["schemas"]["AdminBooking"];
                 };
             };
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
+            401: components["responses"]["E401"];
+            403: components["responses"]["E403"];
+            404: components["responses"]["E404"];
+            409: components["responses"]["E409"];
+            422: components["responses"]["E422"];
         };
     };
-    listAssignedJobs: {
+    getIntegrationStatus: {
         parameters: {
             query?: never;
             header?: never;
@@ -976,7 +1515,31 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Jobs assigned to the authenticated employee only */
+            /** @description Состояние настроек без секретов */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Integrations"];
+                };
+            };
+            401: components["responses"]["E401"];
+            403: components["responses"]["E403"];
+        };
+    };
+    listAssignedJobs: {
+        parameters: {
+            query?: {
+                day?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Свои задания за день, по умолчанию сегодня в Алматы */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -985,6 +1548,9 @@ export interface operations {
                     "application/json": components["schemas"]["Job"][];
                 };
             };
+            401: components["responses"]["E401"];
+            403: components["responses"]["E403"];
+            422: components["responses"]["E422"];
         };
     };
     updateAssignedJobStatus: {
@@ -1000,14 +1566,11 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": {
-                    /** @enum {string} */
-                    status: "in_progress" | "completed";
-                };
+                "application/json": components["schemas"]["JobStatusInput"];
             };
         };
         responses: {
-            /** @description Job status updated according to the approved transition table */
+            /** @description Начать assigned или завершить in_progress вместе с записью */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -1016,8 +1579,11 @@ export interface operations {
                     "application/json": components["schemas"]["Job"];
                 };
             };
-            403: components["responses"]["Forbidden"];
-            409: components["responses"]["Conflict"];
+            401: components["responses"]["E401"];
+            403: components["responses"]["E403"];
+            404: components["responses"]["E404"];
+            409: components["responses"]["E409"];
+            422: components["responses"]["E422"];
         };
     };
 }

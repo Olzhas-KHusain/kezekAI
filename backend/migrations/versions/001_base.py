@@ -1,8 +1,10 @@
 """Initial verified schema. Existing databases require an explicit baseline review."""
+
 from alembic import op
 
 revision = "001_base"
 down_revision = None
+
 
 def upgrade():
     op.execute("CREATE EXTENSION IF NOT EXISTS btree_gist")

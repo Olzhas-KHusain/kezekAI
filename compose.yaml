@@ -17,6 +17,8 @@ services:
       retries: 10
 
   api:
+    volumes:
+      - ./openapi.yaml:/srv/openapi.yaml:ro
     build:
       context: ./backend
     environment:

@@ -4,13 +4,13 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
-from app.db import get_db
-from app.catalog import find_business, quote
 from app.booking import available_starts
-from app.team import qualified
-from app.templates import TEMPLATES
+from app.catalog import find_business, quote
+from app.db import get_db
 from app.models import Service
 from app.schemas import PublicBusinessView
+from app.team import qualified
+from app.templates import TEMPLATES
 
 router = APIRouter()
 
@@ -23,17 +23,40 @@ def list_templates():
 @router.get("/public/businesses/{slug}", response_model=PublicBusinessView)
 def public_business(slug: str, db: Session = Depends(get_db)):
     b = find_business(db, slug)
-    services = db.query(Service).filter_by(business_id=b.id, active=True).order_by(Service.name).all()
-    return dict(id=b.id, name=b.name, slug=slug, mode=b.mode, timezone=b.timezone,
-                address=b.address if b.mode=="at_business" else None, services=services)
+    services = (
+        db.query(Service).filter_by(business_id=b.id, active=True).order_by(Service.name).all()
+    )
+    return dict(
+        id=b.id,
+        name=b.name,
+        slug=slug,
+        mode=b.mode,
+        timezone=b.timezone,
+        address=b.address if b.mode == "at_business" else None,
+        services=services,
+    )
 
 
 @router.get("/public/businesses/{slug}/availability")
-def availability(slug: str, day: date, service_id: UUID, addon_ids: list[UUID] = Query(default=[]),
-                 db: Session = Depends(get_db)):
+def availability(
+    slug: str,
+    day: date,
+    service_id: UUID,
+    addon_ids: list[UUID] = Query(default=[]),
+    db: Session = Depends(get_db),
+):
     b = find_business(db, slug)
     q = quote(db, b, service_id, addon_ids)
-    starts = {start for emp in qualified(db, b.id, service_id)
-              for start in available_starts(db,b,q,emp.id,day)}
-    return dict(timezone=b.timezone, date=day, service_id=service_id, addon_ids=addon_ids,
-                slots=[dict(starts_at=start) for start in sorted(starts)], **vars(q))
+    starts = {
+        start
+        for emp in qualified(db, b.id, service_id)
+        for start in available_starts(db, b, q, emp.id, day)
+    }
+    return dict(
+        timezone=b.timezone,
+        date=day,
+        service_id=service_id,
+        addon_ids=addon_ids,
+        slots=[dict(starts_at=start) for start in sorted(starts)],
+        **vars(q),
+    )

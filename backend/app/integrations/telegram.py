@@ -1,5 +1,7 @@
 from uuid import UUID
+
 import httpx
+
 from app.booking import BUSINESS_TIMEZONE
 from app.config import settings
 from app.db import SessionLocal
@@ -11,7 +13,11 @@ def send_telegram_notification(booking_id: UUID):
         return
     db = SessionLocal()
     try:
-        outbox = db.query(NotificationOutbox).filter_by(booking_id=booking_id, provider="telegram").first()
+        outbox = (
+            db.query(NotificationOutbox)
+            .filter_by(booking_id=booking_id, provider="telegram")
+            .first()
+        )
         booking = db.get(Booking, booking_id)
         if outbox is None or booking is None:
             return

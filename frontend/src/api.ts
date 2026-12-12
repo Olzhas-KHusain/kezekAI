@@ -60,7 +60,7 @@ export function useData<T>(path: string | null) {
     reload: () => reload((i) => i + 1),
   }
 }
-export const money = (n: number) => n.toLocaleString('ru-RU') + ' ₸'
+export const money = (n: number) => n.toLocaleString('ru-RU') + '\u00a0₸'
 export const format = (iso: string, opts: Intl.DateTimeFormatOptions) =>
   new Date(iso).toLocaleString('ru-RU', { timeZone: 'Asia/Almaty', ...opts })
 export const time = (s: string) => format(s, { hour: '2-digit', minute: '2-digit' })

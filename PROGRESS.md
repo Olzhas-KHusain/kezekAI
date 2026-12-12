@@ -88,3 +88,7 @@ Progress describes files/code actually present, not acceptance. Record exact com
 ### 1.2 • Проверка исходной цепочки
 
 Вне Docker на локальной PostgreSQL 18 созданы отдельные kezek_test и kezek_browser. Тестовый API запускался командой python -m uvicorn app.main:app --host 127.0.0.1 --port 8012 без reload, Vite на 5175. python -m app.seed_demo создал baseline. python -m pytest -q — 1 passed. npm --prefix frontend run build — успех. npm --prefix frontend run e2e -- baseline — 1 passed, Chromium, три сессии, заявка → подтверждение → начало → завершение. Первый селектор «Записи» не совпал с кнопкой из-за статической тройки. Прогон прошёл через «Все записи». Удалить ложный счётчик на этапе UI. Compose заблокирован на уровне Docker Engine. Владелец в текущем каркасе создаётся seed-скриптом. Авторизация GitHub не подтверждена.
+
+## Этап 2 • #12
+
+FastAPI разнесён по роутерам и адаптеру, React по экранам и компонентам. Сравнение app.openapi() с сохранённым до переноса JSON — совпадение. Первый pytest нашёл потерянную функцию каталога, после исправления python -m pytest -q — 1 passed. npm --prefix frontend run e2e -- baseline на 5176/8013 — 1 passed. npm --prefix frontend run build после удаления лишнего импорта прошёл. Проверено локально без Docker. Код входа GitHub истёк.

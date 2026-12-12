@@ -200,3 +200,10 @@ def reassign(booking_id: UUID,payload: ConfirmInput,
              key: str = Header(alias="Idempotency-Key",min_length=8,max_length=120),
              user: User = Depends(current_user),db: Session = Depends(get_db)):
     return flow.reassign(db,user,get_admin_business(db,user),booking_id,payload.employee_user_id,key)
+
+
+@router.post("/admin/bookings/{booking_id}/cancel",response_model=BookingView)
+def cancel_booking(booking_id:UUID, key:str=Header(alias="Idempotency-Key",min_length=8,max_length=120),
+                   user:User=Depends(current_user),db:Session=Depends(get_db)):
+    b = flow.booking_for(db,get_admin_business(db,user),booking_id)
+    return flow.admin_view(db,flow.cancel(db,user,b,key))

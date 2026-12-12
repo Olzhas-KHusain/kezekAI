@@ -1,3 +1,5 @@
+from app.onboarding import profile
+from app.schemas import BusinessInput
 from uuid import UUID
 from fastapi import BackgroundTasks, Depends, HTTPException
 from sqlalchemy.orm import Session
@@ -19,7 +21,17 @@ router = APIRouter()
 def admin_business(user: User = Depends(current_user), db: Session = Depends(get_db)):
     business = get_admin_business(db, user)
     business_membership(db, user, business.id, "admin")
-    return {"id": business.id, "name": business.name, "slug": business.slug, "address": business.address}
+    return profile(business)
+
+
+@router.put("/admin/business")
+def update_profile(payload: BusinessInput, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    business = get_admin_business(db, user)
+    business.name = payload.name
+    business.address = payload.address if payload.mode == "at_business" else None
+    business.mode = payload.mode
+    db.commit()
+    return profile(business)
 
 
 @router.get(f"/admin/bookings", response_model=list[BookingView])

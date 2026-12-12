@@ -25,7 +25,7 @@ def create_booking(
     previous = db.query(Booking).filter_by(customer_user_id=user.id, idempotency_key=idempotency_key).first()
     if previous:
         return previous
-    business = db.query(Business).filter_by(slug=payload.business_slug, active=True).first()
+    business = db.query(Business).filter_by(slug=payload.business_slug, active=True, published=True).first()
     service = db.query(Service).filter_by(id=payload.service_id, active=True).first()
     if business is None or service is None or service.business_id != business.id:
         raise HTTPException(status_code=404, detail="Бизнес или услуга не найдены")

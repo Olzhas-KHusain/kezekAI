@@ -41,7 +41,7 @@ def main():
             password_hash=hash_password(employee_password),
             role="employee",
         )
-        business = Business(name=business_name, slug=business_slug, timezone="Asia/Almaty")
+        business = Business(published=True, mode="at_business", address="Алматы, демо-адрес 1", name=business_name, slug=business_slug, timezone="Asia/Almaty")
         db.add_all([admin, employee, business])
         db.flush()
         db.add_all([

@@ -54,6 +54,8 @@ class Business(Base):
     slug: Mapped[str] = mapped_column(String(100), unique=True, index=True)
     timezone: Mapped[str] = mapped_column(String(80), default="Asia/Almaty")
     address: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    mode: Mapped[str | None] = mapped_column(String(20))
+    published: Mapped[bool] = mapped_column(Boolean, default=False)
     opening_time: Mapped[time] = mapped_column(Time, default=time(9, 0))
     closing_time: Mapped[time] = mapped_column(Time, default=time(18, 0))
     active: Mapped[bool] = mapped_column(Boolean, default=True)

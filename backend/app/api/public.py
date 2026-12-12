@@ -31,7 +31,7 @@ def public_business_view(db: Session, business: Business):
 
 @router.get(f"/public/businesses/{{slug}}", response_model=PublicBusinessView)
 def public_business(slug: str, db: Session = Depends(get_db)):
-    business = db.query(Business).filter_by(slug=slug, active=True).first()
+    business = db.query(Business).filter_by(slug=slug, active=True, published=True).first()
     if business is None:
         raise HTTPException(status_code=404, detail="Страница записи не найдена")
     return public_business_view(db, business)
@@ -39,7 +39,7 @@ def public_business(slug: str, db: Session = Depends(get_db)):
 
 @router.get(f"/public/businesses/{{slug}}/availability")
 def availability(slug: str, service_id: UUID, day: date, db: Session = Depends(get_db)):
-    business = db.query(Business).filter_by(slug=slug, active=True).first()
+    business = db.query(Business).filter_by(slug=slug, active=True, published=True).first()
     service = db.query(Service).filter_by(id=service_id, active=True).first()
     if business is None or service is None or service.business_id != business.id:
         raise HTTPException(status_code=404, detail="Услуга или страница не найдена")
@@ -58,7 +58,7 @@ def availability(slug: str, service_id: UUID, day: date, db: Session = Depends(g
 
 @router.post(f"/public/businesses/{{slug}}/recommendations", response_model=RecommendationView)
 def recommend(slug: str, payload: RecommendationInput, db: Session = Depends(get_db)):
-    business = db.query(Business).filter_by(slug=slug, active=True).first()
+    business = db.query(Business).filter_by(slug=slug, active=True, published=True).first()
     if business is None:
         raise HTTPException(status_code=404, detail="Страница записи не найдена")
     services = db.query(Service).filter_by(business_id=business.id, active=True).all()

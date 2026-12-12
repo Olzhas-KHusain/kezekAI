@@ -1,3 +1,5 @@
+from app.onboarding import register_owner
+from app.schemas import OwnerInput
 from fastapi import Depends, HTTPException, Response
 from sqlalchemy.orm import Session
 from app.config import settings
@@ -42,3 +44,8 @@ def logout(response: Response):
 @router.get(f"/auth/me", response_model=UserView)
 def me(user: User = Depends(current_user), db: Session = Depends(get_db)):
     return user_view(db, user)
+
+
+@router.post("/auth/register-owner", response_model=SessionView, status_code=201)
+def signup_business(payload: OwnerInput, response: Response, db: Session = Depends(get_db)):
+    return make_session_response(register_owner(db, payload), db, response)

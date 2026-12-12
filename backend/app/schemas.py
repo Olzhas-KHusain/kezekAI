@@ -1,16 +1,28 @@
 from datetime import date, datetime, time
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from typing import Literal
+from pydantic import model_validator, field_validator, BaseModel, ConfigDict, EmailStr, Field
 
 
-class RegisterInput(BaseModel):
+class Input(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    @field_validator("*", mode="before")
+    @classmethod
+    def trim(cls, value, info):
+        if isinstance(value, str) and "password" not in info.field_name:
+            return value.strip()
+        return value
+
+
+class RegisterInput(Input):
     email: EmailStr
     name: str = Field(min_length=1, max_length=160)
     password: str = Field(min_length=12, max_length=256)
 
 
-class LoginInput(BaseModel):
+class LoginInput(Input):
     email: EmailStr
     password: str
 
@@ -37,20 +49,20 @@ class ServiceView(BaseModel):
     buffer_minutes: int
 
 
-class ServiceInput(BaseModel):
+class ServiceInput(Input):
     name: str = Field(min_length=1, max_length=180)
     description: str | None = Field(default=None, max_length=4000)
     duration_minutes: int = Field(gt=0, le=1440)
     buffer_minutes: int = Field(default=0, ge=0, le=1440)
 
 
-class EmployeeInput(BaseModel):
+class EmployeeInput(Input):
     email: EmailStr
     name: str = Field(min_length=1, max_length=160)
     temporary_password: str = Field(min_length=12, max_length=256)
 
 
-class HoursEntry(BaseModel):
+class HoursEntry(Input):
     weekday: int = Field(ge=0, le=6)
     opens_at: time
     closes_at: time
@@ -60,7 +72,7 @@ class EmployeeHoursEntry(HoursEntry):
     employee_user_id: UUID
 
 
-class HoursInput(BaseModel):
+class HoursInput(Input):
     business_hours: list[HoursEntry]
     employee_hours: list[EmployeeHoursEntry]
 
@@ -91,7 +103,7 @@ class RecommendationView(BaseModel):
     candidates: list[RecommendationCandidate]
 
 
-class BookingInput(BaseModel):
+class BookingInput(Input):
     business_slug: str
     service_id: UUID
     employee_user_id: UUID
@@ -111,7 +123,7 @@ class BookingView(BaseModel):
     status: str
 
 
-class ConfirmInput(BaseModel):
+class ConfirmInput(Input):
     employee_user_id: UUID
 
 
@@ -124,5 +136,26 @@ class JobView(BaseModel):
     status: str
 
 
-class JobStatusInput(BaseModel):
+class JobStatusInput(Input):
     status: str = Field(pattern="^(in_progress|completed)$")
+
+
+class Location(Input):
+    mode: Literal["at_business", "at_customer"]
+    address: str | None = Field(max_length=500)
+
+    @model_validator(mode="after")
+    def check_address(self):
+        if self.mode == "at_business" and not self.address:
+            raise ValueError("Укажите адрес заведения")
+        return self
+
+
+class OwnerInput(RegisterInput, Location):
+    slug: str = Field(pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$", max_length=100)
+    business_name: str = Field(min_length=1, max_length=160)
+    business_hours: list[HoursEntry]
+
+
+class BusinessInput(Location):
+    name: str = Field(min_length=1, max_length=160)

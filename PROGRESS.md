@@ -22,7 +22,12 @@ Approved product direction and first implementation scaffold. The application is
 - Employee offline mode is a potentially stale read-only cache.
 - Hosted domain/database details later.
 
-## Completed in this branch (not yet pushed)
+## Completed in this branch
+
+- Published the initial scaffold in [commit e2e148a](https://github.com/Olzhas-KHusain/kezekAI/commit/e2e148a22f258e6098940dab2e739211405c81bc) and opened [draft PR #14](https://github.com/Olzhas-KHusain/kezekAI/pull/14) for #12.
+- Aligned weekly schedule labels with Python weekday numbers (Monday = 0, Sunday = 6). The frontend production build passed again with `npm --prefix frontend run build`.
+- Updated the PostgreSQL exclusion expression to use UTC timestamps before buffer arithmetic. Creation on a fresh database and concurrent requests remain unverified.
+- The login page rendered in the local Vite preview. Sign-in and booking against a running API remain unverified.
 
 - Created GitHub Issue #12 with scope, owner decisions, execution acceptance criteria, and course deviations.
 - Created GitHub Issue #13 for the Platform/SRE/Load workstream; purchase tasks remain assigned to the teammate, with no guessed GitHub handle.

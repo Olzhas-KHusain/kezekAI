@@ -2,6 +2,8 @@ FROM python:3.12-slim
 WORKDIR /srv
 COPY pyproject.toml ./
 COPY app ./app
+COPY migrations ./migrations
+COPY alembic.ini ./
 COPY tests ./tests
 RUN pip install --no-cache-dir ".[test]"
 EXPOSE 8000

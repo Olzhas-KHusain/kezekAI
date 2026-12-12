@@ -23,9 +23,12 @@ def get_db() -> Generator[Session, None, None]:
 
 
 def initialize_database() -> None:
-    # Needed for the PostgreSQL GiST exclusion constraint that protects reservations.
-    with engine.begin() as connection:
-        connection.execute(text("CREATE EXTENSION IF NOT EXISTS btree_gist"))
-    from app import models  # noqa: F401
+    from pathlib import Path
+    from alembic import command
+    from alembic.config import Config
 
-    Base.metadata.create_all(bind=engine)
+    cfg = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+    with engine.begin() as conn:
+        conn.execute(text("SELECT pg_advisory_xact_lock(42819521)"))
+        cfg.attributes["connection"] = conn
+        command.upgrade(cfg, "head")

@@ -39,3 +39,17 @@ def database():
 @pytest.fixture
 def client():
     return TestClient(app)
+
+
+@pytest.fixture(autouse=True)
+def check_contract(monkeypatch):
+    from contract import validate_response
+
+    send = TestClient.send
+
+    def checked_send(self, request, **kwargs):
+        response = send(self, request, **kwargs)
+        validate_response(response)
+        return response
+
+    monkeypatch.setattr(TestClient, "send", checked_send)

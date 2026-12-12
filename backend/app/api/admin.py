@@ -193,3 +193,10 @@ def confirm_booking(booking_id: UUID,payload: ConfirmInput,tasks: BackgroundTask
 def integrations(user: User = Depends(current_user),db: Session = Depends(get_db)):
     return dict(telegram="configured" if flow.configured(get_admin_business(db,user)) else "not_configured",
                 calendar="not_configured", maps="not_configured")
+
+
+@router.post("/admin/bookings/{booking_id}/reassign",response_model=BookingView)
+def reassign(booking_id: UUID,payload: ConfirmInput,
+             key: str = Header(alias="Idempotency-Key",min_length=8,max_length=120),
+             user: User = Depends(current_user),db: Session = Depends(get_db)):
+    return flow.reassign(db,user,get_admin_business(db,user),booking_id,payload.employee_user_id,key)

@@ -66,3 +66,19 @@ def confirm(db,user,business,bid,employee_id,key,tasks):
         tasks.add_task(send_telegram_notification,b.id)
     db.commit()
     return admin_view(db,b)
+
+
+def reassign(db,user,business,bid,employee_id,key):
+    b = booking_for(db,business,bid)
+    job = job_for(db,b)
+    prev, receipt = replay(db,user,key,"reassign",str(employee_id),bid)
+    if prev:
+        return admin_view(db,b)
+    if b.status!="confirmed" or not job or job.status!="assigned":
+        raise HTTPException(409,"Задание нельзя переназначить")
+    if employee_id not in [x["employee_user_id"] for x in choices(db,business,b)]:
+        raise HTTPException(409,"Сотрудник недоступен")
+    b.employee_user_id = job.assigned_employee_user_id = employee_id
+    db.add(receipt)
+    db.commit()
+    return admin_view(db,b)

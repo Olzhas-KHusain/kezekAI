@@ -1,4 +1,4 @@
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from test_confirm import setup
@@ -71,10 +71,16 @@ def test_permissions_and_transitions(client):
     assert post(staff, dict(status="in_progress"), path=url).status_code == 409
     assert post(a, None, path=path + "/cancel").status_code == 409
     assert c.get(API + "/bookings/mine").json()[0]["status"] == "completed"
+    from app.db import SessionLocal
+    from app.models import StatusEvent
+
+    with SessionLocal() as session:
+        events = session.query(StatusEvent).filter_by(entity_id=UUID(url.split("/")[-2])).all()
+        assert sorted(e.to_status for e in events) == ["completed", "in_progress"]
 
 
 def test_hide_cancel_after_start():
     a, c, staff, b, path, url = confirmed()
-    assert c.get(API+"/bookings/mine").json()[0]["can_cancel"]
-    assert post(staff, {"status":"in_progress"}, path=url).is_success
-    assert not c.get(API+"/bookings/mine").json()[0]["can_cancel"]
+    assert c.get(API + "/bookings/mine").json()[0]["can_cancel"]
+    assert post(staff, {"status": "in_progress"}, path=url).is_success
+    assert not c.get(API + "/bookings/mine").json()[0]["can_cancel"]

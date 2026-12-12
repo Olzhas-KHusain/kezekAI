@@ -1,14 +1,61 @@
-import { useEffect, useState } from 'react'
-import { CalendarDays } from 'lucide-react'
-import { api, formatBusinessDate, formatBusinessTime, type Booking } from '../../api'
-import { StatusPill, Empty } from '../../components/Common'
-
-export function CustomerPage({ setError }: { setError: (value: string) => void }) {
-  const [bookings, setBookings] = useState<Booking[]>([])
-  const refresh = () => api<Booking[]>('/bookings/mine').then(setBookings).catch((e) => setError(e.message))
-  useEffect(() => { refresh() }, [])
-  async function cancel(booking: Booking) {
-    try { await api(`/bookings/${booking.id}/cancel`, { method: 'POST' }); refresh() } catch (e) { setError((e as Error).message) }
+import { useState } from 'react'
+import { RefreshCw } from 'lucide-react'
+import { api, issue, time, money, dateText, useData, type Booking } from '../../api'
+import { Empty, Pill, Wait, ErrorBox } from '../../components/Common'
+export function CustomerPage() {
+  const state = useData<Booking[]>('/bookings/mine')
+  const [error, fail] = useState(''),
+    [busy, set] = useState(false)
+  async function cancel(b: Booking) {
+    set(true)
+    fail('')
+    try {
+      await api('/bookings/' + b.id + '/cancel', 'POST', undefined, crypto.randomUUID())
+    } catch (e) {
+      fail(issue(e))
+    } finally {
+      state.reload()
+      set(false)
+    }
   }
-  return <><div className="page-heading"><div><div className="eyebrow"><span className="live-dot" /> ВАШИ ЗАПИСИ</div><h1>Мои записи</h1><p>Здесь собраны все ваши бронирования.</p></div></div><section className="panel table-panel">{bookings.length ? bookings.map((booking) => <div className="booking-list-row customer-booking-row" key={booking.id}><div className="booking-time"><strong>{formatBusinessTime(booking.start_at)}</strong><span>{formatBusinessDate(booking.start_at, { day: 'numeric', month: 'short' })}</span></div><div className="booking-service"><strong>Запись {booking.id.slice(0, 8)}</strong><span>Услуга · {booking.service_id.slice(0, 6)}</span></div><StatusPill status={booking.status} />{['requested', 'confirmed'].includes(booking.status) && <button className="button button-outline button-small" onClick={() => cancel(booking)}>Отменить</button>}</div>) : <Empty icon={<CalendarDays size={20} />} title="Записей пока нет" body="Откройте публичную ссылку бизнеса, чтобы выбрать время." />}</section></>
+  return (
+    <div className="stack">
+      <div className="spread">
+        <h1>Мои записи</h1>
+        <button className="link" onClick={state.reload}>
+          <RefreshCw size={16} />
+          Обновить
+        </button>
+      </div>
+      <ErrorBox error={error} />
+      {!state.data ? (
+        <Wait state={state} />
+      ) : !state.data.length ? (
+        <Empty>Откройте ссылку заведения, чтобы выбрать услугу и время</Empty>
+      ) : (
+        state.data.map((b) => (
+          <article className="card stack" key={b.id}>
+            <div className="spread">
+              <h3>
+                {b.service_name} · {money(b.total_price_kzt)}
+              </h3>
+              <Pill status={b.status} />
+            </div>
+            {b.addons.length > 0 && <p>{b.addons.map((x) => x.name).join(' · ')}</p>}
+            <strong>
+              {dateText(b.start_at)} · {time(b.start_at)}–{time(b.end_at)} · {b.duration_minutes} мин
+            </strong>
+            <p>{b.service_address}</p>
+            {b.can_cancel && (
+              <div>
+                <button disabled={busy} className="link danger" onClick={() => cancel(b)}>
+                  Отменить запись
+                </button>
+              </div>
+            )}
+          </article>
+        ))
+      )}
+    </div>
+  )
 }

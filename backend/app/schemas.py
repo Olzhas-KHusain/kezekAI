@@ -139,6 +139,8 @@ class CustomerBooking(BaseModel):
 
 
 class BookingView(CustomerBooking):
+    customer_name: str
+    job_status: str | None
     employee_user_id: UUID
 
 

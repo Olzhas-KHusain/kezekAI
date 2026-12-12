@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     web_origin: str = "http://localhost:5173"
     cookie_secure: bool = False
     telegram_bot_token: str | None = None
+    telegram_business_slug: str | None = None
     telegram_chat_id: str | None = None
     ai_provider_api_key: str | None = None
     calendar_api_key: str | None = None

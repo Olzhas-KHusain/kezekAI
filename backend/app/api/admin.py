@@ -1,3 +1,5 @@
+from app import workflow as flow
+from fastapi import Header
 from app.team import member, publish, set_services
 from app.onboarding import validate_hours
 from app.schemas import QualificationInput
@@ -42,7 +44,7 @@ def update_profile(payload: BusinessInput, user: User = Depends(current_user), d
 def admin_bookings(user: User = Depends(current_user), db: Session = Depends(get_db)):
     business = get_admin_business(db, user)
     business_membership(db, user, business.id, "admin")
-    return db.query(Booking).filter_by(business_id=business.id).order_by(Booking.start_at).all()
+    return [flow.admin_view(db,b) for b in db.query(Booking).filter_by(business_id=business.id).order_by(Booking.start_at).all()]
 
 
 @router.get(f"/admin/services", response_model=list[ServiceView])
@@ -174,95 +176,20 @@ def replace_hours(
     return {"status": "updated", "timezone": business.timezone}
 
 
-@router.post(f"/admin/bookings/{{booking_id}}/confirm", response_model=BookingView)
-def confirm_booking(
-    booking_id: UUID,
-    payload: ConfirmInput,
-    background_tasks: BackgroundTasks,
-    user: User = Depends(current_user),
-    db: Session = Depends(get_db),
-):
-    business = get_admin_business(db, user)
-    business_membership(db, user, business.id, "admin")
-    booking = db.query(Booking).filter_by(id=booking_id, business_id=business.id).with_for_update().one_or_none()
-    if booking is None:
-        raise HTTPException(status_code=404, detail="Запись не найдена")
-    job = db.query(Job).filter_by(booking_id=booking.id).first()
-    if booking.status == BookingStatus.CONFIRMED.value and job is not None:
-        return booking
-    if booking.status != BookingStatus.REQUESTED.value:
-        raise HTTPException(status_code=409, detail="Недопустимый переход статуса записи")
-    if not db.query(Membership).filter_by(
-        business_id=business.id, user_id=payload.employee_user_id, role="employee"
-    ).first():
-        raise HTTPException(status_code=422, detail="Сотрудник не относится к этому бизнесу")
-    if payload.employee_user_id != booking.employee_user_id:
-        service = db.get(Service, booking.service_id)
-        day = booking.start_at.astimezone(BUSINESS_TIMEZONE).date()
-        candidate_slots = available_starts(db, business, service, payload.employee_user_id, day)
-        if not any(abs((slot - booking.start_at).total_seconds()) < 1 for slot in candidate_slots):
-            raise HTTPException(status_code=409, detail="У выбранного сотрудника это время уже занято")
-    previous = booking.status
-    booking.employee_user_id = payload.employee_user_id
-    booking.status = BookingStatus.CONFIRMED.value
-    job = Job(
-        business_id=business.id,
-        booking_id=booking.id,
-        assigned_employee_user_id=payload.employee_user_id,
-        status=JobStatus.ASSIGNED.value,
-    )
-    db.add(job)
-    db.add(NotificationOutbox(business_id=business.id, booking_id=booking.id))
-    db.add(StatusEvent(
-        business_id=business.id,
-        entity_type="booking",
-        entity_id=booking.id,
-        from_status=previous,
-        to_status=booking.status,
-        actor_user_id=user.id,
-        request_key=f"admin-confirm:{booking.id}",
-    ))
-    db.commit()
-    db.refresh(booking)
-    background_tasks.add_task(send_telegram_notification, booking.id)
-    return booking
+@router.get("/admin/bookings/{booking_id}/candidates")
+def candidates(booking_id: UUID,user: User = Depends(current_user),db: Session = Depends(get_db)):
+    business = get_admin_business(db,user)
+    return flow.choices(db,business,flow.booking_for(db,business,booking_id))
 
 
-@router.post(f"/admin/bookings/{{booking_id}}/cancel", response_model=BookingView)
-def admin_cancel(booking_id: UUID, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    business = get_admin_business(db, user)
-    business_membership(db, user, business.id, "admin")
-    booking = db.query(Booking).filter_by(id=booking_id, business_id=business.id).with_for_update().one_or_none()
-    if booking is None:
-        raise HTTPException(status_code=404, detail="Запись не найдена")
-    if booking.status == BookingStatus.CANCELLED.value:
-        return booking
-    if booking.status != BookingStatus.REQUESTED.value and booking.status != BookingStatus.CONFIRMED.value:
-        raise HTTPException(status_code=409, detail="Эту запись нельзя отменить")
-    previous = booking.status
-    booking.status = BookingStatus.CANCELLED.value
-    db.add(StatusEvent(
-        business_id=business.id,
-        entity_type="booking",
-        entity_id=booking.id,
-        from_status=previous,
-        to_status=BookingStatus.CANCELLED.value,
-        actor_user_id=user.id,
-        request_key=f"admin-cancel:{booking.id}",
-    ))
-    db.commit()
-    db.refresh(booking)
-    return booking
+@router.post("/admin/bookings/{booking_id}/confirm",response_model=BookingView)
+def confirm_booking(booking_id: UUID,payload: ConfirmInput,tasks: BackgroundTasks,
+                    key: str = Header(alias="Idempotency-Key",min_length=8,max_length=120),
+                    user: User = Depends(current_user),db: Session = Depends(get_db)):
+    return flow.confirm(db,user,get_admin_business(db,user),booking_id,payload.employee_user_id,key,tasks)
 
 
-@router.get(f"/admin/integrations")
-def integration_status(user: User = Depends(current_user), db: Session = Depends(get_db)):
-    business = get_admin_business(db, user)
-    business_membership(db, user, business.id, "admin")
-    telegram_ready = bool(settings.telegram_bot_token and settings.telegram_chat_id)
-    return {
-        "telegram": "configured" if telegram_ready else "not_configured",
-        "calendar": "not_configured",
-        "maps": "not_configured",
-        "ai": "not_configured",
-    }
+@router.get("/admin/integrations")
+def integrations(user: User = Depends(current_user),db: Session = Depends(get_db)):
+    return dict(telegram="configured" if flow.configured(get_admin_business(db,user)) else "not_configured",
+                calendar="not_configured", maps="not_configured")

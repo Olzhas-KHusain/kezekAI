@@ -656,6 +656,7 @@ export interface components {
             customer_address?: string;
         };
         Booking: {
+            can_cancel: boolean;
             /** Format: uuid */
             id: string;
             /** Format: uuid */
@@ -678,6 +679,7 @@ export interface components {
             status: "requested" | "confirmed" | "cancelled" | "completed";
         };
         AdminBooking: {
+            can_cancel: boolean;
             /** Format: uuid */
             id: string;
             /** Format: uuid */

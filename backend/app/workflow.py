@@ -38,6 +38,7 @@ def job_for(db, b):
 
 def admin_view(db, b):
     job = job_for(db, b)
+    b.job = job
     b.job_status = job.status if job else None
     b.customer_name = db.get(User, b.customer_user_id).name
     return b

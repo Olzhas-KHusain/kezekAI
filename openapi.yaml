@@ -893,6 +893,7 @@ components:
       type: object
       additionalProperties: false
       required:
+        - can_cancel
         - id
         - service_id
         - service_name
@@ -908,6 +909,7 @@ components:
         - end_at
         - status
       properties:
+        can_cancel: {type: boolean}
         id: {type: string, format: uuid}
         service_id: {type: string, format: uuid}
         service_name: {type: string, minLength: 1, pattern: \S}
@@ -926,6 +928,7 @@ components:
       type: object
       additionalProperties: false
       required:
+        - can_cancel
         - id
         - service_id
         - service_name
@@ -944,6 +947,7 @@ components:
         - customer_name
         - job_status
       properties:
+        can_cancel: {type: boolean}
         id: {type: string, format: uuid}
         service_id: {type: string, format: uuid}
         service_name: {type: string, minLength: 1, pattern: \S}

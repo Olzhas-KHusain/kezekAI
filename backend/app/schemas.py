@@ -121,6 +121,7 @@ class AddonSnapshot(AddonInput):
 
 
 class CustomerBooking(BaseModel):
+    can_cancel: bool
     model_config = ConfigDict(from_attributes=True)
     id: UUID
     service_id: UUID

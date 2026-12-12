@@ -182,6 +182,14 @@ class Receipt(Base):
 
 
 class Booking(Base):
+    job: Mapped["Job | None"] = relationship(viewonly=True, lazy="selectin", uselist=False)
+
+    @property
+    def can_cancel(self):
+        return self.status == "requested" or (
+            self.status == "confirmed" and self.job is not None and self.job.status == "assigned"
+        )
+
     service_name: Mapped[str]
     base_price_kzt: Mapped[int]
     base_duration_minutes: Mapped[int]

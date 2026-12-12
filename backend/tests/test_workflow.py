@@ -67,3 +67,10 @@ def test_permissions_and_transitions(client):
     assert post(staff, dict(status="in_progress"), path=url).status_code == 409
     assert post(a, None, path=path + "/cancel").status_code == 409
     assert c.get(API + "/bookings/mine").json()[0]["status"] == "completed"
+
+
+def test_hide_cancel_after_start():
+    a, c, staff, b, path, url = confirmed()
+    assert c.get(API+"/bookings/mine").json()[0]["can_cancel"]
+    assert post(staff, {"status":"in_progress"}, path=url).is_success
+    assert not c.get(API+"/bookings/mine").json()[0]["can_cancel"]

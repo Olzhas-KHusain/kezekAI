@@ -26,15 +26,16 @@ def test_lifecycle(client, monkeypatch):
     day = datetime.now(ZoneInfo("Asia/Almaty")).date()+timedelta(days=1)
     if day.weekday()==6:
         day += timedelta(days=1)
-    slot = client.get(base+"/availability",params={"day":str(day),"service_id":service}).json()["slots"][0]
+    quote = client.get(base+"/availability",params={"day":str(day),"service_id":service}).json()
+    slot = quote["slots"][0]
     def key():
         return {"Idempotency-Key":uuid4().hex}
-    result = client.post(API+"/bookings",json={"business_slug":"baseline","service_id":service,**slot},headers=key())
+    result = client.post(API+"/bookings",json={"business_slug":"baseline","service_id":service,"addon_ids":[],"quote_version":quote["quote_version"],**slot},headers=key())
     assert result.status_code == 201, result.text
     booking = result.json()
     assert booking["status"] == "requested"
     confirm = API+"/admin/bookings/"+booking["id"]+"/confirm"
-    assert admin.post(confirm,json={"employee_user_id":slot["employee_user_id"]},headers=key()).json()["status"] == "confirmed"
+    assert admin.post(confirm,json={"employee_user_id":admin.get(API+"/admin/bookings").json()[0]["employee_user_id"]},headers=key()).json()["status"] == "confirmed"
     jobs = staff.get(API+"/employee/jobs",params={"day":str(day)}).json()
     assert len(jobs) == 1 and jobs[0]["status"] == "assigned"
     for status in ("in_progress","completed"):

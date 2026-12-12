@@ -131,7 +131,35 @@ class EmployeeHours(Base):
     active: Mapped[bool] = mapped_column(Boolean, default=True)
 
 
+class BookingAddon(Base):
+    __tablename__ = "booking_addons"
+    business_id: Mapped[UUID]
+    booking_id: Mapped[UUID] = mapped_column(ForeignKey("bookings.id"), primary_key=True)
+    addon_id: Mapped[UUID] = mapped_column(primary_key=True)
+    name: Mapped[str]
+    price_kzt: Mapped[int]
+    duration_minutes: Mapped[int]
+
+
+class Receipt(Base):
+    __tablename__ = "command_receipts"
+    actor_user_id: Mapped[UUID] = mapped_column(primary_key=True)
+    request_key: Mapped[str] = mapped_column(primary_key=True)
+    fingerprint: Mapped[str]
+    operation: Mapped[str]
+    resource_id: Mapped[UUID]
+
+
 class Booking(Base):
+    service_name: Mapped[str]
+    base_price_kzt: Mapped[int]
+    base_duration_minutes: Mapped[int]
+    total_price_kzt: Mapped[int]
+    duration_minutes: Mapped[int]
+    mode: Mapped[str]
+    service_address: Mapped[str]
+    addons: Mapped[list[BookingAddon]] = relationship(lazy="selectin",order_by="BookingAddon.addon_id")
+
     __tablename__ = "bookings"
     __table_args__ = (
         UniqueConstraint("customer_user_id", "idempotency_key", name="uq_booking_customer_idempotency"),

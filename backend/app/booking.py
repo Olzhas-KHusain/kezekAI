@@ -34,7 +34,7 @@ def local_time_range(db: Session, business: Business, employee_id, day: date):
     return (opens, closes) if opens < closes else None
 
 
-def available_starts(db: Session, business: Business, service, employee_id, day: date):
+def available_starts(db: Session, business: Business, service, employee_id, day: date, exclude_id=None):
     local_range = local_time_range(db, business, employee_id, day)
     if local_range is None:
         return []
@@ -63,31 +63,10 @@ def available_starts(db: Session, business: Business, service, employee_id, day:
         overlaps = any(
             slot_start < booking.end_at + timedelta(minutes=booking.buffer_minutes)
             and booking.start_at < occupied_end
-            for booking in existing
+            for booking in existing if booking.id != exclude_id
         )
         # The service plus its own buffer must fit in both the business and employee hours.
         if slot_start > now and slot_end + buffer <= close_local.astimezone(now.tzinfo) and not overlaps:
             results.append(slot_start)
         candidate += timedelta(minutes=SLOT_STEP_MINUTES)
     return results
-
-
-def validate_requested_slot(db: Session, business: Business, service, employee_id, starts_at: datetime):
-    if starts_at.tzinfo is None or starts_at.utcoffset() is None:
-        raise HTTPException(status_code=422, detail="Время должно содержать часовой пояс")
-    local_start = starts_at.astimezone(BUSINESS_TIMEZONE)
-    if local_start <= datetime.now(BUSINESS_TIMEZONE):
-        raise HTTPException(status_code=422, detail="Нельзя записаться на прошедшее время")
-    local_range = local_time_range(db, business, employee_id, local_start.date())
-    if local_range is None:
-        raise HTTPException(status_code=409, detail="Сотрудник не работает в это время")
-    opens, closes = local_range
-    local_end = local_start + timedelta(minutes=service.duration_minutes)
-    occupied_end = local_end + timedelta(minutes=service.buffer_minutes or 0)
-    if (
-        local_start.time().replace(tzinfo=None) < opens
-        or occupied_end.time().replace(tzinfo=None) > closes
-        or occupied_end.date() != local_start.date()
-    ):
-        raise HTTPException(status_code=409, detail="Услуга и буфер не помещаются в рабочее время")
-    return starts_at.astimezone(BUSINESS_TIMEZONE), local_end.astimezone(BUSINESS_TIMEZONE)

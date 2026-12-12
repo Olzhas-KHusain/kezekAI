@@ -106,41 +106,40 @@ class PublicBusinessView(BaseModel):
     services: list[ServiceView]
 
 
-class RecommendationInput(BaseModel):
-    request_text: str = Field(min_length=2, max_length=2000)
-    preferred_date: date | None = None
-
-
-class RecommendationCandidate(BaseModel):
-    service_id: UUID
-    service_name: str
-    starts_at: datetime
-    reason: str
-
-
-class RecommendationView(BaseModel):
-    source: str
-    candidates: list[RecommendationCandidate]
-
-
 class BookingInput(Input):
     business_slug: str
     service_id: UUID
-    employee_user_id: UUID
+    addon_ids: list[UUID]
     starts_at: datetime
-    request_text: str | None = Field(default=None, max_length=2000)
+    quote_version: str
+    customer_address: str | None = Field(default=None,min_length=1,max_length=500)
 
 
-class BookingView(BaseModel):
+class AddonSnapshot(AddonInput):
     model_config = ConfigDict(from_attributes=True)
+    addon_id: UUID
 
+
+class CustomerBooking(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
     id: UUID
     service_id: UUID
-    employee_user_id: UUID
+    service_name: str
+    base_price_kzt: int
+    base_duration_minutes: int
+    total_price_kzt: int
+    duration_minutes: int
+    buffer_minutes: int
+    mode: str
+    service_address: str
     start_at: datetime
     end_at: datetime
-    buffer_minutes: int
     status: str
+    addons: list[AddonSnapshot]
+
+
+class BookingView(CustomerBooking):
+    employee_user_id: UUID
 
 
 class ConfirmInput(Input):

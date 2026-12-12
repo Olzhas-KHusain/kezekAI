@@ -84,3 +84,25 @@ def test_hide_cancel_after_start():
     assert c.get(API + "/bookings/mine").json()[0]["can_cancel"]
     assert post(staff, {"status": "in_progress"}, path=url).is_success
     assert not c.get(API + "/bookings/mine").json()[0]["can_cancel"]
+
+
+@pytest.mark.parametrize("current", ["assigned", "in_progress", "completed", "cancelled"])
+def test_employee_transition_table(current):
+    admin, client, staff, booking, path, url = confirmed()
+    if current == "cancelled":
+        assert post(client, None, path=path[6:] + "/cancel").is_success
+    if current in ("in_progress", "completed"):
+        assert post(staff, {"status": "in_progress"}, path=url).is_success
+    if current == "completed":
+        assert post(staff, {"status": "completed"}, path=url).is_success
+    for target in ("assigned", "cancelled"):
+        assert post(staff, {"status": target}, path=url).status_code == 422
+    # Try rejected transitions and replays before the transition which changes state.
+    outcomes = {
+        "assigned": [("completed", 409), ("in_progress", 200)],
+        "in_progress": [("in_progress", 200), ("completed", 200)],
+        "completed": [("in_progress", 409), ("completed", 200)],
+        "cancelled": [("in_progress", 409), ("completed", 409)],
+    }
+    for target, expected in outcomes[current]:
+        assert post(staff, {"status": target}, path=url).status_code == expected

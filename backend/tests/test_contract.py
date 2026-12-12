@@ -35,7 +35,7 @@ def test_operations_and_required_fields(client):
             live = model(actual, existing)
             assert set(target["properties"]) == set(live["properties"]), path
             assert set(target["required"]) == set(live["required"]), path
-        if endpoint["security"] and path != "/auth/logout":
+        if endpoint["security"]:
             params = {
                 p["name"]: "00000000-0000-0000-0000-000000000001"
                 for p in endpoint.get("parameters", [])
@@ -47,3 +47,18 @@ def test_operations_and_required_fields(client):
 def test_catalog_response(client):
     response = client.get(prefix + "/public/templates")
     assert response.status_code == 200
+
+
+
+def test_contract_detects_changed_response_field(client):
+    from unittest.mock import Mock
+    import pytest
+    from contract import validate_response
+
+    response = client.get(prefix + "/public/templates")
+    changed = response.json()
+    del changed[0]["key"]
+    invalid = Mock(request=response.request, status_code=200)
+    invalid.json.return_value = changed
+    with pytest.raises(AssertionError, match="required"):
+        validate_response(invalid)

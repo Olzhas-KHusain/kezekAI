@@ -45,7 +45,29 @@ def test_upgrade_keeps_existing_catalog_unpublished():
                 VALUES (:service, :business, 'Мойка', 45, 15, true)
             """), ids
         )
+        ids.update(staff=uuid4(), customer=uuid4(), booking=uuid4(), membership=uuid4())
+        for role, key in [("employee", "staff"), ("customer", "customer")]:
+            connection.execute(text("""
+                INSERT INTO users (id, email, name, password_hash, role, active, created_at)
+                VALUES (:id, :email, :name, 'fixture', :role, true, now())
+            """), dict(id=ids[key], email=key+"@example.com", name=key, role=role))
+        connection.execute(text("""
+            INSERT INTO memberships (id, business_id, user_id, role)
+            VALUES (:membership, :business, :staff, 'employee')
+        """), ids)
+        connection.execute(text("""
+            INSERT INTO bookings (id, business_id, customer_user_id, service_id, employee_user_id,
+                start_at, end_at, buffer_minutes, status, idempotency_key, created_at)
+            VALUES (:booking,:business,:customer,:service,:staff,now(),now()+interval '45 minutes',
+                15,'requested','legacy-fixture',now())
+        """), ids)
+        legacy_query = text("""
+            SELECT id, business_id, service_id, customer_user_id, employee_user_id, start_at, end_at,
+                   buffer_minutes, status, idempotency_key FROM bookings WHERE id=:booking
+        """)
+        original = connection.execute(legacy_query, ids).one()
         command.upgrade(cfg, "head")
+        assert connection.execute(legacy_query, ids).one() == original
         row = connection.execute(
             text("""
                 SELECT b.published, b.mode, s.name, s.duration_minutes, s.buffer_minutes, s.price_kzt

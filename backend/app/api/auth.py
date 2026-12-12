@@ -39,7 +39,7 @@ def login(payload: LoginInput, response: Response, db: Session = Depends(get_db)
 
 
 @router.post("/auth/logout")
-def logout(response: Response):
+def logout(response: Response, user: User = Depends(current_user)):
     response.delete_cookie(
         key="kezekai_session",
         path="/",

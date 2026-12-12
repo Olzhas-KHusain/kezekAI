@@ -53,3 +53,17 @@ def test_foreign_shifts_and_missing_or_overnight_hours():
     assert not quote(c, slug, service)["slots"]
     assert a.get(API + path + "/candidates").json() == []
     assert a.get(API + "/admin/bookings").json()[0]["id"] == booking["id"]
+
+
+def test_foreign_addresses_and_spoofed_identity():
+    admin, customer_session, team, booking, path = setup()
+    outsider, _ = owner()
+    for session, url in [(outsider, "/admin/bookings"), (customer(), "/bookings/mine")]:
+        response = session.get(API + url)
+        assert response.status_code == 200
+        assert booking["service_address"] not in response.text
+    service = admin.get(API + "/admin/services").json()[0]
+    slug = admin.get(API + "/admin/business").json()["slug"]
+    data = payload(customer_session, slug, service)
+    for field in ("actor_user_id", "business_id", "customer_user_id"):
+        assert post(customer_session, {**data, field: str(uuid4())}).status_code == 422

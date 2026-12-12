@@ -47,6 +47,14 @@ for (const width of [360, 1280]) {
       await fits(p)
       await click(p, 'Сохранить сотрудника')
       await expect(p.getByText('Асқар', { exact: true })).toBeVisible()
+      if (!cleaning) {
+        await click(p, 'Добавить сотрудника')
+        await p.locator('[name=name]').fill('Айгерім')
+        await p.locator('[name=email]').fill('second-' + employee)
+        await p.locator('[name=password]').fill(secret)
+        await click(p, 'Сохранить сотрудника')
+        await expect(p.getByText('Айгерім', { exact: true })).toBeVisible()
+      }
       await click(p, 'Открыть запись')
       const link = p.getByRole('link', { name: 'Открыть', exact: true })
       await expect(link).toHaveAttribute('href', '/book/' + slug)
@@ -78,6 +86,10 @@ for (const width of [360, 1280]) {
       await click(p, 'Записи')
       await click(p, 'Обновить')
       await click(p, 'Выбрать исполнителя')
+      if (!cleaning) {
+        await expect(p.locator('select option', { hasText: 'Айгерім' })).toHaveCount(1)
+        await p.locator('select').selectOption({ label: 'Асқар' })
+      }
       await click(p, 'Подтвердить')
       await expect(p.getByText('Подтверждена')).toBeVisible()
       await snap(p, prefix + '-admin')

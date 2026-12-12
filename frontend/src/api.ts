@@ -1,52 +1,73 @@
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api/v1'
-
-export type User = { id: string; name: string; email: string; role: 'customer' | 'employee' | 'admin'; business_id?: string | null }
-export type Session = { user: User }
-export type Service = { id: string; name: string; description?: string | null; duration_minutes: number; buffer_minutes: number }
-export type Business = { id: string; name: string; slug: string; timezone: string; address?: string | null; services: Service[] }
-export type Booking = { id: string; service_id: string; employee_user_id: string; start_at: string; end_at: string; buffer_minutes: number; status: string }
-export type Slot = { employee_user_id: string; starts_at: string }
-export type Job = { id: string; booking_id: string; assigned_employee_user_id: string; status: string }
-export type Recommendation = { source: 'ai' | 'deterministic_fallback'; candidates: { service_id: string; service_name: string; starts_at: string; reason: string }[] }
-
-export function saveSession(session: Session) {
-  localStorage.setItem('kezekai-user', JSON.stringify(session.user))
-  return session.user
-}
-
-export function clearSession() {
-  localStorage.removeItem('kezekai-user')
-}
-
-export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const headers = new Headers(init.headers)
-  headers.set('Content-Type', 'application/json')
-  const response = await fetch(`${API_BASE}${path}`, { ...init, headers, credentials: 'include' })
-  if (!response.ok) {
-    const payload = await response.json().catch(() => null)
-    throw new Error(payload?.detail || `Ошибка запроса (${response.status})`)
+import { useState, useEffect } from 'react'
+import type { components } from './api/generated'
+export type S = components['schemas']
+export type User = S['CurrentUser']
+export type Service = S['Service']
+export type Booking = S['Booking']
+export type Hours = S['HoursEntry']
+export type Session = S['Session']
+export class RequestError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message)
   }
-  return response.json() as Promise<T>
 }
-
-export function localBusinessDate(value = new Date()) {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Almaty', year: 'numeric', month: '2-digit', day: '2-digit',
-  }).formatToParts(value)
-  const take = (key: string) => parts.find((part) => part.type === key)?.value || ''
-  return `${take('year')}-${take('month')}-${take('day')}`
+export const issue = (e: unknown) =>
+  e instanceof RequestError
+    ? e.message
+    : 'Нет связи с сервером. Проверьте подключение и повторите попытку.'
+export async function api<T>(path: string, method = 'GET', body?: unknown, key?: string): Promise<T> {
+  const r = await fetch((import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api/v1') + path, {
+    credentials: 'include',
+    method,
+    headers: {
+      ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+      ...(key ? { 'Idempotency-Key': key } : {}),
+    },
+    body: JSON.stringify(body),
+  })
+  const d = await r.json().catch(() => null)
+  if (!r.ok)
+    throw new RequestError(
+      r.status,
+      typeof d?.detail === 'string' ? d.detail : 'Ошибка запроса. Повторите попытку.',
+    )
+  return d
 }
-
-export function formatBusinessDate(value: string, options: Intl.DateTimeFormatOptions = {}) {
-  return new Intl.DateTimeFormat('ru-RU', { timeZone: 'Asia/Almaty', ...options }).format(new Date(value))
+export function useData<T>(path: string | null) {
+  const [item, set] = useState<{ path: string; data?: T; error?: string }>()
+  const [version, reload] = useState(0)
+  useEffect(() => {
+    if (!path) return
+    let live = true
+    set((old) => (old?.path === path && old.data ? old : { path }))
+    api<T>(path)
+      .then((data) => {
+        if (live) set({ path, data })
+      })
+      .catch((e) => {
+        if (live) set({ path, error: issue(e) })
+      })
+    return () => {
+      live = false
+    }
+  }, [path, version])
+  return {
+    data: item?.path === path ? item?.data : undefined,
+    error: item?.path === path ? item?.error : undefined,
+    reload: () => reload((i) => i + 1),
+  }
 }
-
-export function formatBusinessTime(value: string) {
-  return formatBusinessDate(value, { hour: '2-digit', minute: '2-digit' })
-}
-
-export function getSavedUser(): User | null {
-  const raw = localStorage.getItem('kezekai-user')
-  if (!raw) return null
-  try { return JSON.parse(raw) as User } catch { return null }
-}
+export const money = (n: number) => n.toLocaleString('ru-RU') + ' ₸'
+export const format = (iso: string, opts: Intl.DateTimeFormatOptions) =>
+  new Date(iso).toLocaleString('ru-RU', { timeZone: 'Asia/Almaty', ...opts })
+export const time = (s: string) => format(s, { hour: '2-digit', minute: '2-digit' })
+export const dateText = (s: string) => format(s, { day: 'numeric', month: 'long', weekday: 'short' })
+export const localDay = (d = new Date()) =>
+  new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Almaty' }).format(d)
+export const shift = (day: string, i: number) =>
+  new Date(Date.parse(day) + i * 86400000).toISOString().slice(0, 10)
+export const week = (start = '09:00', end = '18:00') =>
+  Array.from({ length: 7 }, (_, weekday) => ({ weekday, opens_at: start, closes_at: end }))

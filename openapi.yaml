@@ -3,7 +3,7 @@ info:
   title: KezekAI API
   version: 0.2.0
   description: >-
-    Целевой контракт V1, редакция 2. Отличается от текущего каркаса. Политика доступа и переходов в SPEC.md. Авторизация
+    Контракт V1, редакция 2. Политика доступа и переходов в SPEC.md. Авторизация
     через HttpOnly cookie или Bearer.
 servers:
   - url: http://localhost:8000/api/v1

@@ -267,7 +267,7 @@ class Job(Base):
 class StatusEvent(Base):
     __tablename__ = "status_events"
     __table_args__ = (
-        UniqueConstraint("actor_user_id", "request_key", name="uq_status_event_idempotency"),
+        UniqueConstraint("actor_user_id", "request_key", "entity_type", "entity_id"),
     )
 
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
@@ -285,6 +285,7 @@ class StatusEvent(Base):
 
 class NotificationOutbox(Base):
     __tablename__ = "notification_outbox"
+    __table_args__ = (UniqueConstraint("business_id", "booking_id", "provider"),)
 
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
     business_id: Mapped[UUID] = mapped_column(

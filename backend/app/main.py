@@ -46,10 +46,10 @@ from app.security import business_membership, create_access_token, current_user,
 
 
 API_PREFIX = "/api/v1"
-app = FastAPI(title="KezekAI API", version="0.1.0", openapi_version="3.1.0")
+app = FastAPI(title="KezekAI API", version="0.1.0")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=[settings.web_origin],
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "Idempotency-Key"],

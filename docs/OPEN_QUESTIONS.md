@@ -31,12 +31,12 @@ This log records decisions, evidence gaps, and interventions. Do not silently tu
 - Hosted domain/server/database information will arrive later and does not block local development.
 - Existing role, booking, timezone, buffer, and status-transition decisions remain as defined by `.agents/skills/role-access/SKILL.md`, `.agents/skills/booking-rules/SKILL.md`, and `.agents/skills/status-flow/SKILL.md`.
 
-## На согласование вместе с планом
+## Решения из согласованного плана
 
 | ID | Предложение для V1 | Статус |
 |---|---|---|
-| Q-09 | Цена услуги в целых ₸ от нуля. Дополнение добавляет положительные цену и минуты, выбирается один раз. Никакого списания денег. | Предложение к этапу 3 |
-| Q-10 | При изменении суммы, длительности, адреса или буфера после показа клиенту вернуть 409 и заново показать условия. | Предложение к этапу 3 |
+| Q-09 | Цена услуги в целых ₸ от нуля. Дополнение добавляет положительные цену и минуты, выбирается один раз. Никакого списания денег. | Включено в согласованный план |
+| Q-10 | При изменении суммы, длительности, адреса или буфера после показа клиенту вернуть 409 и заново показать условия. | Включено в согласованный план |
 
 ## Evidence and course constraints
 

@@ -1,6 +1,6 @@
 # KezekAI V1 — от регистрации бизнеса до выполненного задания
 
-Редакция 2 от 12.12.2026 · [Issue #12](https://github.com/Olzhas-KHusain/kezekAI/issues/12) · Целевые требования. План ожидает «ок». Фактическое состояние см. в [PROGRESS](../../PROGRESS.md).
+Редакция 2 от 12.12.2026 · [Issue #12](https://github.com/Olzhas-KHusain/kezekAI/issues/12) · Целевые требования. План согласован. Фактическое состояние см. в [PROGRESS](../../PROGRESS.md).
 
 ## Что должно получиться
 

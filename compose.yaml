@@ -7,7 +7,7 @@ services:
       POSTGRES_USER: kezekai
       POSTGRES_PASSWORD: local-only-change-this
     ports:
-      - "5432:5432"
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
     volumes:
       - kezekai-postgres:/var/lib/postgresql/data
     healthcheck:
@@ -20,6 +20,7 @@ services:
     build:
       context: ./backend
     environment:
+      WEB_ORIGIN: http://localhost:${WEB_PORT:-5173}
       DATABASE_URL: postgresql+psycopg://kezekai:local-only-change-this@postgres:5432/kezekai
       JWT_SECRET: ${JWT_SECRET:-replace-with-a-random-local-development-secret}
       ACCESS_TOKEN_MINUTES: ${ACCESS_TOKEN_MINUTES:-60}
@@ -36,7 +37,7 @@ services:
       SEED_BUSINESS_NAME: ${SEED_BUSINESS_NAME:-}
       SEED_BUSINESS_SLUG: ${SEED_BUSINESS_SLUG:-}
     ports:
-      - "8000:8000"
+      - "127.0.0.1:${API_PORT:-8000}:8000"
     depends_on:
       postgres:
         condition: service_healthy
@@ -46,9 +47,9 @@ services:
     build:
       context: ./frontend
       args:
-        VITE_API_BASE_URL: http://localhost:8000/api/v1
+        VITE_API_BASE_URL: http://localhost:${API_PORT:-8000}/api/v1
     ports:
-      - "5173:80"
+      - "127.0.0.1:${WEB_PORT:-5173}:80"
     depends_on:
       - api
     restart: unless-stopped

@@ -5,7 +5,7 @@
 **Working branch:** `feature/v1-scope-gstack-spec`  
 **Deadline:** 2026-12-17 23:59 Asia/Almaty (UTC+5)
 
-## Этап 0 — редакция 2, ожидается «ок»
+## Этап 0 — редакция 2, план одобрен владельцем
 
 | Шаг #12 | Результат |
 |---|---|
@@ -79,3 +79,8 @@
 ## Evidence policy
 
 Progress describes files/code actually present, not acceptance. Record exact commands and outcomes when checks are run. Never invent interview, API connection, deployment, load, security, or revenue evidence. Do not close #10 or #12 until each relevant acceptance criterion is evidenced.
+
+
+## Этап 1.1 • #12
+
+План согласован. docker compose config --quiet прошёл. docker compose -p kezekai-v1 up --build -d остановился до сборки из-за недоступного dockerDesktopLinuxEngine. docker desktop start --detach не нашёл ключ реестра, wsl --status вернул E_ACCESSDENIED. Локально воспроизведён TypeError при импорте app.main с FastAPI 0.168.0. После удаления лишнего параметра python -c "from app.main import app; print(app.openapi()['openapi'])" вернул 3.1.0. Контекст web исключает локальные node_modules, сборка использует lockfile. Для независимого прогона заданы переменные портов. Проверка на PostgreSQL вне Docker будет отмечена отдельно.

@@ -33,4 +33,3 @@ The implementation stack and local setup instructions are **TBD**. They will be 
 ## Course submission
 
 The course requirements specify a public repository, issue-linked changes, production deployment, product validation evidence, AI-native development artifacts, load testing, and a final defense. See the source requirements supplied by the team for the full rubric. The deadline stated there is **17 December at 23:59**.
-

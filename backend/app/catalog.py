@@ -38,7 +38,7 @@ def find_business(db, slug, lock=False):
     return business
 
 
-def quote(db, business, service_id, addon_ids):
+def quote(db, business, service_id, addon_ids, *, checkout=False):
     import hashlib
     import json
     from types import SimpleNamespace
@@ -58,6 +58,16 @@ def quote(db, business, service_id, addon_ids):
         if a.business_id == business.id and a.id in addon_ids
     ]
     if len(addons) != len(addon_ids):
+        if checkout:
+            # A previously quoted add-on can be retired by a catalog edit.
+            known = (
+                db.query(Addon)
+                .filter_by(business_id=business.id, service_id=service.id)
+                .filter(Addon.id.in_(addon_ids))
+                .count()
+            )
+            if known == len(addon_ids):
+                raise HTTPException(409, "Дополнения изменились. Выберите услугу заново")
         raise HTTPException(404, "Дополнение недоступно")
     result = dict(
         service_name=service.name,

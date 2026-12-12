@@ -86,3 +86,24 @@ def test_checkout_snapshot():
     assert len(old) == 1 and old[0]["total_price_kzt"] == 7500 and old[0]["duration_minutes"] == 60
     assert old[0]["service_address"] == "Тест, 1"
     assert post(c, data | {"addon_ids": []}).status_code == 409
+
+
+def test_invalid_times_and_expired_addons():
+    a, slug, service, _ = create_team()
+    c = customer()
+    data = payload(c, slug, service)
+    day = data["starts_at"][:10]
+    for time, status in [
+        ("2020-01-01T10:00:00+05:00", 422),
+        (day + "T09:00:00", 422),
+        (day + "T07:45:00+05:00", 409),
+        (day + "T18:00:00+05:00", 409),  # Buffer exceeds the 20:00 closing time.
+    ]:
+        assert post(c, data | {"starts_at": time}).status_code == status
+    assert a.put(
+        API + "/admin/services/" + service["id"],
+        json=dict(name="Уборка", price_kzt=12500, duration_minutes=90),
+    ).is_success
+    assert post(c, data).status_code == 409
+    assert post(c, data | {"addon_ids": [str(uuid4())]}).status_code == 404
+    assert c.get(API + "/bookings/mine").json() == []

@@ -50,7 +50,7 @@ def reserve(db, actor, data, key):
         raise HTTPException(422, "Проверьте адрес выполнения услуги")
     if data.starts_at.tzinfo is None or data.starts_at <= datetime.now(BUSINESS_TIMEZONE):
         raise HTTPException(422, "Укажите будущее время с часовым поясом")
-    q = quote(db, business, data.service_id, data.addon_ids)
+    q = quote(db, business, data.service_id, data.addon_ids, checkout=True)
     if q.quote_version != data.quote_version:
         raise HTTPException(409, "Условия изменились. Проверьте сумму и время ещё раз")
     for emp in candidates(db, business, data.service_id, q, data.starts_at):

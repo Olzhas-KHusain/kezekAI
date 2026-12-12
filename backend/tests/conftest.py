@@ -1,0 +1,41 @@
+import os
+from uuid import uuid4
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, text
+from sqlalchemy.engine import make_url
+
+url = make_url(os.environ["TEST_DATABASE_URL"])
+if not url.database.endswith("_test") or url.get_backend_name() != "postgresql":
+    raise RuntimeError("Use a separate PostgreSQL database ending in _test")
+schema = "run_" + uuid4().hex
+engine = create_engine(url)
+with engine.begin() as conn:
+    conn.execute(text("CREATE EXTENSION IF NOT EXISTS btree_gist"))
+    conn.execute(text(f"CREATE SCHEMA {schema}"))
+os.environ["DATABASE_URL"] = url.update_query_dict(
+    {"options": f"-csearch_path={schema},public"}
+).render_as_string(hide_password=False)
+os.environ["JWT_SECRET"] = uuid4().hex + uuid4().hex
+os.environ["TELEGRAM_BOT_TOKEN"] = ""
+os.environ["TELEGRAM_CHAT_ID"] = ""
+
+from app.main import app
+from app.db import engine as app_engine
+
+
+@pytest.fixture(scope="session", autouse=True)
+def database():
+    with TestClient(app) as client:
+        assert client.get("/health").json() == {"status": "ok"}
+        yield
+    app_engine.dispose()
+    with engine.begin() as conn:
+        conn.execute(text(f"DROP SCHEMA {schema} CASCADE"))
+    engine.dispose()
+
+
+@pytest.fixture
+def client():
+    return TestClient(app)

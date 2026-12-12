@@ -84,3 +84,7 @@ Progress describes files/code actually present, not acceptance. Record exact com
 ## Этап 1.1 • #12
 
 План согласован. docker compose config --quiet прошёл. docker compose -p kezekai-v1 up --build -d остановился до сборки из-за недоступного dockerDesktopLinuxEngine. docker desktop start --detach не нашёл ключ реестра, wsl --status вернул E_ACCESSDENIED. Локально воспроизведён TypeError при импорте app.main с FastAPI 0.168.0. После удаления лишнего параметра python -c "from app.main import app; print(app.openapi()['openapi'])" вернул 3.1.0. Контекст web исключает локальные node_modules, сборка использует lockfile. Для независимого прогона заданы переменные портов. Проверка на PostgreSQL вне Docker будет отмечена отдельно.
+
+### 1.2 • Проверка исходной цепочки
+
+Вне Docker на локальной PostgreSQL 18 созданы отдельные kezek_test и kezek_browser. Тестовый API запускался командой python -m uvicorn app.main:app --host 127.0.0.1 --port 8012 без reload, Vite на 5175. python -m app.seed_demo создал baseline. python -m pytest -q — 1 passed. npm --prefix frontend run build — успех. npm --prefix frontend run e2e -- baseline — 1 passed, Chromium, три сессии, заявка → подтверждение → начало → завершение. Первый селектор «Записи» не совпал с кнопкой из-за статической тройки. Прогон прошёл через «Все записи». Удалить ложный счётчик на этапе UI. Compose заблокирован на уровне Docker Engine. Владелец в текущем каркасе создаётся seed-скриптом. Авторизация GitHub не подтверждена.

@@ -2,11 +2,11 @@
 
 ## Project context
 
-KezekAI is a planned configurable operations platform for service businesses. Its long-term direction is broad, but the first release must target one validated segment and one high-value workflow. Read `README.md`, `SPEC.md`, `PLAN.md`, `PROGRESS.md`, and `SKILLS.md` before making project changes.
+KezekAI is a planned configurable operations platform for service businesses. Its long-term direction is broad, but the first release must target one validated segment and one high-value workflow. Read README.md, SPEC.md, PLAN.md, and PROGRESS.md; load the relevant project instructions from .agents/skills/<skill-name>/SKILL.md before matching work.
 
 ## Product and scope
 
-- Treat statements in `SPEC.md` as hypotheses until supported by customer evidence.
+- Treat statements in SPEC.md as hypotheses until supported by customer evidence.
 - Do not expand the MVP across many service verticals without a reviewed issue and evidence.
 - Do not claim that a feature, integration, user interview, deployment, or test exists unless there is evidence in the repository or linked project records.
 - Preserve decisions and rationale in the appropriate specification or ADR.
@@ -14,9 +14,9 @@ KezekAI is a planned configurable operations platform for service businesses. It
 ## GitHub workflow
 
 - Every project change must be tracked in a properly labeled GitHub Issue, in line with the course requirements.
-- Work in a feature branch and link the issue from its PR/commit (`Closes #N` or `Refs #N`). Avoid direct pushes to the default branch for product changes.
+- Work in a feature branch and link the issue from its PR/commit (Closes #N or Refs #N). Avoid direct pushes to the default branch for product changes.
 - Keep PRs focused and include the relevant specification change, implementation summary, verification evidence, and security notes.
-- Update `PROGRESS.md` with completed work and links to evidence.
+- Update PROGRESS.md with completed work and links to evidence.
 
 ## Engineering
 
@@ -24,7 +24,7 @@ KezekAI is a planned configurable operations platform for service businesses. It
 - Validate authorization and tenant isolation for every business-owned resource.
 - Handle integration failures explicitly; use bounded retries and idempotency where needed.
 - Do not place secrets, personal customer data, or credentials in code, documentation, logs, or screenshots.
-- Add only sanitized `.env.example` files; never add `.env` files.
+- Add only sanitized .env.example files; never add .env files.
 - Prefer small, reviewable changes with clear acceptance criteria.
 
 ## Verification and reporting
@@ -36,6 +36,5 @@ KezekAI is a planned configurable operations platform for service businesses. It
 
 ## Skills
 
-- The user will provide the skills to add. Do not install, create, or claim usage of skills until the user supplies the list and authorizes the corresponding work.
-- Maintain the inventory and actual usage evidence in `SKILLS.md`.
-
+- Keep project-specific skills in .agents/skills/<skill-name>/SKILL.md and load only the skill relevant to the current task.
+- Preserve upstream source and revision data for installed open-source skills in skills-lock.json; record concrete usage evidence in PROGRESS.md and linked issues/PRs.

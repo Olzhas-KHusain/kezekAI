@@ -1,98 +1,40 @@
-# KezekAI V1 — Architecture
+# Архитектура KezekAI V1
 
-**Decision status:** owner-approved stack and modular-monolith direction, 2026-12-12. Production domain, hosted database, and third-party providers are deferred.
+Целевая редакция 2 от 12.12.2026 · [SPEC](../../SPEC.md) · [Данные](DATA_MODEL.md) · [Контракт](../../openapi.yaml)
 
-## System shape
+## Состав и границы
 
-```mermaid
-flowchart LR
-  Customer[Customer browser] --> Web[React + TypeScript]
-  Admin[Admin browser] --> Web
-  Employee[Employee phone / cached read-only view] --> Web
-  Web -->|Generated client| API[FastAPI REST / OpenAPI 3.1]
-  API --> Identity[Identity and tenant access]
-  API --> Catalog[Business, services and schedules]
-  API --> Booking[Availability, booking and jobs]
-  API --> Recommender[Recommendation service]
-  API --> Adapters[Calendar / maps / Telegram adapters]
-  Identity --> DB[(PostgreSQL)]
-  Catalog --> DB
-  Booking --> DB
-  API --> DB
-  Adapters --> Providers[External providers, pending selection]
-```
+Модульный монолит. React + TypeScript → HTTP JSON → FastAPI на Python 3.12 → синхронная SQLAlchemy / psycopg → PostgreSQL 17 с btree_gist. Локальный Compose содержит web (Nginx, SPA fallback), api и postgres. Внешний сервер и ключи для локального сценария не нужны.
 
-One deployable backend and one web client. Keep domain rules in backend modules. Do not introduce microservices, a broker, or a separate AI agent service in the first vertical slice. A transactional outbox can deliver Telegram notifications with retries without coupling provider failure to booking creation.
+| Модуль | Ответственность |
+|---|---|
+| `backend/app/main.py` и `api/` | Регистрация роутеров, зависимости сессии, валидация, перевод доменных ошибок в HTTP. |
+| `security.py` и `onboarding.py` | Текущий пользователь, активная принадлежность бизнесу, учётные записи и создание бизнеса. |
+| `catalog.py`, `templates.py` | Начальные настройки, услуги, дополнения и единый расчёт заказа. Отрасль используется только при копировании шаблона. |
+| `booking.py` | Пересечение графиков, квалификация, поиск и занятие интервала, замена исполнителя. |
+| `workflow.py` | Переходы записи и задания, журнал, повторы команд, отмена и освобождение резерва. |
+| `integrations/telegram.py` | Опциональная доставка после commit. Изоляция настроек по бизнесу. |
+| `frontend/src/features/` | Экраны auth, onboarding, admin, public, customer и employee. Общие компоненты в `components/`, типы из `api/generated.d.ts`. |
 
-## Repository structure
+## Путь запроса
 
-```text
-backend/
-  app/
-    api/          # routes, dependencies, error mapping
-    core/         # configuration, auth and trusted actor context
-    db/           # async engine, transaction/session wiring
-    domain/       # services, availability, booking/status rules
-    integrations/ # calendar, map, Telegram, and AI provider interfaces
-  pyproject.toml
-frontend/
-  src/
-    api/          # OpenAPI-generated client/types
-    components/   # shared UI
-    features/     # auth, public booking, admin schedule, employee jobs
-    routes/
-  package.json
-openapi.yaml
-compose.yaml
-```
+1. Регистрация владельца создаёт новый бизнес, пользователя и его членство. У обычной регистрации нет параметра роли. Доступ к существующему бизнесу через регистрацию невозможен. Владелец завершает настройку через API каталога, сотрудников и графиков, затем публикует ссылку. Незавершённая настройка доступна владельцу после повторного входа.
+2. Публичная страница читает опубликованный каталог. Запрос доступности с выбранными дополнениями возвращает расчёт, его версию и уникальные старты без ID исполнителей. Смена параметров сбрасывает слот, запоздалые ответы игнорируются. В частности, запрос без свободных часов всё равно возвращает стоимость.
+3. Клиент отправляет выбор, время, версию расчёта и при выезде адрес. Сервер заново читает каталог и режим. Версия — отпечаток значимых настроек для обнаружения устаревшей формы. Сумма никогда не берётся из этого значения. Изменение условий требует повторного подтверждения. Версия не гарантирует резерв.
+4. Сервер выбирает ровно одного свободного активного сотрудника с нужной услугой и сменой. В ответе `201 requested`. При подтверждении админ видит допустимых кандидатов для сохранённого интервала. Подтверждение и последующая замена используют одну проверку. После замены предыдущее назначение сразу перестаёт давать доступ.
+5. Сотрудник читает свой список за дату в Алматы, открывает карточку и запускает либо завершает работу. После успешной команды клиенты перечитывают актуальное состояние. Автономной очереди, AI-модуля и хранения заданий в браузере в новой версии нет.
 
-## Data and consistency
+## Конкуренция и повторы
 
-- PostgreSQL stores identity, business memberships, services, hours, bookings, jobs, and notification outbox rows.
-- Use one database transaction for booking/status changes plus associated job/event/outbox writes.
-- Prevent overlapping active reservations at the database boundary (PostgreSQL exclusion constraint over employee ID and occupied time range, including service buffer) so simultaneous API calls cannot race between read and write.
-- Interpret business schedule input as `Asia/Almaty`; serialize stored instants with timezone offsets. Keep service duration and buffer as integer minutes.
-- Enforce tenant scoping on every query and nested resource using the actor's authenticated membership; never accept a business ID as proof of authorization.
-- Status transition, actor authorization, event write, and idempotency behavior are one consistency boundary.
+Предлагаемый простой вариант для первой версии — в транзакции с уровнем READ COMMITTED блокировать строку своего бизнеса через `FOR UPDATE` прежде любых изменений расписания, услуг, квалификаций, записей и заданий. Затем блокировать запись и связанное задание в одном порядке. При поиске по ID сначала ограничить область правами пользователя, после блокировки перепроверить состояние и доступ. Выборки свободного времени остаются неблокирующими. Цена простоты — последовательная запись внутри бизнеса. Замерить ожидание блокировок перед масштабированием.
 
-## Identity and sessions
+- Перечитать графики и пересечения после взятия блокировки. Сортировать кандидатов стабильно по ID, выбирать первого доступного. Защита последнего уровня — ограничение GiST. При конфликте бронирования откатить попытку до savepoint и проверить оставшихся кандидатов. Возвращать 409 при исчерпании. Не маскировать произвольные ошибки БД под занятость.
+- Подтверждение обновляет резерв и создаёт одно задание. Переназначение меняет обе ссылки, не создаёт новое задание и повторное уведомление. При ошибке остаётся прежний резерв. Отмена и начало работы конкурируют за те же строки. Если выиграл старт, отмена и замена получают 409. Если отмена, старт невозможен.
+- Для создания записи, подтверждения, замены, отмены и смены статуса сохранять `Idempotency-Key`, актёра, отпечаток команды с маршрутом и параметрами, идентификатор результата. Повтор того же запроса после проверки доступа возвращает текущий ресурс без новой мутации. Другие параметры с тем же ключом → 409. Гонка одинаковых ключей даёт один эффект. Запись, задание, события, ключ и опциональная запись outbox фиксируются вместе.
+- Отправлять Telegram только при настройке для конкретного бизнеса. Текущая глобальная пара токен/чат небезопасна для нескольких бизнесов. Без привязки отключить отправку. Внешний вызов после фиксации, с таймаутом, без адреса клиента. Сбой доставки не отменяет бронь. Не обещать однократную доставку внешним провайдером.
 
-Initial local implementation: first-party email/password with hashed password storage and signed expiring access tokens. Signup is customer-only. Admin/staff accounts are provisioned by an authorized setup action. Refresh/reset and production identity integrations remain open. Do not commit real signing keys.
+## Доступ и эксплуатация
 
-## API and generated types
+Email, хэш пароля, подписанная истекающая сессия в HttpOnly cookie, SameSite=Lax, Secure в HTTPS. Сохранить поддержку Bearer текущего API. Для cookie проверять разрешённый Origin на изменяющих запросах. Никаких прав из браузерного хранилища. Сервер ограничивает каждый запрос, вложенные ID и проекции ответа. Не логировать пароли, токены, тела форм или адреса. Приватные ответы — Cache-Control no-store. Карты открываются по явному действию для публичного адреса.
 
-- Root `openapi.yaml` is the contract. Backend serves the same operation shapes through FastAPI.
-- Generate TypeScript client/types from the contract; do not hand-maintain duplicate request/response types.
-- Keep consistent error codes for unauthenticated, forbidden, not found, invalid transition, and slot conflict responses.
-- Use request idempotency for booking creation and external side effects where retries may occur.
-
-## AI recommendation boundary
-
-`RecommendationProvider` accepts sanitized service catalog, available slots, and customer text, then returns a shortlist. It has no write permission. The customer chooses and confirms; backend rechecks availability and rules at booking time. Provider/model is not selected. The no-credential fallback is clearly labeled as catalog matching, not AI.
-
-## Integrations
-
-Each integration has an interface, timeout, bounded retry policy, explicit unavailable status, and redacted logs. Calendar and map vendors plus Telegram configuration are TBD. Local startup works without provider credentials. Telegram delivery runs after commit, preferably through an outbox worker. Provider errors are visible/retryable and do not silently drop a booking.
-
-## Offline employee behavior
-
-Cache only the signed-in employee's assigned-job snapshot. Display its synchronization timestamp. Offline mode permits reads only; all changes are disabled and rejected by server rules if attempted. Reconnection refreshes the snapshot rather than replaying offline mutations.
-
-## Local setup and deployment boundary
-
-Docker Compose runs PostgreSQL for local work. `.env.example` contains placeholders only. No production host, DNS, certificates, domain, or hosted DB is assumed. Teammate 2 owns infrastructure work; credentials and purchases remain with them.
-
-## Security and privacy
-
-- Hash passwords, sign sessions with an environment-provided key, set expiry, and avoid logging credentials/tokens.
-- Use HTTPS in hosted environments; secure cookie/token storage policy is to be finalized for deployment.
-- Scope admin data by tenant and employee data by assignment at the service/query layer.
-- Validate status transitions server-side and make repeated commands idempotent.
-- Redact addresses/contact values from routine logs; use synthetic seed data only.
-
-## Architecture decisions still open
-
-1. Identity recovery/verification and whether to adopt an external auth API.
-2. Calendar, maps, Telegram, and AI providers/credentials.
-3. Production host/database and final session transport.
-4. Exact migration/CI and generated-client commands after dependency versions are pinned.
+`openapi.yaml` 0.2.0 описывает целевую версию. До этапа 3 эталон поведения для рефакторинга — фактический API каркаса, включая `start_at/end_at` в ответах Booking. На этапе 3 генерировать типы, сравнивать маршруты, статусы и схемы с FastAPI и проверять реальные ответы. Требовать совпадения к завершению работ. Нужные проверки перечислены в [плане](../../PLAN.md).

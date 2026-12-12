@@ -1,42 +1,33 @@
-# KezekAI V1 — Data Model
+# Данные KezekAI V1
 
-Relational ownership and consistency model for PostgreSQL. See [role-access](../../.agents/skills/role-access/SKILL.md), [booking-rules](../../.agents/skills/booking-rules/SKILL.md), and [status-flow](../../.agents/skills/status-flow/SKILL.md).
+Целевая модель PostgreSQL, редакция 2 · [Инварианты](../../SPEC.md) · [Транзакции](ARCHITECTURE.md)
 
-## Entities
+Физические имена существующих таблиц сохраняем. Первичные ключи сущностей — UUID. Денежные суммы — целые ₸ без вычислений с плавающей точкой (предложение Q-09). Моменты времени — timestamptz, локальные часы без смещения. Недельный график по `Asia/Almaty`, 0 = понедельник, 6 = воскресенье.
 
-| Entity | Important fields | Ownership / constraints |
-|---|---|---|
-| User | id, email, password_hash, created_at, active | Email unique, normalized; never store plaintext password. |
-| Business | id, name, slug, timezone, address, coordinates, contact, created_at | Slug unique; timezone defaults to `Asia/Almaty`; all mutable business data belongs to one tenant. |
-| Membership | id, business_id, user_id, role | Unique `(business_id,user_id)`; role exactly `customer`, `employee`, `admin`. Actor and tenant scope comes from this trusted record. |
-| Service | id, business_id, name, description, duration_minutes, buffer_minutes, active | Tenant-owned; duration positive; buffer >= 0 and defaults to 0. |
-| WorkingHours | id, business_id, employee_user_id nullable, weekday, opens_at, closes_at | Null employee means business hours; non-null is employee hours; local wall time interpreted in business timezone. |
-| Booking | id, business_id, customer_user_id, service_id, employee_user_id, start_at, end_at, buffer_minutes, status, idempotency_key, created_at | `end_at = start_at + selected service duration`; stores buffer snapshot; active intervals must not overlap for one employee. |
-| Job | id, business_id, booking_id unique, assigned_employee_user_id, status, created_at | Employee sees only assigned jobs; booking/job tenant IDs must match. |
-| StatusEvent | id, business_id, entity_type, entity_id, from_status, to_status, actor_user_id, created_at, request_key | Append-only record of successful transitions; request key prevents duplicate event effects. |
-| NotificationOutbox | id, business_id, booking_id, provider, payload_reference, state, attempts, next_attempt_at, created_at | No secrets in payload; unique provider/event key; delivery state does not change booking consistency. |
-| ExternalIntegration | id, business_id, kind, provider, enabled, status, external_account_ref | Credentials stored out-of-band; no raw token in DB fields or Git. |
+| Таблица | Поля и ограничения |
+|---|---|
+| users | Уникальный нормализованный email, name, password_hash, role (customer, employee, admin), active. |
+| businesses | name, уникальный slug, timezone, active, mode (at_business, at_customer), address, published. Для публикации приёма на месте нужен непустой адрес. Публичный путь выводится из slug. |
+| memberships | Уникальная пара business_id и user_id, роль согласована с users. Владелец — admin своего нового бизнеса. Клиент может записываться по разным ссылкам без членства. |
+| services | business_id, name, description, price_kzt ≥ 0, duration_minutes > 0, buffer_minutes ≥ 0 (0 по умолчанию), active. |
+| service_addons | business_id, service_id, name, price_kzt, duration_minutes, active. Для каждого дополнения положительные добавка к цене и длительность. |
+| employee_services | Уникальная тройка business_id, employee_user_id, service_id. Оба конца принадлежат одному бизнесу. Проверять роль employee. |
+| business_hours / employee_hours | business_id, weekday, opens_at < closes_at, active. Для сотрудника также employee_user_id. Одна строка на день для бизнеса или конкретного сотрудника, без строки день закрыт. |
+| bookings | business_id, customer_user_id, service_id, employee_user_id, start_at, end_at, status, created_at, idempotency_key. Дополнительно неизменяемый снимок ниже. Уникальная пара customer_user_id и idempotency_key. |
+| booking_addons | business_id, booking_id, addon_id, name, price_kzt, duration_minutes на дату создания. Уникальная пара booking_id и addon_id. |
+| jobs | Уникальный booking_id, business_id, assigned_employee_user_id, status, created_at. Адрес, время и состав читаются из снимка записи. Индекс по исполнителю и бизнесу. |
+| status_events | business_id, entity_type, entity_id, from_status, to_status, actor_user_id, request_key, created_at. Только добавление. Отдельное событие на каждую изменившуюся сущность. |
+| command_receipts | Уникальная пара actor_user_id и request_key, fingerprint, resource_id, operation. Различать повторы команды и несколько событий внутри неё. |
+| notification_outbox / integration_states | Для Telegram уникальность на бизнес, запись, провайдера и событие подтверждения. Состояние и попытки без секретов. Интеграция по business_id и kind. |
 
-## Booking interval and conflict rule
+## Снимок и целостность
 
-Occupied interval is `[start_at, end_at + buffer_minutes)`. PostgreSQL should enforce a GiST exclusion constraint on `(employee_user_id =, occupied_range &&)` for statuses `requested` and `confirmed`, backed by `btree_gist`. Database transaction rechecks business and employee schedules before inserting. Cancelled/completed bookings do not reserve slots. Concurrent requests for the same interval yield one success and one conflict response.
+- В bookings хранить service_name, base_price_kzt, base_duration_minutes, total_price_kzt, duration_minutes, buffer_minutes, mode, service_address. Дополнения копировать в booking_addons в той же транзакции. Старые записи не пересчитывать при чтении, изменении каталога или исполнителя. Удаление из каталога — деактивация с сохранением истории.
+- `end_at = start_at + duration_minutes` в минутах. Продолжительность и итог включают каждую выбранную добавку. Адрес — непустое значение из профиля при визите или из формы при выезде. В публичные ответы адрес клиента не попадает.
+- Целостность арендатора обеспечивать составными внешними ключами с business_id на уникальные пары родительских таблиц, включая услуги, дополнения, членство исполнителя и запись задания. Назначение в jobs должно совпадать с резервом в bookings при commit. Проверять, что выбранное дополнение принадлежит именно выбранной услуге.
+- Одна активная бронь занимает `[start_at, end_at + buffer_minutes)`. Сохранить btree_gist и `ex_booking_employee_time_overlap` для requested, confirmed. Интервал tsrange вычислять в UTC до прибавления буфера, сравнение по равенству employee_user_id и пересечению интервалов. Отмена и завершение исключают строку из ограничения. Никогда не удалять исходную запись ради освобождения времени.
+- Запись requested без задания. У confirmed единственное assigned или in_progress. У completed единственное completed. У cancelled задание отсутствует либо cancelled. Замена исполнителя не меняет статус. При каскадной отмене инициатор события — авторизованный пользователь, причина — отмена записи. Изменить старую уникальность status_events(actor_user_id, request_key), чтобы один запрос мог записать события и для записи, и для задания. Уникальность события включает тип и ID сущности.
 
-`end_at` uses the exact selected service duration. If duration is absent/invalid, reject the booking; never estimate it. The selected buffer is copied to the booking so later service edits do not retroactively change an existing reservation.
+## Переход с каркаса
 
-## Status values
-
-- Booking: `requested`, `confirmed`, `cancelled`, `completed`.
-- Job: `assigned`, `in_progress`, `completed`, `cancelled`.
-- Use only transitions and actor rules in `status-flow/SKILL.md`. `cancelled` and `completed` are terminal. Booking completion is conditional on linked job completion.
-
-## Access invariants
-
-- Customer queries always filter by authenticated customer membership/user ID.
-- Employee queries always filter by the authenticated employee's assigned job ID.
-- Admin reads and writes always filter by authenticated admin's business membership.
-- Nested IDs are checked against the same tenant and parent record; client-supplied user/business/employee IDs are never authorization evidence.
-- Lists, search, cancellation, assignment, status update, and related records use the same scoping rules.
-
-## Time and deletion
-
-Convert business-local schedule times from `Asia/Almaty` to timezone-aware instants before persistence. Preserve timezone offsets at API boundaries. Prefer soft deactivation for services/users/businesses; booking/status history remains auditable. Exact personal-data retention and account deletion policy remain open.
+Ввести Alembic от проверенной исходной схемы. Проверить чистую установку и обновление копии старой базы. Перед stamp существующей базы сверить структуру. Добавлять новые колонки поэтапно. Режим, цены, исходный адрес, исторические дополнения и квалификации у старых данных могут быть неизвестны. Не присваивать вымышленные значения. Сформировать отчёт только с ID, запросить недостающие значения владельца, остановить ужесточение ограничений и публикацию затронутых данных до сверки. Проверить старые отменённые записи с активными заданиями. Старые записи и события не стирать. Отдельная пустая база для тестов и синтетических примеров. Резервная копия и проверка восстановления до изменения общей базы.

@@ -4,7 +4,7 @@ from uuid import UUID, uuid4
 
 from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Integer, String, Text, Time, UniqueConstraint, text
 from sqlalchemy.dialects.postgresql import ExcludeConstraint, UUID as PGUUID
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import relationship, Mapped, mapped_column
 
 from app.db import Base
 
@@ -84,10 +84,26 @@ class Service(Base):
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
     business_id: Mapped[UUID] = mapped_column(ForeignKey("businesses.id", ondelete="CASCADE"), index=True)
     name: Mapped[str] = mapped_column(String(180))
+    price_kzt: Mapped[int]
+    addons: Mapped[list["Addon"]] = relationship(
+        primaryjoin="and_(Service.id == Addon.service_id, Addon.active == True)",
+        viewonly=True, order_by="Addon.id", lazy="selectin")
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     duration_minutes: Mapped[int] = mapped_column(Integer)
     buffer_minutes: Mapped[int] = mapped_column(Integer, default=0)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class Addon(Base):
+    __tablename__ = "service_addons"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    business_id: Mapped[UUID]
+    service_id: Mapped[UUID] = mapped_column(ForeignKey("services.id"))
+    name: Mapped[str]
+    price_kzt: Mapped[int]
+    duration_minutes: Mapped[int]
+    active: Mapped[bool] = mapped_column(default=True)
 
 
 class BusinessHours(Base):

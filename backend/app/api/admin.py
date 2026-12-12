@@ -1,3 +1,4 @@
+from app.catalog import save_service
 from app.onboarding import profile
 from app.schemas import BusinessInput
 from uuid import UUID
@@ -56,16 +57,16 @@ def create_service(
 ):
     business = get_admin_business(db, user)
     business_membership(db, user, business.id, "admin")
-    service = Service(
-        business_id=business.id,
-        name=payload.name,
-        description=payload.description,
-        duration_minutes=payload.duration_minutes,
-        buffer_minutes=payload.buffer_minutes,
-    )
-    db.add(service)
+    service = save_service(db, business.id, payload)
     db.commit()
-    db.refresh(service)
+    return service
+
+
+@router.put("/admin/services/{service_id}", response_model=ServiceView)
+def edit_service(service_id: UUID, payload: ServiceInput, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    business = get_admin_business(db, user)
+    service = save_service(db, business.id, payload, service_id)
+    db.commit()
     return service
 
 

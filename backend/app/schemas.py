@@ -39,7 +39,20 @@ class SessionView(BaseModel):
     user: UserView
 
 
+class AddonInput(Input):
+    name: str = Field(min_length=1, max_length=160)
+    price_kzt: int = Field(gt=0, le=10**12, strict=True)
+    duration_minutes: int = Field(gt=0, le=1440, strict=True)
+
+
+class AddonView(AddonInput):
+    model_config = ConfigDict(from_attributes=True)
+    id: UUID
+
+
 class ServiceView(BaseModel):
+    price_kzt: int
+    addons: list[AddonView]
     model_config = ConfigDict(from_attributes=True)
 
     id: UUID
@@ -50,6 +63,8 @@ class ServiceView(BaseModel):
 
 
 class ServiceInput(Input):
+    price_kzt: int = Field(ge=0, le=10**12, strict=True)
+    addons: list[AddonInput] = Field(default_factory=list, max_length=100)
     name: str = Field(min_length=1, max_length=180)
     description: str | None = Field(default=None, max_length=4000)
     duration_minutes: int = Field(gt=0, le=1440)
@@ -78,6 +93,7 @@ class HoursInput(Input):
 
 
 class PublicBusinessView(BaseModel):
+    mode: str
     id: UUID
     name: str
     slug: str
@@ -152,6 +168,7 @@ class Location(Input):
 
 
 class OwnerInput(RegisterInput, Location):
+    template: Literal["cleaning", "car_wash", "barbershop"] | None = None
     slug: str = Field(pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$", max_length=100)
     business_name: str = Field(min_length=1, max_length=160)
     business_hours: list[HoursEntry]

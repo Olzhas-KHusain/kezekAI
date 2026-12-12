@@ -34,6 +34,13 @@ def register_owner(db, data):
         db.add(Membership(business_id=business.id, user_id=user.id, role="admin"))
         for row in data.business_hours:
             db.add(BusinessHours(business_id=business.id, **row.model_dump()))
+        if data.template:
+            from app.catalog import save_service
+            from app.templates import TEMPLATES
+            from app.schemas import ServiceInput
+            template = next(t for t in TEMPLATES if t["key"] == data.template)
+            for row in template["services"]:
+                save_service(db, business.id, ServiceInput(**row))
         db.commit()
     except IntegrityError as exc:
         db.rollback()

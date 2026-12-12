@@ -24,7 +24,8 @@ def public_business_view(db: Session, business: Business):
         name=business.name,
         slug=business.slug,
         timezone=business.timezone,
-        address=business.address,
+        mode=business.mode,
+        address=business.address if business.mode == "at_business" else None,
         services=[ServiceView.model_validate(service) for service in services],
     )
 
@@ -101,3 +102,9 @@ def recommend(slug: str, payload: RecommendationInput, db: Session = Depends(get
                 )
                 break
     return {"source": "deterministic_fallback", "candidates": candidates}
+
+
+@router.get("/public/templates")
+def list_templates():
+    from app.templates import TEMPLATES
+    return TEMPLATES

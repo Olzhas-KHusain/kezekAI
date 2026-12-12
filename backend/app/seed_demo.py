@@ -49,7 +49,7 @@ def main():
             Membership(business_id=business.id, user_id=employee.id, role="employee"),
             Service(
                 business_id=business.id,
-                name="Первичная консультация",
+                name="Первичная консультация", price_kzt=5000,
                 description="Универсальная демонстрационная услуга. Измените в кабинете бизнеса.",
                 duration_minutes=45,
                 buffer_minutes=0,

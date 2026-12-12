@@ -120,7 +120,9 @@ class Booking(Base):
         CheckConstraint("status IN ('requested', 'confirmed', 'cancelled', 'completed')", name="ck_booking_status"),
         ExcludeConstraint(
             ("employee_user_id", "="),
-            (text("tstzrange(start_at, end_at + buffer_minutes * interval '1 minute', '[)')"), "&&"),
+            # PostgreSQL indexes require immutable expressions. Add minutes in UTC wall time.
+            (text("tsrange(start_at AT TIME ZONE 'UTC', "
+                  "(end_at AT TIME ZONE 'UTC') + buffer_minutes * interval '1 minute', '[)')"), "&&"),
             where=text("status IN ('requested', 'confirmed')"),
             using="gist",
             name="ex_booking_employee_time_overlap",

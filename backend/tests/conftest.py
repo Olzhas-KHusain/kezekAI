@@ -15,7 +15,7 @@ with engine.begin() as conn:
     conn.execute(text("CREATE EXTENSION IF NOT EXISTS btree_gist"))
     conn.execute(text(f"CREATE SCHEMA {schema}"))
 os.environ["DATABASE_URL"] = url.update_query_dict(
-    {"options": f"-csearch_path={schema},public"}
+    {"options": f"-csearch_path={schema},public -ctimezone=UTC"}
 ).render_as_string(hide_password=False)
 os.environ["JWT_SECRET"] = uuid4().hex + uuid4().hex
 os.environ["TELEGRAM_BOT_TOKEN"] = ""

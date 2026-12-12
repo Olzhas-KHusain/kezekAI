@@ -75,6 +75,8 @@ def test_checkout_snapshot():
     responses = race(lambda: post(c, data, key), lambda: post(c, data, key))
     assert all(r.status_code == 201 for r in responses)
     assert responses[0].json() == responses[1].json()
+    assert responses[0].json()["start_at"] == data["starts_at"]
+    assert responses[0].json()["end_at"].endswith("+05:00")
     assert post(c, data | {"addon_ids": []}, key).status_code == 409
     assert a.put(
         API + "/admin/services/" + s["id"],

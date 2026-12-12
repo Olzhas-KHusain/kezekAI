@@ -4,6 +4,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 
+from app.booking import BUSINESS_TIMEZONE
+
 
 class Input(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -137,6 +139,11 @@ class CustomerBooking(BaseModel):
     end_at: datetime
     status: str
     addons: list[AddonSnapshot]
+
+    @field_validator("start_at", "end_at")
+    @classmethod
+    def local_time(cls, value: datetime) -> datetime:
+        return value.astimezone(BUSINESS_TIMEZONE)
 
 
 class BookingView(CustomerBooking):

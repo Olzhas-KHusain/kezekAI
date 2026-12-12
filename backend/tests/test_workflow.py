@@ -14,6 +14,10 @@ def confirmed():
     uid, staff = team[0]
     assert post(a, dict(employee_user_id=uid), path=path + "/confirm").is_success
     job = staff.get(JOBS).json()[0]
+    row = a.get(API + "/admin/bookings").json()[0]
+    for field in ("start_at", "end_at"):
+        assert job[field] == row[field] == b[field]
+        assert job[field].endswith("+05:00")
     return a, c, staff, b, path, "/employee/jobs/" + job["id"] + "/status"
 
 

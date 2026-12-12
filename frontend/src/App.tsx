@@ -146,7 +146,7 @@ function AdminPage({ section, user, setSection, setError }: { section: string; u
     try { await api('/admin/hours', { method: 'PUT', body: JSON.stringify({ business_hours: schedule.business_hours, employee_hours: schedule.employee_hours }) }); setError(''); refresh() }
     catch (e) { setError((e as Error).message) } finally { setSaving(false) }
   }
-  const weekdays = [{ value: 0, label: 'Вс' }, { value: 1, label: 'Пн' }, { value: 2, label: 'Вт' }, { value: 3, label: 'Ср' }, { value: 4, label: 'Чт' }, { value: 5, label: 'Пт' }, { value: 6, label: 'Сб' }]
+  const weekdays = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'].map((label, value) => ({ label, value }))
   function scheduleRows(entries: HoursEntry[], update: (weekday: number, field: 'opens_at' | 'closes_at', value: string) => void, toggle: (weekday: number, enabled: boolean) => void, key: string) {
     return <div className="hours-grid">{weekdays.map((day) => { const entry = entries.find((row) => row.weekday === day.value); return <div className="hours-row" key={`${key}-${day.value}`}><label className="hours-day"><input type="checkbox" checked={Boolean(entry)} onChange={(event) => toggle(day.value, event.target.checked)} /><span>{day.label}</span></label><input type="time" aria-label={`${day.label}: начало`} disabled={!entry} value={entry?.opens_at || '09:00'} onChange={(event) => update(day.value, 'opens_at', event.target.value)} /><span className="hours-separator">—</span><input type="time" aria-label={`${day.label}: окончание`} disabled={!entry} value={entry?.closes_at || '18:00'} onChange={(event) => update(day.value, 'closes_at', event.target.value)} /></div> })}</div>
   }

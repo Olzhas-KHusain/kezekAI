@@ -2,12 +2,12 @@
 
 ## Project context
 
-KezekAI is a planned configurable operations platform for service businesses. Its long-term direction is broad, but the first release must target one validated segment and one high-value workflow. Read README.md, SPEC.md, PLAN.md, and PROGRESS.md; load the relevant project instructions from .agents/skills/<skill-name>/SKILL.md before matching work.
+KezekAI is a universal, configurable scheduling and operations platform for different kinds of businesses. The owner chose a universal first version before customer interviews; keep this decision explicit and do not describe it as market-validated. Read README.md, SPEC.md, PLAN.md, and PROGRESS.md; load relevant project instructions from .agents/skills/<skill-name>/SKILL.md before matching work.
 
 ## Product and scope
 
 - Treat statements in SPEC.md as hypotheses until supported by customer evidence.
-- Do not expand the MVP across many service verticals without a reviewed issue and evidence.
+- The owner chose a universal product direction on 2026-12-12; this does not satisfy the course requirement for a validated beachhead segment. Keep the first implementation limited to the approved common scheduling flow; do not add industry-specific workflows without evidence and an issue.
 - Do not claim that a feature, integration, user interview, deployment, or test exists unless there is evidence in the repository or linked project records.
 - Preserve decisions and rationale in the appropriate specification or ADR.
 
@@ -26,6 +26,9 @@ KezekAI is a planned configurable operations platform for service businesses. It
 - Do not place secrets, personal customer data, or credentials in code, documentation, logs, or screenshots.
 - Add only sanitized .env.example files; never add .env files.
 - Prefer small, reviewable changes with clear acceptance criteria.
+- First-release decisions: FastAPI, PostgreSQL, React/TypeScript, OpenAPI 3.1, Russian UI, required sign-in, local PostgreSQL through Docker Compose, and Asia/Almaty (UTC+5). The customer-booking core flow must use the three project skills.
+- For the employee, offline use is read-only with a possibly stale cached view; all changes require a live connection.
+- Calendar, maps, and Telegram notifications are first-release integration needs. Provider choices and credentials are still open; never describe an adapter or placeholder as a live integration.
 
 ## Verification and reporting
 

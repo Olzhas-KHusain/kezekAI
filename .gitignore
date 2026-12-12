@@ -1,0 +1,28 @@
+# Local secrets/configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Node/build
+node_modules/
+dist/
+.vite/
+coverage/
+*.tsbuildinfo
+
+# Local data/tooling
+*.sqlite3
+.tools/
+.gstack/tmp/
+Thumbs.db
+Desktop.ini

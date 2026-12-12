@@ -1,12 +1,12 @@
 # KezekAI Product Specification (Working Draft)
 
-**Status:** Hypothesis, pending customer discovery and team review.
+**Status:** Owner-approved product direction and design; unvalidated business hypothesis. Product implementation is proceeding before interviews at the owner's explicit direction. This is a documented deviation from the course validation gate.
 
 ## 1. Product summary
 
-KezekAI is intended to help service businesses coordinate the work from customer request through scheduling, service delivery, and payment. Unlike a tool designed for one trade only, the product direction is a configurable platform that can support multiple kinds of appointment-based and field-service businesses.
+KezekAI is a universal, configurable platform for businesses that schedule services or assign work. The owner chose a product flow that is intended to work across industries rather than targeting one trade. This is a product-direction decision, not evidence that buyers across industries share the same needs.
 
-The initial product segment is not yet locked. The team must choose a beachhead segment based on access to genuine target users, interview evidence, urgency of the problem, and a feasible end-to-end project scope.
+No target-user interviews have been conducted as of 12 December 2026. The first version is being built before interviews at the owner's direction; market demand, target buyer, willingness to pay, and cross-industry fit remain unvalidated.
 
 ## 2. Problem hypothesis
 
@@ -14,12 +14,14 @@ Small service teams may manage customer requests, schedules, staff assignments, 
 
 This is a hypothesis, not a validated finding. Customer interviews and other demand tests must establish which problems are real and which should shape the product.
 
-## 3. Intended users and roles (hypotheses)
+## 3. Intended users and roles
 
 - **Business owner/admin:** configures services, staff, availability, business rules, and customer-facing pages; monitors bookings and payments.
-- **Dispatcher/manager:** reviews incoming work, assigns providers, resolves schedule changes, and tracks job status.
-- **Service provider/field worker:** views assigned work, customer instructions, and job details from a mobile device; updates job status.
+- **Business admin:** configures services, staff, availability, and bookings for one business; this role includes dispatcher/manager actions.
+- **Employee:** views only assigned work and updates permitted job statuses from a mobile device.
 - **Customer:** discovers available services, requests or books a time, receives updates, and manages their booking.
+
+Exactly three account roles are used: `customer`, `employee`, and `admin`. There is no separate dispatcher role. Server authorization and tenant scope follow `.agents/skills/role-access/SKILL.md`.
 
 ## 4. Core workflow hypothesis
 
@@ -34,15 +36,11 @@ The exact workflow, payment model, and degree of automation depend on the chosen
 
 ## 5. Candidate MVP capabilities
 
-These are candidates for prioritization, not a commitment to build all of them.
+The approved V1 vertical slice is: business creates a public booking link → customer signs in → chooses a service or describes a need → receives a recommendation for service/time → books an available slot → the business receives a Telegram notification. The booking must be persisted and server-validated.
 
-- Business profile and configurable service catalog.
-- Customer request or booking flow with availability.
-- Shared schedule and booking/job management for business staff.
-- Provider assignment and mobile-friendly job status updates.
-- Customer and booking records with communication history.
-- Payment status tracking and, if feasible and validated, payment-provider integration.
-- Basic notifications and operational reporting.
+The V1 also includes an admin schedule/configuration view and an employee's assigned work view. Employee offline access is read-only; cached information may be stale, and mutations are unavailable until internet returns.
+
+Payments, broad CRM, accounting, payroll, inventory, marketplace/customer acquisition guarantees, route optimization, bespoke industry workflows, and autonomous AI mutations are out of scope.
 
 ## 6. Out of scope until validated
 
@@ -63,18 +61,35 @@ These are candidates for prioritization, not a commitment to build all of them.
 
 ## 8. Integrations and AI
 
-Specific third-party integrations and any user-facing AI features are **TBD**. Select them after confirming the first user segment and core workflow. The course requires at least three meaningful external API integrations and deterministic mocks/contract tests for integrations. If the product includes AI behavior, maintain evaluation cases before changing prompts or models.
+The first-release needs chosen by the owner are account sign-in, an internal booking calendar, maps, and Telegram notifications. Local first-party email/password sign-in is selected. The UI has an internal seven-day calendar and a directions link using a Google Maps URL; external calendar sync, Maps APIs, and Telegram credentials remain TBD. The course requires at least three meaningful external API integrations; provider choices and actual integration state must be recorded honestly. Until credentials/providers are available, local adapters may remain explicit stubs and must not be described as connected.
+
+AI should suggest a service and available time from the configured catalog and schedule; it must not create or change a booking without the customer confirming. The LLM provider is TBD. The UI and API should degrade to a clearly labeled rules-based suggestion when no AI provider is configured, rather than silently calling a heuristic “AI”.
 
 ## 9. Acceptance criteria for the first vertical slice
 
-To be finalized after interviews. At minimum, the selected workflow should allow a real target user to complete one meaningful service transaction end to end, with persisted records, appropriate access controls, clear status feedback, and evidence from automated checks.
+- Russian-speaking customer can create an account and sign in; guest booking is unavailable.
+- A business can publish a shareable booking page with its services, staff availability, address, and contact details.
+- Customer can select a service or enter a request, view suggested service/time options, and confirm a slot.
+- Server checks business and assigned employee hours, future start, service duration and per-service buffer (default 0), and overlapping active bookings.
+- Concurrent requests cannot reserve overlapping bookings for the same employee; cancellation releases the slot once.
+- Exactly three roles are enforced server-side: customer sees only own bookings, employee only assigned jobs, admin only own-business data.
+- Status updates follow `.agents/skills/status-flow/SKILL.md`; invalid and repeated updates do not apply twice.
+- Confirmed booking queues/sends a Telegram notification when configured. Calendar and maps adapters are clearly identified as live or unavailable.
+- Employee can read a potentially stale cached view offline but cannot create or update records until reconnected.
+- Local setup uses Docker Compose PostgreSQL and requires no hosted database or production domain.
+- No demand, user, or integration claim is presented without evidence.
 
 ## 10. Open decisions
 
-- Which initial service segment will be validated first?
-- Is the core job an appointment, a quote/request, or dispatch of a field job?
-- Who pays for the product and which pricing unit fits the segment?
-- Which local payment, messaging, mapping, calendar, or identity integrations matter?
-- Which functions require AI, and what measurable improvement should AI provide?
-- Which stack and hosting provider will the team use?
+- How will account verification/recovery work, and which external calendar, maps, Telegram, and AI providers will be enabled? See `docs/OPEN_QUESTIONS.md`.
+- Where will production be hosted, and what domain/database credentials will be provided? This is deferred.
+- Which buyer pays and which pricing unit fits the product? No evidence yet.
+- Whether broad cross-industry scope is viable. Current scope is an owner choice, not a validated conclusion.
+
+## 11. Delivery and evidence constraints
+
+- Team has four people and assigned workstreams in `PLAN.md`.
+- Deadline: 17 December 2026, 23:59 `Asia/Almaty` (UTC+5).
+- The requirements file calls for 15 interviews before implementation and a seven-day walking skeleton. At implementation start on 12 December, no interviews had been conducted and fewer than seven calendar days remained. Owner explicitly directed the team to proceed without waiting. Therefore this delivery cannot claim compliance with the interview-before-code gate or a completed seven-day window unless the instructor approves an exception or evidence establishes an earlier start.
+- No interviews, demand experiments, paid APIs, production setup, or third-party integrations are claimed complete unless recorded with verifiable evidence.
 

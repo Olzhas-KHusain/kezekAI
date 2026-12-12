@@ -1,25 +1,26 @@
 # CEO Review — KezekAI V1
 
-**Status:** Equivalent scope review based on the current written hypothesis, not a revenue or market validation claim. Tracked in [Issue #10](https://github.com/Olzhas-KHusain/kezekAI/issues/10).
+**Review provenance:** Scope review applying vendored gstack `/plan-ceo-review` guidance (v1.110.3.0). The slash command was not invoked by the current agent runtime; this is a written review, not a gstack transcript. See `gstack-run.md`.
 
 ## Decision
 
-Do not launch V1 as a universal operations platform. Keep the long-term vision configurable, but select one buyer, one service segment, and one repeatable operational outcome for the first release.
+Reduce V1 to one outcome: let an authenticated customer book a service through a business's public link, with a server-validated available slot and a business notification. The owner chose a universal product direction; the MVP does not claim that the market has validated one customer segment or one set of cross-industry needs.
 
-## What to prove
+## Narrow customer job
 
-1. The same painful workflow appears independently in recent stories from target operators.
-2. The current workaround costs time, money, or lost work often enough to justify switching.
-3. Operators will commit real time, access, a pilot, or payment intent—not only praise the idea.
-4. KezekAI's value comes from persistent state and a coordinated next action across people/tools.
+“When I need a service, let me choose an appropriate service and a real available time without repeated back-and-forth; let the business receive a reliable request it can act on.” This is the product team's target job statement, not a customer quote.
 
-## Scope cuts for V1
+## Measure the outcome
 
-- Cut multi-vertical configuration until a second segment proves it needs the same workflow.
-- Cut marketplace/customer-acquisition promises, ERP/accounting, payroll, routing optimization, and unvalidated AI automation.
-- Defer payments, maps, calendar, and messaging vendors until discovery shows which three integrations matter.
-- Keep domain, hosted database, and production cloud selection out of the local implementation gate.
+- Completion rate from public business page to a persisted booking request.
+- Conflicting/invalid slot acceptance rate: target 0 by invariant, measure only after real checks.
+- Time from booking request to admin confirmation, when instrumented.
+- Number of real businesses and repeated bookings only after observed evidence; current values are not known.
 
-## Next decision
+## Scope reduction
 
-Resolve Q-01/Q-02 in [OPEN_QUESTIONS.md](../OPEN_QUESTIONS.md), then record the actual kill/pivot criteria before interviews and tests begin.
+Retain public link, required login, catalog/time recommendation, atomic booking, internal calendar, admin confirm/assign, employee assigned task, a Google Maps directions link, and configured Telegram notification. Cut payments, marketplace, full CRM/ERP, route optimization, vertical-specific flows, offline mutations, and autonomous AI mutations. External calendar sync and Maps APIs remain provider-dependent; don't describe unconfigured providers as shipped integrations.
+
+## Decision risk
+
+This CEO review cannot prove demand. Interview count is 0 and there is no WTP evidence. Owner has instructed the team to proceed; Product & Growth should continue the interviews and three demand methods in parallel. Report the course-gate deviation and less-than-seven-day build window to the instructor.

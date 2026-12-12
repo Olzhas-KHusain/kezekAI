@@ -1,21 +1,33 @@
 # Design Review — KezekAI V1
 
-**Status:** Equivalent UX review using the installed `frontend-design` and brainstorming skills. The screens below are hypotheses, not validated workflow requirements. Tracked in [Issue #10](https://github.com/Olzhas-KHusain/kezekAI/issues/10).
+**Review provenance:** Updated design review using the vendored gstack `/plan-design-review` source rubric at v1.110.3.0. No slash-command run or design-binary result is claimed. Owner approved the visual + modular-monolith proposal on 2026-12-12. See `gstack-run.md`.
 
-## Review findings
+## Approved hierarchy
 
-- The user currently has no evidence-backed choice between booking, quoting, and field dispatch. Each changes the primary CTA and screen sequence; keep this decision open.
-- If schedule coordination is the validated job, the main desktop view should make time, service, owner, and next status visible together. A selected work item can expose details beside the schedule rather than forcing repeated navigation.
-- The employee phone view should show only assigned work and the next permitted action, using the server-approved role/status rules.
-- A customer-facing flow should avoid implying that a booking is confirmed until the server has atomically accepted availability.
-- Guest booking, mobile offline behavior, and language priorities remain open in Q-07/Q-11/Q-12.
+1. Public page: business identity and address → customer request/service → available date/time → confirmation.
+2. Admin: pending requests and today's schedule first; service and team setup as secondary tasks; integration readiness visible without implying it is connected.
+3. Employee: today's assigned work and one permitted next action; offline stale data is clearly marked and all changes disabled.
+4. Customer account: own booking state and cancellation control only.
 
-## Visual proposal
+## Visual direction retained
 
-Use an operational dispatch-board visual language: cool mist work surface, ink-blue navigation, teal for confirmed action, amber for attention, and red only for errors/blocked states. Use a Cyrillic/Kazakh-capable sans family, left-aligned content, a schedule/queue as the dominant structure, and compact details panels. Avoid generic gradients and uniform card grids.
+Use a restrained forest-green, warm-neutral palette, clear operational typography, one primary action per step, and a responsive layout. Public booking must work at phone widths; desktop admin can show schedule and selected-booking details together. Empty, loading, error, selected, pending, success, and offline-stale states are explicit. Visible focus and form error text are required.
 
-## UX scope cuts
+## Concrete changes from the prior sketch
 
-- Do not design every role, vertical, and exception as separate workflows before the target segment is known.
-- Do not add decorative analytics that do not help a user take the next action.
-- Do not represent an offline edit as saved until server synchronization succeeds.
+- Replaced a generic service-business dashboard concept with the approved public booking flow and separate admin/employee/customer workspaces.
+- Kept a visible indication when recommendation output is a rules-based fallback rather than AI.
+- Replaced ambiguous “confirmed” customer copy with “request sent” until an admin takes the approved confirmation transition.
+- Added login before booking and a public but non-guest booking page.
+- Added offline stale-cache status for the employee view; no queued writes.
+- Added an admin weekly business/employee-hours editor and a direct map route link from a saved address. These are implementation additions, not findings from user research.
+- Added a seven-day bookings calendar in the admin workspace. External calendar synchronization remains unconfigured and is shown separately.
+
+## Remaining design questions
+
+- Identity recovery and verification flow.
+- Provider-specific calendar/map setup and what a connected state looks like.
+- How an employee receives a schedule refresh when connectivity returns.
+- The business onboarding path from blank account to first shareable link.
+
+These remain open because provider/security behavior is not yet specified. Don't present a visual prototype as user-tested; there have been no interviews.

@@ -16,7 +16,7 @@ The product direction is broader than cleaning software: it is intended to suppo
 
 **Status:** Product discovery and project setup. The repository was initialized with planning documents; no production stack or feature implementation has been selected yet.
 
-See [SPEC.md](SPEC.md) for the current product hypothesis, [PLAN.md](PLAN.md) for delivery phases, [PROGRESS.md](PROGRESS.md) for the current status, [AGENTS.md](AGENTS.md) for repository working rules, and [SKILLS.md](SKILLS.md) for the skills inventory placeholder.
+See [SPEC.md](SPEC.md) for the current product hypothesis, [PLAN.md](PLAN.md) for delivery phases, [PROGRESS.md](PROGRESS.md) for the current status, and [AGENTS.md](AGENTS.md) for repository working rules. Project skills live in `.agents/skills/`; upstream skill source and revision data are recorded in `skills-lock.json`.
 
 ## Development principles
 

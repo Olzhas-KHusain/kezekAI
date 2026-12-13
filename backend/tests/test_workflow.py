@@ -106,3 +106,25 @@ def test_employee_transition_table(current):
     }
     for target, expected in outcomes[current]:
         assert post(staff, {"status": target}, path=url).status_code == expected
+
+
+@pytest.mark.parametrize("state", ["requested", "confirmed", "completed", "cancelled"])
+@pytest.mark.parametrize("command", ["confirm", "cancel"])
+def test_admin_booking_transition_table(state, command):
+    admin, customer_session, team, booking, path = setup()
+    employee_id, staff = team[0]
+    selection = {"employee_user_id": employee_id}
+    if state in {"confirmed", "completed"}:
+        assert post(admin, selection, path=path + "/confirm").is_success
+    if state == "completed":
+        job_id = staff.get(JOBS).json()[0]["id"]
+        for status in ("in_progress", "completed"):
+            assert post(staff, {"status": status}, path=f"/employee/jobs/{job_id}/status").is_success
+    if state == "cancelled":
+        assert post(admin, None, path=path + "/cancel").is_success
+
+    result = post(admin, selection if command == "confirm" else None, path=path + "/" + command)
+    allowed = state != "completed" and (command == "cancel" or state != "cancelled")
+    assert result.status_code == (200 if allowed else 409)
+    expected = ("confirmed" if command == "confirm" else "cancelled") if allowed else state
+    assert customer_session.get(API + "/bookings/mine").json()[0]["status"] == expected

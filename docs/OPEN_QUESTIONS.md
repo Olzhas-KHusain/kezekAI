@@ -48,3 +48,11 @@ The assignment calls for 15 real target-user interviews before application codin
 |---|---|---|---|
 | 2026-12-12 | Universal product direction; proceed without interviews; four-person team; deadline 17 Dec 2026 Asia/Almaty; stack, language and auth confirmed. Initial offline and recommendation decisions superseded below. | Product owner | `SPEC.md`, `PLAN.md`, `README.md`, `docs/specs/`, Issue #12 |
 | 2026-12-12 | Revision 2. Online-only booking through completion, one qualified employee, cancellation and reassignment only before work starts, buffer inside both shifts, optional Telegram. | Product owner | `SPEC.md`, `docs/specs/PRD.md`, project skills, #12 |
+
+
+## Подключения для рабочего запуска · #16
+
+- Оплата — решения владельца от 13.12.2026 записаны в [плане платежей](plans/payments.md). Нужны кабинеты Freedom Pay каждого заведения и секреты через окружение. Остаются срок удержания неоплаченного слота, правила просроченной оплаты и допустимая граница фиксированной предоплаты. Kaspi отложен до API.
+- WhatsApp — подтвердить единый номер KezekAI или номера заведений, предоставить конфигурацию приложения через секреты окружения, согласовать шаблон и интервал напоминания.
+- Демоданные — определить ID существующих тестовых бизнесов и аккаунтов перед изменением рабочей базы.
+- Развёртывание — сверить и перенести прежнюю базу PR №15 после резервного копирования. Публикация ветки не обновляет сервер.

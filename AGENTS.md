@@ -27,8 +27,8 @@ KezekAI is a universal, configurable scheduling and operations platform for diff
 - Add only sanitized .env.example files; never add .env files.
 - Prefer small, reviewable changes with clear acceptance criteria.
 - First-release decisions: FastAPI, PostgreSQL, React/TypeScript, OpenAPI 3.1, Russian UI, required sign-in, local PostgreSQL through Docker Compose, and Asia/Almaty (UTC+5). The customer-booking core flow must use the three project skills.
-- V1 revision 2 supersedes the initial recommendation and employee cache decisions. Keep the app online-only. Do not add AI suggestions, payments, recurring bookings, groups, crews or rentals.
-- Use the internal calendar. Telegram is optional. Never describe an adapter or placeholder as a live integration.
+- V1 revision 2 supersedes the initial recommendation and employee cache decisions. Keep the app online-only. The owner subsequently requested payments through an API and WhatsApp notifications in Issue #16. The owner selected Freedom Pay with a separate merchant account for each business, payment before admin confirmation, per-service none/full/fixed-deposit modes, and no automatic refunds. Kaspi is deferred until API access is available. Payment implementation is still pending. AI suggestions, recurring bookings, groups, crews and rentals remain outside scope.
+- Use the internal calendar. The owner replaced Telegram with WhatsApp. Never describe an adapter or placeholder as a live integration.
 - Use the current SPEC.md and docs/specs/ for the target. Run the contract tests and regenerate frontend types after changes to openapi.yaml. One employee per booking. Templates are configuration only.
 
 ## Verification and reporting

@@ -103,3 +103,8 @@ Deadline is 17 Dec 2026, 23:59 `Asia/Almaty` (UTC+5). The owner confirmed zero i
 - Audit the full Git history for secrets and ensure all counted changes are linked to issues and completed before the course cutoff.
 
 **Exit condition:** complete repository checklist, public repo link submitted as a `.txt` file, and defense materials ready.
+
+
+## Следующий выпуск · задача №16
+
+Владелец запросил подготовку к полноценному использованию, WhatsApp вместо Telegram и оплату через API. [Текущее подключение и условия запуска](docs/deployment/integrations.md). Согласован Freedom Pay с отдельным кабинетом каждого заведения. Клиент платит заведению до подтверждения админом. Для каждой услуги доступны без онлайн-оплаты, полная стоимость с дополнениями или фиксированная предоплата. Без требуемой оплаты подтверждение запрещено. Автоматических возвратов нет. Kaspi отложен до подключения API. Реализация платежей ещё не начата.

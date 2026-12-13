@@ -29,6 +29,8 @@ def test_verified_contacts_reminders_and_cancellation(client, monkeypatch, cance
         whatsapp_reminder_minutes=1,
     ).items():
         monkeypatch.setattr(settings, field, value)
+    admin_phone = "77000000011" if cancel_before_reminder else "77000000001"
+    customer_phone = "77000000012" if cancel_before_reminder else "77000000002"
     admin, customer, team, booking, path = setup()
 
     def incoming(message, phone):
@@ -55,7 +57,7 @@ def test_verified_contacts_reminders_and_cancellation(client, monkeypatch, cance
             headers={"X-Hub-Signature-256": "sha256=" + signature},
         ).is_success
 
-    for account, phone in [(admin, "77000000001"), (customer, "77000000002")]:
+    for account, phone in [(admin, admin_phone), (customer, customer_phone)]:
         result = account.post(API + "/notifications/whatsapp/link")
         assert result.is_success
         assert not account.get(API + "/notifications/whatsapp").json()["subscribed"]
@@ -70,7 +72,7 @@ def test_verified_contacts_reminders_and_cancellation(client, monkeypatch, cance
 
     with httpx.Client(transport=httpx.MockTransport(receive)) as transport:
         assert deliver_one(transport)
-        assert sent[-1]["to"] == "77000000002"
+        assert sent[-1]["to"] == customer_phone
         assert not deliver_one(transport)
         with SessionLocal.begin() as db:
             assert (
@@ -92,7 +94,7 @@ def test_verified_contacts_reminders_and_cancellation(client, monkeypatch, cance
             assert deliver_one(transport)
             assert len(sent) == 1
         assert deliver_one(transport)
-        assert sent[-1]["to"] == "77000000001"
+        assert sent[-1]["to"] == admin_phone
         assert not deliver_one(transport)
-    incoming("СТОП", "77000000002")
+    incoming("СТОП", customer_phone)
     assert not customer.get(API + "/notifications/whatsapp").json()["subscribed"]

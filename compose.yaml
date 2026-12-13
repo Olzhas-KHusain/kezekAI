@@ -21,15 +21,21 @@ services:
       - ./openapi.yaml:/srv/openapi.yaml:ro
     build:
       context: ./backend
-    environment:
+    environment: &api-environment
       WEB_ORIGIN: http://localhost:${WEB_PORT:-5173}
       DATABASE_URL: postgresql+psycopg://kezekai:local-only-change-this@postgres:5432/kezekai
       JWT_SECRET: ${JWT_SECRET:-replace-with-a-random-local-development-secret}
       ACCESS_TOKEN_MINUTES: ${ACCESS_TOKEN_MINUTES:-60}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
-      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
-      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
-      TELEGRAM_BUSINESS_SLUG: ${TELEGRAM_BUSINESS_SLUG:-}
+      WHATSAPP_ACCESS_TOKEN: ${WHATSAPP_ACCESS_TOKEN:-}
+      WHATSAPP_PHONE_ID: ${WHATSAPP_PHONE_ID:-}
+      WHATSAPP_PHONE_NUMBER: ${WHATSAPP_PHONE_NUMBER:-}
+      WHATSAPP_APP_SECRET: ${WHATSAPP_APP_SECRET:-}
+      WHATSAPP_VERIFY_TOKEN: ${WHATSAPP_VERIFY_TOKEN:-}
+      WHATSAPP_API_VERSION: ${WHATSAPP_API_VERSION:-}
+      WHATSAPP_TEMPLATE: ${WHATSAPP_TEMPLATE:-}
+      WHATSAPP_LANGUAGE: ${WHATSAPP_LANGUAGE:-ru}
+      WHATSAPP_REMINDER_MINUTES: ${WHATSAPP_REMINDER_MINUTES:-1440}
       CALENDAR_API_KEY: ${CALENDAR_API_KEY:-}
       MAPS_API_KEY: ${MAPS_API_KEY:-}
       SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-}
@@ -40,8 +46,23 @@ services:
       SEED_BUSINESS_SLUG: ${SEED_BUSINESS_SLUG:-}
     ports:
       - "127.0.0.1:${API_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
     depends_on:
       postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  whatsapp-worker:
+    profiles: ["whatsapp"]
+    build: ./backend
+    command: ["python", "-m", "app.integrations.whatsapp_worker"]
+    environment: *api-environment
+    depends_on:
+      api:
         condition: service_healthy
     restart: unless-stopped
 

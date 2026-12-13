@@ -3,6 +3,7 @@
 import os
 from datetime import time
 
+from app.config import settings
 from app.db import SessionLocal, initialize_database
 from app.models import Business, BusinessHours, EmployeeHours, Membership, Service, User
 from app.security import hash_password
@@ -16,6 +17,8 @@ def required(name: str) -> str:
 
 
 def main():
+    if settings.app_env == "production":
+        raise SystemExit("Demo seed is disabled in production")
     initialize_database()
     admin_email = required("SEED_ADMIN_EMAIL").lower()
     admin_password = required("SEED_ADMIN_PASSWORD")

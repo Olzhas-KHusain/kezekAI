@@ -1,7 +1,7 @@
 from fastapi import HTTPException
 
-from app.config import settings
-from app.models import Booking, Job, NotificationOutbox, StatusEvent, User
+from app.integrations.notices import record_change
+from app.models import Booking, Job, StatusEvent, User
 from app.reservations import candidates, replay
 
 
@@ -56,15 +56,7 @@ def choices(db, business, b):
     ]
 
 
-def configured(business):
-    return bool(
-        settings.telegram_bot_token
-        and settings.telegram_chat_id
-        and settings.telegram_business_slug == business.slug
-    )
-
-
-def confirm(db, user, business, bid, employee_id, key, tasks):
+def confirm(db, user, business, bid, employee_id, key):
     b = booking_for(db, business, bid)
     prev, receipt = replay(db, user, key, "confirm", str(employee_id), bid)
     if prev:
@@ -81,11 +73,7 @@ def confirm(db, user, business, bid, employee_id, key, tasks):
     event(db, b, "confirmed", user, key)
     db.add(Job(business_id=b.business_id, booking_id=b.id, assigned_employee_user_id=employee_id))
     db.add(receipt)
-    if configured(business):
-        from app.integrations.telegram import send_telegram_notification
-
-        db.add(NotificationOutbox(business_id=b.business_id, booking_id=b.id))
-        tasks.add_task(send_telegram_notification, b.id)
+    record_change(db, b, user, "confirmed")
     db.commit()
     return admin_view(db, b)
 
@@ -100,6 +88,8 @@ def reassign(db, user, business, bid, employee_id, key):
         raise HTTPException(409, "Задание нельзя переназначить")
     if employee_id not in [x["employee_user_id"] for x in choices(db, business, b)]:
         raise HTTPException(409, "Сотрудник недоступен")
+    if b.employee_user_id != employee_id:
+        record_change(db, b, user, "reassigned")
     b.employee_user_id = job.assigned_employee_user_id = employee_id
     db.add(receipt)
     db.commit()
@@ -119,6 +109,7 @@ def cancel(db, user, b, key):
         raise HTTPException(409, "Эту запись нельзя отменить")
     if b.status != "cancelled":
         event(db, b, "cancelled", user, key)
+        record_change(db, b, user, "cancelled")
     db.add(receipt)
     db.commit()
     return b
@@ -135,6 +126,7 @@ def advance(db, user, b, job, status, key):
         ]:
             raise HTTPException(409, "Недопустимый переход статуса")
         event(db, job, status, user, key)
+        record_change(db, b, user, status)
         if status == "completed":
             event(db, b, "completed", user, key)
     db.add(receipt)

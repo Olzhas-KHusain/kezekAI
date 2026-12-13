@@ -119,7 +119,9 @@ def test_admin_booking_transition_table(state, command):
     if state == "completed":
         job_id = staff.get(JOBS).json()[0]["id"]
         for status in ("in_progress", "completed"):
-            assert post(staff, {"status": status}, path=f"/employee/jobs/{job_id}/status").is_success
+            assert post(
+                staff, {"status": status}, path=f"/employee/jobs/{job_id}/status"
+            ).is_success
     if state == "cancelled":
         assert post(admin, None, path=path + "/cancel").is_success
 
@@ -128,3 +130,23 @@ def test_admin_booking_transition_table(state, command):
     assert result.status_code == (200 if allowed else 409)
     expected = ("confirmed" if command == "confirm" else "cancelled") if allowed else state
     assert customer_session.get(API + "/bookings/mine").json()[0]["status"] == expected
+
+
+def test_cancel_notice_records_actor_only_once():
+    from sqlalchemy import text
+
+    from app.db import SessionLocal
+
+    admin, client, staff, booking, path, url = confirmed()
+    key = uuid4().hex
+    for _ in range(2):
+        assert post(client, None, key, path[6:] + "/cancel").is_success
+    with SessionLocal() as db:
+        rows = db.execute(
+            text("""
+            SELECT e.kind, u.role FROM booking_notice_events e JOIN users u ON u.id=e.actor_id
+            WHERE booking_id=:id ORDER BY e.created_at
+        """),
+            {"id": UUID(booking["id"])},
+        ).all()
+    assert rows == [("requested", "customer"), ("confirmed", "admin"), ("cancelled", "customer")]

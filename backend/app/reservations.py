@@ -7,6 +7,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.booking import BUSINESS_TIMEZONE, available_starts
 from app.catalog import find_business, quote
+from app.integrations.notices import record_change
 from app.models import Booking, BookingAddon, Receipt
 from app.team import qualified
 
@@ -73,6 +74,7 @@ def reserve(db, actor, data, key):
                 booking.addons = [
                     BookingAddon(business_id=business.id, **addon) for addon in q.addons
                 ]
+                record_change(db, booking, actor, "requested")
                 receipt.resource_id = booking.id
                 db.add(receipt)
                 db.flush()

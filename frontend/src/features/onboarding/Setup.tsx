@@ -114,7 +114,7 @@ export function Setup() {
         <h1>Ваш бизнес</h1>
         <form className="stack card" onSubmit={create}>
           <h3>С чего начнём?</h3>
-          <p>Шаблон заполнит каталог. Все настройки можно изменить.</p>
+          <p>Выберите тип бизнеса. На следующем шаге укажите свои услуги, цены и длительность.</p>
           {options.data ? (
             <div className="row">
               {[...options.data, undefined].map((t) => (

@@ -8,6 +8,58 @@ info:
 servers:
   - url: http://localhost:8000/api/v1
 paths:
+  /notifications/whatsapp:
+    get:
+      operationId: whatsAppPreferences
+      security: [{SessionCookie: []}, {BearerToken: []}]
+      responses:
+        '200':
+          description: Настройки уведомлений текущего пользователя
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [available, subscribed]
+                properties:
+                  available: {type: boolean}
+                  subscribed: {type: boolean}
+        '401': {description: Ошибка, content: {application/json: {schema: {type: object, required: [detail], properties: {detail: {type: string}}}}}}
+        '403': {description: Ошибка, content: {application/json: {schema: {type: object, required: [detail], properties: {detail: {type: string}}}}}}
+        '503': {description: Ошибка, content: {application/json: {schema: {type: object, required: [detail], properties: {detail: {type: string}}}}}}
+  /notifications/whatsapp/link:
+    post:
+      operationId: linkWhatsApp
+      security: [{SessionCookie: []}, {BearerToken: []}]
+      responses:
+        '200':
+          description: Настройки уведомлений текущего пользователя
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [url]
+                properties:
+                  url: {type: string}
+        '401': {description: Ошибка, content: {application/json: {schema: {type: object, required: [detail], properties: {detail: {type: string}}}}}}
+        '403': {description: Ошибка, content: {application/json: {schema: {type: object, required: [detail], properties: {detail: {type: string}}}}}}
+        '503': {description: Ошибка, content: {application/json: {schema: {type: object, required: [detail], properties: {detail: {type: string}}}}}}
+  /notifications/whatsapp/unsubscribe:
+    post:
+      operationId: unsubscribeWhatsApp
+      security: [{SessionCookie: []}, {BearerToken: []}]
+      responses:
+        '200':
+          description: Настройки уведомлений текущего пользователя
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [subscribed]
+                properties:
+                  subscribed: {type: boolean}
+        '401': {description: Ошибка, content: {application/json: {schema: {type: object, required: [detail], properties: {detail: {type: string}}}}}}
+        '403': {description: Ошибка, content: {application/json: {schema: {type: object, required: [detail], properties: {detail: {type: string}}}}}}
+        '503': {description: Ошибка, content: {application/json: {schema: {type: object, required: [detail], properties: {detail: {type: string}}}}}}
   /auth/register:
     post:
       operationId: registerCustomer
@@ -1024,11 +1076,11 @@ components:
       type: object
       additionalProperties: false
       required:
-        - telegram
+        - whatsapp
         - calendar
         - maps
       properties:
-        telegram: {type: string, enum: [configured, not_configured]}
+        whatsapp: {type: string, enum: [configured, not_configured]}
         calendar: {type: string, enum: [not_configured]}
         maps: {type: string, enum: [not_configured]}
     Error:

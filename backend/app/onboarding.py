@@ -54,9 +54,9 @@ def register_owner(db, data):
         if data.template:
             from app.catalog import save_service
             from app.schemas import ServiceInput
-            from app.templates import TEMPLATES
+            from app.templates import registration_templates
 
-            template = next(t for t in TEMPLATES if t["key"] == data.template)
+            template = next(t for t in registration_templates() if t["key"] == data.template)
             for row in template["services"]:
                 save_service(db, business.id, ServiceInput(**row))
         db.commit()

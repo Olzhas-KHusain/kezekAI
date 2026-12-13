@@ -10,14 +10,14 @@ from app.db import get_db
 from app.models import Service
 from app.schemas import PublicBusinessView
 from app.team import qualified
-from app.templates import TEMPLATES
+from app.templates import registration_templates
 
 router = APIRouter()
 
 
 @router.get("/public/templates")
 def list_templates():
-    return TEMPLATES
+    return registration_templates()
 
 
 @router.get("/public/businesses/{slug}", response_model=PublicBusinessView)

@@ -19,7 +19,7 @@ export const issue = (e: unknown) =>
     ? e.message
     : 'Нет связи с сервером. Проверьте подключение и повторите попытку.'
 export async function api<T>(path: string, method = 'GET', body?: unknown, key?: string): Promise<T> {
-  const r = await fetch((import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api/v1') + path, {
+  const r = await fetch((import.meta.env.VITE_API_BASE_URL || (import.meta.env.DEV ? 'http://localhost:8000/api/v1' : '/api/v1')) + path, {
     credentials: 'include',
     method,
     headers: {

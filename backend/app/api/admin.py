@@ -1,11 +1,12 @@
 from uuid import UUID
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException
 from sqlalchemy.orm import Session
 
 from app import workflow as flow
 from app.api.deps import get_admin_business
 from app.catalog import save_service
+from app.config import settings
 from app.db import get_db
 from app.models import (
     Booking,
@@ -244,22 +245,20 @@ def candidates(booking_id: UUID, user: User = Depends(current_user), db: Session
 def confirm_booking(
     booking_id: UUID,
     payload: ConfirmInput,
-    tasks: BackgroundTasks,
     key: str = Header(alias="Idempotency-Key", min_length=8, max_length=120),
     user: User = Depends(current_user),
     db: Session = Depends(get_db),
 ):
     return flow.confirm(
-        db, user, get_admin_business(db, user), booking_id, payload.employee_user_id, key, tasks
+        db, user, get_admin_business(db, user), booking_id, payload.employee_user_id, key
     )
 
 
 @router.get("/admin/integrations")
 def integrations(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    get_admin_business(db, user)
     return dict(
-        telegram="configured"
-        if flow.configured(get_admin_business(db, user))
-        else "not_configured",
+        whatsapp="configured" if settings.whatsapp_enabled else "not_configured",
         calendar="not_configured",
         maps="not_configured",
     )

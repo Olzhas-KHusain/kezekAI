@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { LogOut } from 'lucide-react'
 import { api, issue, RequestError, type User } from './api'
+import { WhatsAppSettings } from './features/WhatsAppSettings'
 import { Brand, ErrorBox } from './components/Common'
 import { AuthScreen } from './features/auth/AuthForm'
 import { AdminPage } from './features/admin/AdminPage'
@@ -54,6 +55,7 @@ export function Workspace() {
       </header>
       <main>
         <ErrorBox error={error} />
+        {user && user.role !== 'employee' && !slug && <WhatsAppSettings />}
         {slug ? (
           <PublicBooking slug={slug} user={user} done={set} />
         ) : user?.role === 'admin' ? (

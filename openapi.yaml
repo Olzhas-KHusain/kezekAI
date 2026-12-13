@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: KezekAI API
-  version: 0.2.0
+  version: 2.0.0
   description: >-
     Контракт V1, редакция 2. Политика доступа и переходов в SPEC.md. Авторизация
     через HttpOnly cookie или Bearer.

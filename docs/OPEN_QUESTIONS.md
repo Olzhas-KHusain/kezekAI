@@ -11,7 +11,7 @@ This log records decisions, evidence gaps, and interventions. Do not silently tu
 | Q-03 | What are teammates 2–4's GitHub handles and names for issue assignment? | Needed to assign issues to the correct accounts. | Team; unassigned until provided |
 | Q-04 | Ask the instructor how to handle the course validation gate and seven-day walking-skeleton requirement given the confirmed 17 Dec 2026 deadline. | Starting implementation 12 Dec leaves less than seven days and no time for the required pre-code interview gate. | Owner/team; urgent external clarification |
 | Q-05 | Which external calendar, maps, and optional Telegram bot providers should be enabled, and how should account recovery/verification work? | Needed to move optional provider integrations and account recovery from local/unconfigured to connected. | Owner/team; providers and secrets pending; local email/password sign-in is selected |
-| Q-06 | Production domain, VPS, and hosted database provider/credentials? | Needed for deployment, not local development. | Owner will send later |
+| Q-06 | Домен и сервер приобретены. Команда развернула kezekai.kz на Hetzner, k3s и PostgreSQL. | [PR №15](https://github.com/Olzhas-KHusain/kezekAI/pull/15) содержит манифесты и отчёт. | Решено для первой установки. Версия образов привязана к отдельному развёртыванию. |
 | Q-07 | How should signup verification and account recovery work? | Account security and user recovery; email/SMS provider has not been selected. | Owner/team; keep local development provider-neutral |
 | Q-08 | What product pricing/buyer model is supported by evidence? | No interviews or willingness-to-pay tests yet. | Product & Growth; evidence pending |
 

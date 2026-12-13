@@ -5,7 +5,11 @@
 - **Working branch:** `feature/v1-scope-gstack-spec`
 - **Deadline:** 2026-12-17 23:59 Asia/Almaty (UTC+5)
 
-## Состояние на 13 декабря
+## KezekAI V2
+
+Подведены итоги этапов 1–4 для PR №14. [Приёмка разработки](docs/qa/v2.md) · [Четыре обзора gstack](docs/product/gstack-run.md). Команда развернула предыдущую сборку на домене kezekai.kz. В [PR №15](https://github.com/Olzhas-KHusain/kezekAI/pull/15) записаны версии образов и проверка k3s.
+
+## Архив локальной V1 на 13 декабря
 
 Локальная V1 запущена через Docker Compose. [Отчёт с командами и снимками](docs/qa/v1.md) · [Запуск](README.md) · [PR #14](https://github.com/Olzhas-KHusain/kezekAI/pull/14). Ограничения ниже до этапа 3 отражают состояние предыдущих сборок. Блокировки Docker Desktop и отправки в GitHub сняты. Производственного запуска нет.
 

@@ -56,6 +56,19 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 trap 'exit 129' HUP
 
+# Take a dump before touching Deployments. API runs Alembic on startup, so a
+# failed migration must always have a pre-rollout backup.
+backup_dir=${BACKUP_DIR:-/var/backups/kezekai}
+umask 077
+mkdir -p "$backup_dir"
+backup="$backup_dir/${namespace}-$(date -u +%Y%m%dT%H%M%SZ).dump"
+echo "Backing up PostgreSQL to $backup"
+"${kubectl[@]}" exec deploy/postgres -- pg_dump -Fc -U postgres -d kezekai > "$backup"
+test -s "$backup"
+"${kubectl[@]}" exec -i deploy/postgres -- pg_restore -l < "$backup" > /dev/null
+sha256sum "$backup" | awk '{print $1}' > "$backup.sha256"
+echo "Backup ready: $(du -h "$backup" | cut -f1), sha256 $(cat "$backup.sha256")"
+
 attempted=1
 "${kubectl[@]}" patch deployment api --type=strategic -p \
     '{"spec":{"template":{"spec":{"containers":[{"name":"api","image":"'"$api_image"'","imagePullPolicy":"IfNotPresent"}]}}}}'

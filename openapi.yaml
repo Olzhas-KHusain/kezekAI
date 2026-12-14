@@ -784,8 +784,8 @@ components:
         - duration_minutes
       properties:
         name: {type: string, minLength: 1, pattern: \S, maxLength: 160}
-        price_kzt: {type: integer, minimum: 1}
-        duration_minutes: {type: integer, minimum: 1, maximum: 1440}
+        price_kzt: {type: integer, minimum: 0}
+        duration_minutes: {type: integer, minimum: 0, maximum: 1440}
     Addon:
       type: object
       additionalProperties: false
@@ -797,8 +797,8 @@ components:
       properties:
         id: {type: string, format: uuid}
         name: {type: string, minLength: 1, pattern: \S, maxLength: 160}
-        price_kzt: {type: integer, minimum: 1}
-        duration_minutes: {type: integer, minimum: 1, maximum: 1440}
+        price_kzt: {type: integer, minimum: 0}
+        duration_minutes: {type: integer, minimum: 0, maximum: 1440}
     AddonSnapshot:
       type: object
       additionalProperties: false
@@ -810,8 +810,8 @@ components:
       properties:
         addon_id: {type: string, format: uuid}
         name: {type: string, minLength: 1, pattern: \S, maxLength: 160}
-        price_kzt: {type: integer, minimum: 1}
-        duration_minutes: {type: integer, minimum: 1, maximum: 1440}
+        price_kzt: {type: integer, minimum: 0}
+        duration_minutes: {type: integer, minimum: 0, maximum: 1440}
     ServiceInput:
       type: object
       additionalProperties: false

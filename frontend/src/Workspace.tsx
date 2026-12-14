@@ -57,6 +57,7 @@ export function Workspace() {
             <>
               <a href="/">Каталог</a>
               <a href="/account">{user.name}</a>
+              {user.role === "admin" && <a href="/my-bookings">Мои записи</a>}
               <button className="link" onClick={logout}>
                 <LogOut size={16} />
                 Выйти
@@ -70,6 +71,8 @@ export function Workspace() {
         {user && user.role !== 'employee' && !slug && <WhatsAppSettings />}
         {slug ? (
           <PublicBooking slug={slug} user={user} done={set} />
+        ) : location.pathname === '/my-bookings' && user?.role !== 'employee' ? (
+          <CustomerPage />
         ) : user?.role === 'admin' ? (
           <AdminPage />
         ) : user?.role === 'employee' ? (

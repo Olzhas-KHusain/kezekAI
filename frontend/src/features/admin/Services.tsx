@@ -15,20 +15,20 @@ function Price({ value, prefix = '' }: { value?: S['AddonInput']; prefix?: strin
         <input
           name={prefix + 'price_kzt'}
           type="number"
-          min={prefix ? 1 : 0}
+          min={0}
           required
           defaultValue={value?.price_kzt}
         />
       </label>
       <label>
-        Минуты
+        {prefix ? "Дополнительные минуты (0 — без увеличения времени)" : "Минуты"}
         <input
           name={prefix + 'duration_minutes'}
           type="number"
-          min={1}
+          min={prefix ? 0 : 1}
           max={1440}
           required
-          defaultValue={value?.duration_minutes}
+          defaultValue={value?.duration_minutes ?? (prefix ? 0 : undefined)}
         />
       </label>
     </div>

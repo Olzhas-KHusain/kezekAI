@@ -43,8 +43,8 @@ class SessionView(BaseModel):
 
 class AddonInput(Input):
     name: str = Field(min_length=1, max_length=160)
-    price_kzt: int = Field(gt=0, le=10**12, strict=True)
-    duration_minutes: int = Field(gt=0, le=1440, strict=True)
+    price_kzt: int = Field(ge=0, le=10**12, strict=True)
+    duration_minutes: int = Field(ge=0, le=1440, strict=True)
 
 
 class AddonView(AddonInput):

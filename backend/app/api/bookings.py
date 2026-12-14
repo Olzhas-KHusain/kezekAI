@@ -20,13 +20,20 @@ def create_booking(
     user: User = Depends(current_user),
     db: Session = Depends(get_db),
 ):
-    require_role(user, "customer")
+    if user.role == "admin":
+        from app.api.deps import get_admin_business
+        business = get_admin_business(db, user)
+        if business.slug != payload.business_slug:
+            raise HTTPException(403, "Владелец может записаться только в своём бизнесе")
+    else:
+        require_role(user, "customer")
     return reserve(db, user, payload, key)
 
 
 @router.get("/bookings/mine", response_model=list[CustomerBooking])
 def my_bookings(user: User = Depends(current_user), db: Session = Depends(get_db)):
-    require_role(user, "customer")
+    if user.role != "admin":
+        require_role(user, "customer")
     return (
         db.query(Booking)
         .filter_by(customer_user_id=user.id)
@@ -45,7 +52,8 @@ def customer_cancel(
     from app.models import Business
     from app.workflow import cancel
 
-    require_role(user, "customer")
+    if user.role != "admin":
+        require_role(user, "customer")
     query = db.query(Booking).filter_by(id=booking_id, customer_user_id=user.id)
     bid = query.with_entities(Booking.business_id).scalar()
     if not bid:

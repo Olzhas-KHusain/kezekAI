@@ -77,6 +77,7 @@ export function PublicBooking({
   }
   if (!b) return <Wait state={profile} />
   const travel = b.mode === 'at_customer'
+  const canBook = user?.role === 'customer' || (user?.role === 'admin' && user.business_id === b.id)
   if (result)
     return (
       <div className="narrow card stack success">
@@ -90,7 +91,7 @@ export function PublicBooking({
           {dateText(result.start_at)}, {time(result.start_at)}–{time(result.end_at)} ·{' '}
           {result.service_address}
         </p>
-        <a className="button" href="/account">
+        <a className="button" href="/my-bookings">
           Мои записи
         </a>
       </div>
@@ -166,7 +167,7 @@ export function PublicBooking({
                   >
                     <div>
                       <strong>{a.name}</strong>
-                      <small>+{a.duration_minutes} мин</small>
+                      <small>{a.duration_minutes ? '+' + a.duration_minutes + ' мин' : 'Без увеличения времени'}</small>
                     </div>
                     <b>+{money(a.price_kzt)}</b>
                     <i>{extras.includes(a.id) && <Check size={14} />}</i>
@@ -241,7 +242,7 @@ export function PublicBooking({
                 <div className="card">
                   <AuthForm compact done={done} />
                 </div>
-              ) : user.role !== 'customer' ? (
+              ) : !canBook ? (
                 <p>Выйдите из рабочего кабинета и войдите как клиент.</p>
               ) : (
                 <p>Клиент · {user.name}</p>
@@ -291,7 +292,7 @@ export function PublicBooking({
               Продолжить <ArrowRight size={16} />
             </button>
           ) : (
-            user?.role === 'customer' && (
+            canBook && (
               <button disabled={busy || (travel && !address.trim())} onClick={submit}>
                 {busy ? 'Отправляем…' : 'Отправить заявку'}
               </button>

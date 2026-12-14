@@ -2,7 +2,7 @@ import os
 from typing import Literal
 from urllib.parse import urlsplit
 
-from pydantic import Field, model_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -76,6 +76,14 @@ class Settings(BaseSettings):
     @property
     def callback_base(self) -> str:
         return (self.public_api_url or self.web_origin.rstrip("/") + "/api/v1").rstrip("/")
+
+    @field_validator("payments_fake", mode="before")
+    @classmethod
+    def empty_boolean_is_false(cls, value):
+        """Treat an empty env value as false instead of failing to parse."""
+        if isinstance(value, str) and not value.strip():
+            return False
+        return value
 
     @model_validator(mode="after")
     def require_production_settings(self):

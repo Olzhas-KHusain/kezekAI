@@ -1,1 +1,7 @@
-GeoNames Kazakhstan populated places, CC BY 4.0. Source https://download.geonames.org/export/dump/KZ.zip downloaded 2026-12-14. Attribution: https://www.geonames.org/ . Includes settlements as well as cities. Russian alias preferred when present; names may require correction. SHA256 of KZ.txt: 82a86c8a70094e085cc3aeb6f9447d9fee538589d77a1bdf77d3293571011d73
+# Города Казахстана
+
+Названия, регионы и ID взяты исключительно из предоставленного владельцем kz_cities.csv (90 городов). SHA256 исходного файла: f3ab50ebe3d2d6ccdee68bf85093a329ba0c4946c9b27ca0ff67ba7d3fb3f4f2
+
+CSV не содержит координат. Для однозначных совпадений названий сохранены координаты прежнего GeoNames snapshot (CC BY 4.0, https://www.geonames.org/). У неоднозначных/отсутствующих совпадений координаты null; такие города доступны вручную. Геолокация — предложение, требующее подтверждения. Не считать совпадение названия проверкой административных границ.
+
+Для обновления редактировать исходный CSV и пересобрать JSON с проверкой ID/регионов. Смена ID требует отдельной миграции.

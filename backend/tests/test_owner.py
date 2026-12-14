@@ -8,12 +8,12 @@ API = "/api/v1"
 HOURS = [dict(weekday=i, opens_at="08:00", closes_at="20:00") for i in range(7)]
 
 
-def owner(mode="at_business", **extra):
+def owner(mode="at_business", password=None, **extra):
     slug = "a-" + uuid4().hex
     payload = dict(
         name="Дана",
         email=slug + "@example.com",
-        password=uuid4().hex,
+        password=password or uuid4().hex,
         business_name="Arman",
         slug=slug,
         mode=mode,

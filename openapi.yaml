@@ -17,7 +17,7 @@ paths:
           description: Shared city and category directory
           content:
             application/json:
-              schema: {"type": "object", "properties": {"cities": {"type": "array", "items": {"type": "object", "properties": {"id": {"type": "integer"}, "name": {"type": "string"}, "aliases": {"type": "string"}, "latitude": {"type": "number"}, "longitude": {"type": "number"}, "region": {"type": "string"}}, "required": ["id", "name", "aliases", "latitude", "longitude", "region"]}}, "categories": {"type": "array", "items": {"type": "object", "properties": {"id": {"type": "string"}, "name": {"type": "string"}}, "required": ["id", "name"]}}}, "required": ["cities", "categories"]}
+              schema: {"type": "object", "properties": {"cities": {"type": "array", "items": {"type": "object", "properties": {"id": {"type": "integer"}, "name": {"type": "string"}, "aliases": {"type": "string"}, "latitude": {"type": ["number", "null"]}, "longitude": {"type": ["number", "null"]}, "region": {"type": "string"}}, "required": ["id", "name", "aliases", "latitude", "longitude", "region"]}}, "categories": {"type": "array", "items": {"type": "object", "properties": {"id": {"type": "string"}, "name": {"type": "string"}}, "required": ["id", "name"]}}}, "required": ["cities", "categories"]}
   /public/catalog:
     get:
       operationId: discoveryCatalog
@@ -657,7 +657,7 @@ components:
       properties:
         name: {type: string, minLength: 1, pattern: \S, maxLength: 160}
         email: {type: string, format: email}
-        password: {type: string, minLength: 12, maxLength: 256, writeOnly: true}
+        password: {type: string, minLength: 8, maxLength: 256, writeOnly: true}
     LoginInput:
       type: object
       additionalProperties: false
@@ -711,7 +711,7 @@ components:
       properties:
         name: {type: string, minLength: 1, pattern: \S, maxLength: 160}
         email: {type: string, format: email}
-        password: {type: string, minLength: 12, maxLength: 256, writeOnly: true}
+        password: {type: string, minLength: 8, maxLength: 256, writeOnly: true}
         business_name: {type: string, minLength: 1, pattern: \S, maxLength: 160}
         slug: {type: string, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$'}
         mode: {type: string, enum: [at_business, at_customer]}
@@ -875,7 +875,7 @@ components:
       properties:
         email: {type: string, format: email}
         name: {type: string, minLength: 1, pattern: \S, maxLength: 160}
-        temporary_password: {type: string, minLength: 12, maxLength: 256, writeOnly: true}
+        temporary_password: {type: string, minLength: 8, maxLength: 256, writeOnly: true}
         service_ids: {type: array, items: {type: string, format: uuid}, uniqueItems: true}
     TeamMember:
       type: object

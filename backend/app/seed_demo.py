@@ -24,8 +24,8 @@ def main():
     admin_password = required("SEED_ADMIN_PASSWORD")
     employee_email = required("SEED_EMPLOYEE_EMAIL").lower()
     employee_password = required("SEED_EMPLOYEE_PASSWORD")
-    if min(len(admin_password), len(employee_password)) < 12:
-        raise SystemExit("Local demo passwords must be at least 12 characters.")
+    if min(len(admin_password), len(employee_password)) < 8:
+        raise SystemExit("Local demo passwords must be at least 8 characters.")
     business_name = required("SEED_BUSINESS_NAME")
     business_slug = required("SEED_BUSINESS_SLUG").lower()
 

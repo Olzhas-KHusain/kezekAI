@@ -6,8 +6,8 @@ type City = {
   id: number
   name: string
   aliases: string
-  latitude: number
-  longitude: number
+  latitude: number | null
+  longitude: number | null
   region: string
 }
 type Directory = { cities: City[]; categories: { id: string; name: string }[] }
@@ -58,7 +58,7 @@ export function CitySelect({
           )}
           {matches.map((c) => (
             <option key={c.id} value={c.id}>
-              {c.name} · регион {c.region}
+              {c.name} · {c.region}
             </option>
           ))}
         </select>
@@ -69,7 +69,7 @@ export function CitySelect({
 export function Catalog() {
   const directory = useData<Directory>('/public/directory')
   const [city, setCity] = useState(
-    () => localStorage.getItem('kezek-city') || '',
+    () => localStorage.getItem('kezek-city-csv-v1') || '',
   )
   const [search, setSearch] = useState(''),
     [q, setQ] = useState(''),
@@ -86,7 +86,7 @@ export function Catalog() {
   )
   function choose(v: string) {
     setCity(v)
-    localStorage.setItem('kezek-city', v)
+    localStorage.setItem('kezek-city-csv-v1', v)
     setPage(1)
     setSuggest(undefined)
   }
@@ -103,13 +103,13 @@ export function Catalog() {
         const rad = Math.PI / 180
         const distance = (c: City) => {
           const a =
-            Math.sin(((c.latitude - p.coords.latitude) * rad) / 2) ** 2 +
-            Math.cos(c.latitude * rad) *
+            Math.sin((((c.latitude ?? 0) - p.coords.latitude) * rad) / 2) ** 2 +
+            Math.cos((c.latitude ?? 0) * rad) *
               Math.cos(p.coords.latitude * rad) *
-              Math.sin(((c.longitude - p.coords.longitude) * rad) / 2) ** 2
+              Math.sin((((c.longitude ?? 0) - p.coords.longitude) * rad) / 2) ** 2
           return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
         }
-        const nearest = directory.data?.cities.reduce<City | undefined>(
+        const nearest = directory.data?.cities.filter(c=>c.latitude!==null && c.longitude!==null).reduce<City | undefined>(
           (best, c) => (!best || distance(c) < distance(best) ? c : best),
           undefined,
         )
@@ -246,7 +246,7 @@ export function Catalog() {
           </button>
         </div>
         <small>
-          Города и координаты:{' '}
+          Города — справочник владельца KezekAI. Координаты сопоставленных городов:{' '}
           <a href="https://www.geonames.org/" target="_blank" rel="noreferrer">
             GeoNames
           </a>

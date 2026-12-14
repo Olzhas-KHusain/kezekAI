@@ -930,8 +930,8 @@ export interface operations {
                             id: number;
                             name: string;
                             aliases: string;
-                            latitude: number;
-                            longitude: number;
+                            latitude: number | null;
+                            longitude: number | null;
                             region: string;
                         }[];
                         categories: {

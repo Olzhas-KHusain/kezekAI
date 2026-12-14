@@ -68,10 +68,10 @@ function Editor({
               type="password"
               name="password"
               autoComplete="new-password"
-              minLength={12}
+              minLength={8}
               maxLength={256}
               required
-              placeholder="Не менее 12 символов"
+              placeholder="Не менее 8 символов"
             />
           </label>
         </>

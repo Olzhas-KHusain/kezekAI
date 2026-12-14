@@ -21,7 +21,7 @@ class Input(BaseModel):
 class RegisterInput(Input):
     email: EmailStr
     name: str = Field(min_length=1, max_length=160)
-    password: str = Field(min_length=12, max_length=256)
+    password: str = Field(min_length=8, max_length=256)
 
 
 class LoginInput(Input):
@@ -80,7 +80,7 @@ class QualificationInput(Input):
 class EmployeeInput(QualificationInput):
     email: EmailStr
     name: str = Field(min_length=1, max_length=160)
-    temporary_password: str = Field(min_length=12, max_length=256)
+    temporary_password: str = Field(min_length=8, max_length=256)
 
 
 class HoursEntry(Input):

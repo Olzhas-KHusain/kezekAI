@@ -22,9 +22,9 @@ export function Credentials({ register }: { register: boolean }) {
           type="password"
           name="password"
           required
-          minLength={register ? 12 : 1}
+          minLength={register ? 8 : 1}
           maxLength={256}
-          placeholder={register ? 'Не менее 12 символов' : 'Введите пароль'}
+          placeholder={register ? 'Не менее 8 символов' : 'Введите пароль'}
           autoComplete={register ? 'new-password' : 'current-password'}
         />
       </label>

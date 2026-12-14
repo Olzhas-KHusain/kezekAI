@@ -1,13 +1,13 @@
 # Project Progress
 
 - **Last updated:** 2026-12-15 (Asia/Almaty)
-- **Active issue:** [#41 — бэкап PostgreSQL перед выкладкой](https://github.com/Olzhas-KHusain/kezekAI/issues/41)
-- **Working branch:** `feat/deploy-backup`
+- **Active issue:** [#16 — готовность сайта, WhatsApp и оплата](https://github.com/Olzhas-KHusain/kezekAI/issues/16)
+- **Working branch:** `main`
 - **Deadline:** 2026-12-17 23:59 Asia/Almaty (UTC+5)
 
 ## 15 декабря 2026 — бэкап БД перед выкладкой (#41)
 
-`scripts/deploy-k3s.sh` теперь перед патчем Deployment снимает `pg_dump -Fc` с PostgreSQL целевого namespace в `/var/backups/kezekai/<namespace>-<UTC>.dump`, проверяет дамп через `pg_restore -l`, пишет `.sha256` и печатает размер и контрольную сумму в лог. Пустой или нечитаемый дамп останавливает выкладку до изменения API. Каталог переопределяется `BACKUP_DIR`, порядок хранения описан в `k8s/README.md`. Проверка синтаксиса: `bash -n scripts/deploy-k3s.sh`; реальный запуск произойдёт при следующей выкладке.
+`scripts/deploy-k3s.sh` теперь перед патчем Deployment снимает `pg_dump -Fc` с PostgreSQL целевого namespace в `/var/backups/kezekai/<namespace>-<UTC>.dump`, проверяет дамп через `pg_restore -l`, пишет `.sha256` и печатает размер и контрольную сумму в лог. Пустой или нечитаемый дамп останавливает выкладку до изменения API. Каталог переопределяется `BACKUP_DIR`, порядок хранения описан в `k8s/README.md`. Проверка синтаксиса: `bash -n scripts/deploy-k3s.sh`. Выкладка [run 49375469910](https://github.com/Olzhas-KHusain/kezekAI/actions/runs/49375469910) создала дамп `/var/backups/kezekai/kezekai-prod-20261214T194226Z.dump` (56K, sha256 `63a0656c…ca29`) до патча API и завершилась успешно.
 
 ## 15 декабря 2026 — запуск API с OTLP (#39)
 
@@ -15,7 +15,7 @@
 
 Также исправлен разбор пустого `PAYMENTS_FAKE=`: пустая строка теперь трактуется как `false`, а не роняет `Settings()`.
 
-Проверки на ветке `fix/api-startup`: backend pytest — 67 passed (новый тест запускает импорт `app.main` с `OTEL_EXPORTER_OTLP_ENDPOINT`; тест пустого boolean); импорт приложения в контейнере с production-переменными и OTLP-эндпоинтом — `import ok`; миграция отдельной БД с `010_owner_cities` до `011_payments` — успешно. Production-деплой ещё не выполнялся; workflow деплоя был отключён вручную после падения и будет включён после проверки.
+Проверки на ветке `fix/api-startup`: backend pytest — 67 passed (новый тест запускает импорт `app.main` с `OTEL_EXPORTER_OTLP_ENDPOINT`; тест пустого boolean); импорт приложения в контейнере с production-переменными и OTLP-эндпоинтом — `import ok`; миграция отдельной БД с `010_owner_cities` до `011_payments` — успешно. После слияния workflow деплоя включён и [run 49375469910](https://github.com/Olzhas-KHusain/kezekAI/actions/runs/49375469910) успешно раскатал API и web в production; миграция `011_payments` применилась на старте API. Проверка после выкладки: `https://api.kezekai.kz/health` — 200, каталог — 200, `/api/v1/public/geocode` — 200 `{configured:false,city_id:null}` (ключа 2GIS нет). Живые Freedom Pay, WhatsApp и 2GIS не проверены без ключей.
 
 ## 15 декабря 2026 — 2GIS и WhatsApp worker в k3s (#36, #37)
 

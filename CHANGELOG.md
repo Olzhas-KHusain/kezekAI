@@ -13,6 +13,7 @@
 - Тестовый симулятор оплаты включается только при `APP_ENV=test` и `PAYMENTS_FAKE=1`; живой провайдер не проверялся. ([#24](https://github.com/Olzhas-KHusain/kezekAI/issues/24))
 - Определение города в публичном каталоге через 2GIS Catalog API (`GET /api/v1/public/geocode`) с прежним локальным fallback; без ключа и при ошибке провайдера возвращается `city_id: null`. Живой 2GIS не проверялся. ([#36](https://github.com/Olzhas-KHusain/kezekAI/issues/36), [PR #38](https://github.com/Olzhas-KHusain/kezekAI/pull/38))
 - В k3s добавлены Deployment `whatsapp-worker` (по умолчанию 0 реплик), необязательный Secret `integrations` и сетевое правило для PostgreSQL. Живая доставка WhatsApp не проверялась. ([#37](https://github.com/Olzhas-KHusain/kezekAI/issues/37), [PR #38](https://github.com/Olzhas-KHusain/kezekAI/pull/38))
+- Перед выкладкой `scripts/deploy-k3s.sh` снимает и проверяет `pg_dump -Fc`; дамп с контрольной суммой хранится на сервере в `/var/backups/kezekai`. ([#41](https://github.com/Olzhas-KHusain/kezekAI/issues/41), [PR #42](https://github.com/Olzhas-KHusain/kezekAI/pull/42))
 
 ### Исправлено
 

@@ -127,7 +127,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (router,job) (rate(traefik_router_requests_total[5m]))",
+          "expr": "sum by (service,job) (rate(traefik_service_requests_total[5m]))",
           "legendFormat": "{{router}} {{job}}"
         }
       ],
@@ -155,12 +155,12 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (router,job) (rate(traefik_router_requests_total{code=~\"4..\"}[5m]))",
+          "expr": "sum by (service,job) (rate(traefik_service_requests_total{code=~\"4..\"}[5m]))",
           "legendFormat": "{{router}} {{job}} 4xx"
         },
         {
           "refId": "B",
-          "expr": "sum by (router,job) (rate(traefik_router_requests_total{code=~\"5..\"}[5m]))",
+          "expr": "sum by (service,job) (rate(traefik_service_requests_total{code=~\"5..\"}[5m]))",
           "legendFormat": "{{router}} {{job}} 5xx"
         }
       ],
@@ -188,17 +188,17 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "histogram_quantile(0.5, sum by (router,le) (rate(traefik_router_request_duration_seconds_bucket[5m])))",
+          "expr": "histogram_quantile(0.5, sum by (service,le) (rate(traefik_service_request_duration_seconds_bucket[5m])))",
           "legendFormat": "p50 {{router}}"
         },
         {
           "refId": "B",
-          "expr": "histogram_quantile(0.95, sum by (router,le) (rate(traefik_router_request_duration_seconds_bucket[5m])))",
+          "expr": "histogram_quantile(0.95, sum by (service,le) (rate(traefik_service_request_duration_seconds_bucket[5m])))",
           "legendFormat": "p95 {{router}}"
         },
         {
           "refId": "C",
-          "expr": "histogram_quantile(0.99, sum by (router,le) (rate(traefik_router_request_duration_seconds_bucket[5m])))",
+          "expr": "histogram_quantile(0.99, sum by (service,le) (rate(traefik_service_request_duration_seconds_bucket[5m])))",
           "legendFormat": "p99 {{router}}"
         }
       ],

@@ -1,0 +1,18 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: kezekai-prod
+resources:
+  - namespace.yaml
+  - ../base
+  - availability.yaml
+images:
+  - name: kezekai/api
+    newTag: ed3896a-k8s1
+  - name: kezekai/web
+    newTag: ed3896a
+patches:
+  - target: {kind: ConfigMap, name: settings}
+    patch: |
+      - op: add
+        path: /data/WEB_ORIGIN
+        value: https://kezekai.kz

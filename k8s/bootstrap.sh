@@ -1,9 +1,14 @@
 #!/bin/sh
 set -eu
-kubectl apply -f "$(dirname "$0")/00-namespace.yaml"
-runtime=$(kubectl -n kezekai get secret runtime --ignore-not-found -o name)
+case "${1:-}" in
+  prod|dev) lane=$1 ;;
+  *) echo "Usage: $0 prod|dev" >&2; exit 2 ;;
+esac
+namespace="kezekai-$lane"
+kubectl apply -f "$(dirname "$0")/$lane/namespace.yaml"
+runtime=$(kubectl -n "$namespace" get secret runtime --ignore-not-found -o name)
 if [ -z "$runtime" ]; then
-  pvc=$(kubectl -n kezekai get pvc pgdata --ignore-not-found -o name)
+  pvc=$(kubectl -n "$namespace" get pvc pgdata --ignore-not-found -o name)
   test -z "$pvc" || {
     echo 'Restore the original runtime Secret before using an existing PVC.' >&2
     exit 1
@@ -14,7 +19,7 @@ if [ -z "$runtime" ]; then
   kubectl create -f - <<YAML
 apiVersion: v1
 kind: Secret
-metadata: {name: runtime, namespace: kezekai}
+metadata: {name: runtime, namespace: "$namespace"}
 type: Opaque
 stringData:
   POSTGRES_PASSWORD: "$admin"
@@ -22,4 +27,4 @@ stringData:
   JWT_SECRET: "$jwt"
 YAML
 fi
-kubectl -n kezekai get secret runtime -o name
+kubectl -n "$namespace" get secret runtime -o name

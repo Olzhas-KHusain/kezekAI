@@ -7,6 +7,7 @@ import { Team } from './Team'
 import { DiscoverySettings } from '../public/Catalog'
 import { Services } from './Services'
 import { Bookings } from './Bookings'
+import { PaymentSettings } from './PaymentSettings'
 
 function Profile({ b, hours, refresh }: { b: S['Business']; hours: S['Hours']; refresh: () => void }) {
   const [mode, setMode] = useState(b.mode),
@@ -108,7 +109,7 @@ export function AdminPage() {
             </div>
           </div>
           <nav>
-            {['Календарь', 'Записи', 'Услуги', 'Команда', 'Бизнес'].map((n) => (
+            {['Календарь', 'Записи', 'Услуги', 'Команда', 'Оплата', 'Бизнес'].map((n) => (
               <button key={n} aria-pressed={n === tab} onClick={() => select(n)}>
                 {n}
               </button>
@@ -126,6 +127,7 @@ export function AdminPage() {
         <Team team={team} services={catalog.data} hours={hours.data} refresh={refresh} />
       )}
       {page === 'Бизнес' && <Profile b={b} hours={hours.data} refresh={refresh} />}
+      {page === 'Оплата' && <PaymentSettings />}
       {['Календарь', 'Записи'].includes(page) && (
         <Bookings team={team} calendar={page === 'Календарь'} />
       )}

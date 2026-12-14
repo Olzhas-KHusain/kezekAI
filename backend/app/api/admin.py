@@ -3,6 +3,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Header, HTTPException
 from sqlalchemy.orm import Session
 
+from app import payments
 from app import workflow as flow
 from app.api.deps import get_admin_business
 from app.catalog import save_service
@@ -17,12 +18,15 @@ from app.models import (
     User,
 )
 from app.onboarding import profile, validate_hours
+from app.payments import expire_overdue
 from app.schemas import (
     BookingView,
     BusinessInput,
     ConfirmInput,
     EmployeeInput,
     HoursInput,
+    PaymentSettingsInput,
+    PaymentSettingsView,
     QualificationInput,
     ServiceInput,
     ServiceView,
@@ -56,6 +60,7 @@ def update_profile(
 def admin_bookings(user: User = Depends(current_user), db: Session = Depends(get_db)):
     business = get_admin_business(db, user)
     business_membership(db, user, business.id, "admin")
+    expire_overdue(db, business.id)
     return [
         flow.admin_view(db, b)
         for b in db.query(Booking)
@@ -63,6 +68,25 @@ def admin_bookings(user: User = Depends(current_user), db: Session = Depends(get
         .order_by(Booking.start_at)
         .all()
     ]
+
+
+@router.get("/admin/business/payments", response_model=PaymentSettingsView)
+def payment_settings(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    business = get_admin_business(db, user)
+    business_membership(db, user, business.id, "admin")
+    return payments.settings_view(business)
+
+
+@router.put("/admin/business/payments", response_model=PaymentSettingsView)
+def update_payment_settings(
+    payload: PaymentSettingsInput,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    business = get_admin_business(db, user)
+    business_membership(db, user, business.id, "admin")
+    payments.save_settings(db, business, payload)
+    return payments.settings_view(business)
 
 
 @router.get("/admin/services", response_model=list[ServiceView])
@@ -256,9 +280,14 @@ def confirm_booking(
 
 @router.get("/admin/integrations")
 def integrations(user: User = Depends(current_user), db: Session = Depends(get_db)):
-    get_admin_business(db, user)
+    business = get_admin_business(db, user)
     return dict(
         whatsapp="configured" if settings.whatsapp_enabled else "not_configured",
+        payments=(
+            "configured"
+            if settings.payments_ready and payments.configured(business)
+            else "not_configured"
+        ),
         calendar="not_configured",
         maps="not_configured",
     )

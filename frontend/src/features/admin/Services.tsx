@@ -52,6 +52,10 @@ function Editor({ item, close }: { item?: Service; close: (saved: boolean) => vo
       ...line(),
       description: String(f.get('description')),
       buffer_minutes: Number(f.get('buffer')),
+      payment_mode: String(f.get('payment_mode') || 'none') as 'none' | 'full' | 'deposit',
+      ...(f.get('payment_mode') === 'deposit'
+        ? { deposit_kzt: Number(f.get('deposit_kzt')) }
+        : { deposit_kzt: null }),
       addons: extras.map((x) => line(x.key)),
     }
     set(true)
@@ -80,6 +84,24 @@ function Editor({ item, close }: { item?: Service; close: (saved: boolean) => vo
           min="0"
           max="1440"
           defaultValue={item?.buffer_minutes || 0}
+        />
+      </label>
+      <label>
+        Онлайн-оплата
+        <select name="payment_mode" defaultValue={item?.payment_mode || 'none'}>
+          <option value="none">Без онлайн-оплаты</option>
+          <option value="full">Полная оплата онлайн</option>
+          <option value="deposit">Предоплата</option>
+        </select>
+      </label>
+      <label>
+        Предоплата, ₸ (только для режима предоплаты)
+        <input
+          name="deposit_kzt"
+          type="number"
+          min="1"
+          defaultValue={item?.deposit_kzt || ''}
+          placeholder="Например, 3000"
         />
       </label>
       {extras.map((x, i) => (
@@ -137,6 +159,13 @@ export function Services({ items, refresh }: { items: Service[]; refresh: () => 
             <h3>{s.name}</h3>
             <p>
               {s.duration_minutes} мин · Перерыв {s.buffer_minutes} мин
+            </p>
+            <p>
+              {s.payment_mode === 'full'
+                ? 'Полная оплата онлайн'
+                : s.payment_mode === 'deposit'
+                  ? 'Предоплата ' + money(s.deposit_kzt || 0)
+                  : 'Оплата на месте'}
             </p>
             {s.addons.map((a) => (
               <p key={a.id}>

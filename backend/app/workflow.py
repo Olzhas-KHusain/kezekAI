@@ -1,7 +1,8 @@
 from fastapi import HTTPException
 
 from app.integrations.notices import record_change
-from app.models import Booking, Job, StatusEvent, User
+from app.models import Booking, Job, Payment, StatusEvent, User
+from app.payments import expire_overdue
 from app.reservations import candidates, replay
 
 
@@ -57,6 +58,7 @@ def choices(db, business, b):
 
 
 def confirm(db, user, business, bid, employee_id, key):
+    expire_overdue(db, business.id)
     b = booking_for(db, business, bid)
     prev, receipt = replay(db, user, key, "confirm", str(employee_id), bid)
     if prev:
@@ -65,6 +67,8 @@ def confirm(db, user, business, bid, employee_id, key):
         db.add(receipt)
         db.commit()
         return admin_view(db, b)
+    if b.payment_required_kzt > 0 and b.payment_status != "paid":
+        raise HTTPException(409, "Клиент ещё не оплатил запись")
     if b.status != "requested":
         raise HTTPException(409, "Подтверждение невозможно")
     if employee_id not in [x["employee_user_id"] for x in choices(db, business, b)]:
@@ -110,6 +114,11 @@ def cancel(db, user, b, key):
     if b.status != "cancelled":
         event(db, b, "cancelled", user, key)
         record_change(db, b, user, "cancelled")
+        if b.payment_status == "pending":
+            b.payment_status = "expired"
+            db.query(Payment).filter(
+                Payment.booking_id == b.id, Payment.status.in_(("created", "pending"))
+            ).update({"status": "expired"}, synchronize_session=False)
     db.add(receipt)
     db.commit()
     return b

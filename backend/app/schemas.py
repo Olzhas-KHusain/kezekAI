@@ -62,6 +62,8 @@ class ServiceView(BaseModel):
     description: str | None
     duration_minutes: int
     buffer_minutes: int
+    payment_mode: str
+    deposit_kzt: int | None
 
 
 class ServiceInput(Input):
@@ -71,6 +73,19 @@ class ServiceInput(Input):
     description: str | None = Field(default=None, max_length=4000)
     duration_minutes: int = Field(gt=0, le=1440)
     buffer_minutes: int = Field(default=0, ge=0, le=1440)
+    payment_mode: Literal["none", "full", "deposit"] = "none"
+    deposit_kzt: int | None = Field(default=None, ge=1, le=10**12, strict=True)
+
+    @model_validator(mode="after")
+    def check_payment(self):
+        if self.payment_mode == "deposit":
+            if self.deposit_kzt is None:
+                raise ValueError("Укажите размер предоплаты")
+            if self.deposit_kzt > self.price_kzt:
+                raise ValueError("Предоплата не может быть больше цены услуги")
+        elif self.deposit_kzt is not None:
+            raise ValueError("Предоплата задаётся только для режима предоплаты")
+        return self
 
 
 class QualificationInput(Input):
@@ -138,6 +153,10 @@ class CustomerBooking(BaseModel):
     start_at: datetime
     end_at: datetime
     status: str
+    payment_required_kzt: int
+    payment_status: str
+    payment_expires_at: datetime | None
+    paid_at: datetime | None
     addons: list[AddonSnapshot]
 
     @field_validator("start_at", "end_at")
@@ -154,6 +173,42 @@ class BookingView(CustomerBooking):
 
 class ConfirmInput(Input):
     employee_user_id: UUID
+
+
+class PaymentInitView(BaseModel):
+    payment_id: UUID
+    booking_id: UUID
+    amount_kzt: int
+    currency: str
+    status: str
+    test_mode: bool
+    expires_at: datetime | None
+    redirect_url: str | None
+
+
+class PaymentSettingsInput(Input):
+    merchant_id: str = Field(pattern=r"^[0-9]{1,64}$")
+    secret: str | None = Field(default=None, max_length=512)
+    test_mode: bool
+
+
+class PaymentSettingsView(BaseModel):
+    provider: Literal["freedompay"]
+    merchant_id: str | None
+    test_mode: bool
+    configured: bool
+    secret_set: bool
+    encryption_ready: bool
+
+
+class PaymentSimulationInput(Input):
+    result: Literal["success", "failure"]
+
+
+class PaymentSimulationView(BaseModel):
+    payment_id: UUID
+    payment_status: str
+    booking_payment_status: str
 
 
 class JobView(BaseModel):

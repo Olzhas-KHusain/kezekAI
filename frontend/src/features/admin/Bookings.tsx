@@ -12,7 +12,8 @@ function Record({ row: b, team, refresh }: Props & { row: Row; refresh: () => vo
     [busy, pending] = useState(false)
   const state = useData<S['Candidate'][]>(open ? path + '/candidates' : null)
   const assigned = b.job_status === 'assigned',
-    chosen = id || b.employee_user_id
+    chosen = id || b.employee_user_id,
+    unpaid = b.payment_required_kzt > 0 && b.payment_status !== 'paid'
   async function action(kind: string) {
     pending(true)
     fail('')
@@ -50,6 +51,17 @@ function Record({ row: b, team, refresh }: Props & { row: Row; refresh: () => vo
               {b.customer_name} · {b.duration_minutes} мин {b.addons.map((x) => ' + ' + x.name).join('')}
             </p>
             <p>{b.service_address}</p>
+            {b.payment_required_kzt > 0 && (
+              <p>
+                {b.payment_status === 'paid'
+                  ? 'Оплачено ' + money(b.payment_required_kzt)
+                  : b.payment_status === 'pending'
+                    ? 'Ожидает оплаты ' +
+                      money(b.payment_required_kzt) +
+                      (b.payment_expires_at ? ' до ' + time(b.payment_expires_at) : '')
+                    : 'Оплата не поступила'}
+              </p>
+            )}
             <small>Исполнитель — {team.find((m) => m.id === b.employee_user_id)?.name}</small>
           </div>
         </div>
@@ -57,9 +69,11 @@ function Record({ row: b, team, refresh }: Props & { row: Row; refresh: () => vo
       </div>
       {(b.status === 'requested' || assigned) && (
         <div className="row">
-          <button className="soft" onClick={() => set(!open)}>
-            {open ? 'Свернуть' : assigned ? 'Сменить исполнителя' : 'Выбрать исполнителя'}
-          </button>
+          {!unpaid && (
+            <button className="soft" onClick={() => set(!open)}>
+              {open ? 'Свернуть' : assigned ? 'Сменить исполнителя' : 'Выбрать исполнителя'}
+            </button>
+          )}
           <button disabled={busy} className="link danger" onClick={() => action('cancel')}>
             Отменить запись
           </button>

@@ -3,3 +3,5 @@ services:
   api:
     environment:
       APP_ENV: test
+      PAYMENTS_FAKE: "1"
+      PAYMENTS_ENCRYPTION_KEY: a2V6ZWthaS10ZXN0LXBheW1lbnRzLWtleS0zMmJ5dGU=

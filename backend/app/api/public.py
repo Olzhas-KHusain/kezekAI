@@ -8,6 +8,7 @@ from app.booking import available_starts
 from app.catalog import find_business, quote
 from app.db import get_db
 from app.models import Service
+from app.payments import expire_overdue
 from app.schemas import PublicBusinessView
 from app.team import qualified
 from app.templates import registration_templates
@@ -47,6 +48,7 @@ def availability(
 ):
     b = find_business(db, slug)
     q = quote(db, b, service_id, addon_ids)
+    expire_overdue(db, b.id)
     starts = {
         start
         for emp in qualified(db, b.id, service_id)

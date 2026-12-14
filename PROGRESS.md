@@ -5,9 +5,17 @@
 - **Working branch:** `feature/freedompay-payments`
 - **Deadline:** 2026-12-17 23:59 Asia/Almaty (UTC+5)
 
+## 15 декабря 2026 — Freedom Pay (#24)
+
+Реализована оплата до подтверждения администратором. Владелец задаёт режим для каждой услуги: без онлайн-оплаты, полная оплата или предоплата не выше базовой цены. Заявка удерживает слот 15 минут (`PAYMENT_HOLD_MINUTES`), затем просроченная оплата освобождает место. Подтверждение неоплаченной заявки для услуги с онлайн-оплатой запрещено. Автоматических возвратов нет, деньги идут напрямую заведению, Kaspi отложен.
+
+Merchant ID и секрет хранятся для каждого заведения; секрет шифруется `PAYMENTS_ENCRYPTION_KEY` и никогда не возвращается и не логируется. Результат Freedom Pay приходит form POST на `/api/v1/payments/freedompay/result` с проверкой `pg_sig`. Добавлены админский экран «Оплата», выбор режима в услугах, шаг оплаты у клиента, миграция `011_payments`, контракт OpenAPI и страница симулятора `/pay/{id}`. Симулятор работает только при `APP_ENV=test` и `PAYMENTS_FAKE=1`.
+
+Проверки на ветке `feature/freedompay-payments`: backend pytest — 65 passed; frontend `npm run typegen` и `npm run build`; Playwright e2e на отдельном стеке (5181/8021/55436) — 8 passed, включая полный сценарий оплаты через тестовый провайдер. Живой Freedom Pay не проверялся: нет Merchant ID и секрета. Production не разворачивался.
+
 ## 15 декабря 2026 — CORS preflight и OpenTelemetry (#33)
 
-После слияния observability-ветки в `main` браузерные запросы с другого origin (локальный e2e: web 5181 → api 8021) перестали проходить: `OPTIONS`-preflight возвращал `500`, потому что `opentelemetry-instrumentation-fastapi==0.59b0` читал `.path` у `_IncludedRouter` из ленивых роутеров FastAPI 0.141.1. Пакеты OpenTelemetry обновлены до `0.67b1` / `1.46.1`, добавлен регрессионный тест preflight. На ветке `fix/otel-cors-preflight`: backend pytest — 54 passed; live-проверка preflight в e2e-стеке — ожидается после пересборки. Production на том же origin не затронут.
+После слияния observability-ветки в `main` браузерные запросы с другого origin (локальный e2e: web 5181 → api 8021) перестали проходить: `OPTIONS`-preflight возвращал `500`, потому что `opentelemetry-instrumentation-fastapi==0.59b0` читал `.path` у `_IncludedRouter` из ленивых роутеров FastAPI 0.141.1. Пакеты OpenTelemetry обновлены до `0.67b1` / `1.46.1`, добавлен регрессионный тест preflight. [PR #34](https://github.com/Olzhas-KHusain/kezekAI/pull/34) влит в `main`: backend pytest — 54 passed, живой preflight в e2e-стеке — 200. Production на том же origin не затронут.
 
 ## KezekAI V2
 

@@ -199,3 +199,11 @@ Telegram заменён записью событий и адаптером What
 - `presentation/`: `final_presentation.pdf` (10 слайдов 1280×720), `deck.html` — исходник, `build-pdf.mjs` — сборка PDF через Playwright, и три сводки не длиннее трёх страниц: `product-info.md`, `dev-info.md`, `infra-info.md`.
 - Проверка колоды: все 10 слайдов укладываются в 720 px без обрезки, PDF — 10 страниц 960×540 pt (1280×720 px при 96 dpi).
 - Ограничения: интервью и внешних пользователей по-прежнему 0, нагрузочных тестов нет, production не обновлялся. Эти пробелы перечислены и в README, и в презентации.
+
+## 14.12.2026 — разделение k3s и TLS ([Issue #25](https://github.com/Olzhas-KHusain/kezekAI/issues/25))
+
+- Подготовлены Kustomize overlays для `kezekai-prod` и `kezekai-dev` с отдельными PostgreSQL, PVC и Secret. Добавлены сетевые ограничения для приложений и PostgreSQL, probes, requests/limits, prod HPA и PDB.
+- Настроены Traefik и cert-manager для четырёх доменов. Маршруты включают HTTPS-редирект с доступным HTTP-01, HSTS/CSP, ограничение запросов, Brotli/Gzip и TLS 1.2–1.3. `obs.kezekai.kz/health` отдаёт статус процесса API. В [инструкции](k8s/README.md) описаны подготовка сертификатов до переключения, перенос данных с сохранением образов и возврат маршрута до возобновления записей.
+- Проверки: `kubectl kustomize` для `k8s/prod`, `k8s/dev`, `k8s/edge/prod` и `k8s/edge/dev`; `kubeconform -strict -summary -kubernetes-version 1.32.0` со схемами Traefik 3.5.0 и cert-manager 1.19.4 — 48 валидных ресурсов, 0 пропусков. `sh -n k8s/bootstrap.sh`, `bash -n` для команд инструкции и `git diff --check` — успешно.
+- `npm --prefix frontend ci --no-audit --no-fund` и `npm --prefix frontend run build` — успешно. Playwright с локальным Chromium и перехватом HTTP-ответов подтвердил загрузку JS/CSS, запрос к same-origin API, 0 нарушений новой CSP и 0 ошибок JavaScript.
+- `dig +short <хост> A` вернул `5.222.95.115` для всех четырёх доменов. `curl -sSI https://kezekai.kz/` перед выкладкой вернул HTTP 200. Server-side dry run в Hetzner, перенос данных, проверка сертификатов и SSL Labs остаются открыты в #25. Скриншот `docs/infra/tls-proof.png` появится после живого A/A+.

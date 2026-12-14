@@ -1,7 +1,8 @@
 apiVersion: v1
 kind: ConfigMap
-metadata: {name: settings, namespace: kezekai}
+metadata: {name: settings}
 data:
+  APP_ENV: production
   COOKIE_SECURE: "true"
   ACCESS_TOKEN_MINUTES: "60"
   POSTGRES_DB: kezekai
@@ -9,7 +10,7 @@ data:
 ---
 apiVersion: v1
 kind: ConfigMap
-metadata: {name: db-init, namespace: kezekai}
+metadata: {name: db-init}
 data:
   init.sh: |
     #!/bin/sh
@@ -23,7 +24,7 @@ data:
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
-metadata: {name: pgdata, namespace: kezekai}
+metadata: {name: pgdata}
 spec:
   storageClassName: local-path
   accessModes: [ReadWriteOnce]
@@ -32,14 +33,14 @@ spec:
 ---
 apiVersion: v1
 kind: Service
-metadata: {name: postgres, namespace: kezekai}
+metadata: {name: postgres}
 spec:
   selector: {app: postgres}
   ports: [{port: 5432}]
 ---
 apiVersion: apps/v1
 kind: Deployment
-metadata: {name: postgres, namespace: kezekai}
+metadata: {name: postgres}
 spec:
   replicas: 1
   strategy: {type: Recreate}
@@ -79,6 +80,9 @@ spec:
             - name: APP_PASSWORD
               valueFrom:
                 secretKeyRef: {name: runtime, key: APP_PASSWORD}
+          resources:
+            requests: {cpu: 100m, memory: 192Mi}
+            limits: {cpu: 400m, memory: 512Mi}
           readinessProbe:
             exec:
               command: [pg_isready, -h, 127.0.0.1, -U, postgres, -d, kezekai]

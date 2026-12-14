@@ -1,0 +1,20 @@
+server:
+  http_listen_port: 3200
+distributor:
+  receivers:
+    otlp:
+      protocols:
+        grpc: {endpoint: '0.0.0.0:4317'}
+ingester:
+  max_block_duration: 5m
+  max_block_bytes: 5000000
+compactor:
+  compaction:
+    block_retention: 72h
+storage:
+  trace:
+    pool: {max_workers: 8, queue_depth: 128}
+    backend: local
+    wal: {path: /data/wal}
+    local: {path: /data/blocks}
+usage_report: {reporting_enabled: false}

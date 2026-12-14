@@ -44,8 +44,3 @@ spec:
       priority: 20
       middlewares: [{name: security-headers}, {name: api-limit}, {name: compress}]
       services: [{name: api, port: 8000}]
-    - kind: Rule
-      match: Host(`obs.kezekai.kz`) && Path(`/health`) && (Method(`GET`) || Method(`HEAD`))
-      priority: 20
-      middlewares: [{name: security-headers}, {name: api-limit}, {name: compress}]
-      services: [{name: api, port: 8000}]

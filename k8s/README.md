@@ -1,13 +1,13 @@
 # KezekAI на Hetzner k3s
 
-Изменения отслеживаются в [Issue #25](https://github.com/Olzhas-KHusain/kezekAI/issues/25). `k8s/prod` и `k8s/dev` разворачивают независимые PostgreSQL, PVC и Secret `runtime`. TLS выдаёт действующий ClusterIssuer cert-manager через HTTP-01. Traefik перенаправляет HTTP для публичных хостов, сохраняя приоритет HTTP-01 solver. На `obs.kezekai.kz/health` открыт только ответ FastAPI о состоянии процесса. Панель мониторинга в репозитории отсутствует.
+Изменения отслеживаются в [Issue #25](https://github.com/Olzhas-KHusain/kezekAI/issues/25). `k8s/prod` и `k8s/dev` разворачивают независимые PostgreSQL, PVC и Secret `runtime`. TLS выдаёт действующий ClusterIssuer cert-manager через HTTP-01. Traefik перенаправляет HTTP для публичных хостов, сохраняя приоритет HTTP-01 solver. Панель Grafana для `obs.kezekai.kz` и порядок её включения описаны в [инструкции наблюдаемости](observability/README.md).
 
 | Хост | Маршрутизация HTTPS |
 |---|---|
 | `kezekai.kz` | React, `/api/*` → prod FastAPI |
 | `api.kezekai.kz` | `/api/*` и `/health` → prod FastAPI |
 | `dev.kezekai.kz` | React, `/api/*` → dev FastAPI |
-| `obs.kezekai.kz` | `GET /health` → prod FastAPI |
+| `obs.kezekai.kz` | Grafana после применения стека наблюдаемости |
 
 Оба фронтенда используют относительный `/api/v1`, поэтому API-запросы и cookie остаются на origin сайта. CSP разрешает скрипты и CSS с этого origin и атрибуты стилей для существующего React UI. Лимиты API действуют на IP, который видит Traefik. POST на login и регистрацию дополнительно ограничен шестью запросами в минуту с burst 6. Если балансировщик скрывает IP, клиенты будут делить лимит. Перед переключением проверьте client IP по access log Traefik. На единственной ноде HPA масштабирует процессы, а PDB защищает от добровольного выселения одного из реплик, но PDB PostgreSQL с одним подом блокирует штатный drain. При максимуме HPA суммарные requests приложений двух окружений составляют 700m CPU и 1024 Mi памяти без учёта системных компонентов и кратковременного surge.
 

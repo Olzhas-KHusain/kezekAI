@@ -180,3 +180,12 @@ Telegram заменён записью событий и адаптером What
 - Браузерные сценарии на отдельном стенде `kezekai-e2e` (5181/8021/55436, `APP_ENV=test`, `E2E_ALLOW_FIXTURES=1`) — 7 passed (57,1 с).
 - Миграция проверена в обе стороны на отдельной базе: `upgrade head` → `downgrade -1` → `upgrade head`, `city_id` 2 → 1526384 → 2. Живой API локального сайта отдаёт 90 городов, 10 категорий, ID 2 — Алматы. Перед миграцией сделан дамп локальной базы.
 - Ограничения: production не обновлялся, миграция 010 на рабочей базе kezekai.kz не выполнялась.
+
+### Развёртывание k3s · #13 · 12.12.2026
+
+- Манифесты и порядок выкладки — в [k8s/README.md](k8s/README.md). Ветка `infra/k3s-deploy` влита в `main` после слияния V2.
+- `sh k8s/bootstrap.sh`, `kubectl apply --dry-run=server -f k8s/` и `kubectl apply -f k8s/` выполнены на узле k3s. Существующий Secret переиспользован, том `pgdata` остался на прежнем 10 GiB volume.
+- `kubectl -n kezekai rollout status deploy/postgres --timeout=110s` прошёл после подключения AppArmor-профиля только для PostgreSQL (правило из [containerd PR #14487](https://github.com/containerd/containerd/pull/14487)). Каталог PostgreSQL подтвердил `btree_gist` и отсутствие superuser у роли приложения.
+- Собраны образы `kezekai/web:ed3896a` и `kezekai/api:ed3896a-k8s1` под `linux/amd64`, импортированы через `k3s ctr images import`. `kubectl -n kezekai get deploy,pods,pvc,certificate` — три пода `Running`, `1/1`, без рестартов; сертификат Let's Encrypt `Ready`.
+- `curl` по HTTPS: корень 200, `/api/v1/auth/me` без сессии 401, публичный бизнес с неизвестным slug 404; порт 80 отдаёт 301 на HTTPS.
+- Ограничение: эта ревизия создаёт схему через SQLAlchemy `create_all` при старте, а не через Alembic. Миграция существующей рабочей базы требует отдельного согласованного шага.

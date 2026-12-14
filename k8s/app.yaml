@@ -1,0 +1,85 @@
+apiVersion: v1
+kind: Service
+metadata: {name: api, namespace: kezekai}
+spec:
+  selector: {app: api}
+  ports: [{port: 8000}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: api, namespace: kezekai}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: api}
+  template:
+    metadata:
+      labels: {app: api}
+    spec:
+      automountServiceAccountToken: false
+      initContainers:
+        - name: wait-postgres
+          image: postgres:17-alpine
+          command: [sh, -ec, "until pg_isready -h postgres -U kezekai -d kezekai; do sleep 3; done"]
+      containers:
+        - name: api
+          image: kezekai/api:ed3896a-k8s1
+          imagePullPolicy: Never
+          envFrom:
+            - configMapRef: {name: settings}
+          env:
+            - name: APP_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: runtime, key: APP_PASSWORD}
+            - name: DATABASE_URL
+              value: postgresql+psycopg://kezekai:$(APP_PASSWORD)@postgres:5432/kezekai
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef: {name: runtime, key: JWT_SECRET}
+            - name: TELEGRAM_BOT_TOKEN
+              valueFrom:
+                secretKeyRef: {name: runtime, key: TELEGRAM_BOT_TOKEN, optional: true}
+            - name: TELEGRAM_CHAT_ID
+              valueFrom:
+                secretKeyRef: {name: runtime, key: TELEGRAM_CHAT_ID, optional: true}
+          startupProbe:
+            httpGet: {path: /health, port: 8000}
+            periodSeconds: 5
+            failureThreshold: 24
+          readinessProbe:
+            httpGet: {path: /health, port: 8000}
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /health, port: 8000}
+            initialDelaySeconds: 30
+---
+apiVersion: v1
+kind: Service
+metadata: {name: web, namespace: kezekai}
+spec:
+  selector: {app: web}
+  ports: [{port: 80}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: web, namespace: kezekai}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: web}
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: web
+          image: kezekai/web:ed3896a
+          imagePullPolicy: Never
+          readinessProbe:
+            httpGet: {path: /, port: 80}
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /, port: 80}
+            initialDelaySeconds: 30

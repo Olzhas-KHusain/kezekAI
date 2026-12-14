@@ -1,0 +1,7 @@
+{
+  "desiredOutcome": "Complete the simulated graph after an interrupted worker.",
+  "acceptanceCriteria": [
+    "Recover the expired claim from the last committed checkpoint.",
+    "Complete the simulated QA repair and verify the replacement candidate."
+  ]
+}

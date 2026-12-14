@@ -1,0 +1,9 @@
+{
+  "idempotencyKey": "issue-9-stage1-demo",
+  "repository": "Olzhas-KHusain/kezekAI",
+  "issueNumber": 9,
+  "labels": ["enhancement", "qa", "orchestrator"],
+  "classification": "engineering",
+  "title": "Demonstrate the Stage 1 durable graph",
+  "summary": "Exercise operator clarification, restart recovery and one QA repair with simulated adapters."
+}

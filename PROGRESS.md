@@ -1,8 +1,8 @@
 # Project Progress
 
-- **Last updated:** 2026-12-13 (Asia/Almaty)
-- **Active issue:** [#12 — V1 scope and public-booking vertical slice](https://github.com/Olzhas-KHusain/kezekAI/issues/12)
-- **Working branch:** `feature/v1-scope-gstack-spec`
+- **Last updated:** 2026-12-14 (Asia/Almaty)
+- **Active issue:** [#22 — рубричные артефакты](https://github.com/Olzhas-KHusain/kezekAI/issues/22)
+- **Working branch:** `docs/rubric-artifacts`
 - **Deadline:** 2026-12-17 23:59 Asia/Almaty (UTC+5)
 
 ## KezekAI V2
@@ -189,3 +189,13 @@ Telegram заменён записью событий и адаптером What
 - Собраны образы `kezekai/web:ed3896a` и `kezekai/api:ed3896a-k8s1` под `linux/amd64`, импортированы через `k3s ctr images import`. `kubectl -n kezekai get deploy,pods,pvc,certificate` — три пода `Running`, `1/1`, без рестартов; сертификат Let's Encrypt `Ready`.
 - `curl` по HTTPS: корень 200, `/api/v1/auth/me` без сессии 401, публичный бизнес с неизвестным slug 404; порт 80 отдаёт 301 на HTTPS.
 - Ограничение: эта ревизия создаёт схему через SQLAlchemy `create_all` при старте, а не через Alembic. Миграция существующей рабочей базы требует отдельного согласованного шага.
+
+### Документация для защиты · #22 · 14.12.2026
+
+- `README.md` переписан под фактическое состояние: живые адреса (`kezekai.kz`), что работает, чего нет, архитектурная схема, честный quickstart с портами из `.env.example`, команды проверок и карта документации.
+- `CHANGELOG.md` — три выпуска (`0.1.0`, `1.0.0`, `2.0.0`) со ссылками на Issues и коммиты. Записей о том, чего не было, нет.
+- `docs/product/iterations.md` — четыре цикла «обратная связь → выпуск» по реальной истории #18 → #19 → #20 → #21, с временем, коммитами и тем, что изменилось после проверки. Источник обратной связи — владелец продукта; это указано явно.
+- `docs/product/unit-economics.md` — расчёт для 1K / 10K / 100K бизнесов. Все входные данные помечены как допущения: ARPU, курс, стоимость сообщения WhatsApp, RPS на под. Реальной выручки и нагрузочных прогонов нет.
+- `presentation/`: `final_presentation.pdf` (10 слайдов 1280×720), `deck.html` — исходник, `build-pdf.mjs` — сборка PDF через Playwright, и три сводки не длиннее трёх страниц: `product-info.md`, `dev-info.md`, `infra-info.md`.
+- Проверка колоды: все 10 слайдов укладываются в 720 px без обрезки, PDF — 10 страниц 960×540 pt (1280×720 px при 96 dpi).
+- Ограничения: интервью и внешних пользователей по-прежнему 0, нагрузочных тестов нет, production не обновлялся. Эти пробелы перечислены и в README, и в презентации.

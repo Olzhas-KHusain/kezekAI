@@ -1,0 +1,130 @@
+name: Build, scan and deploy
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target k3s environment
+        required: true
+        type: choice
+        default: dev
+        options: [dev, prod]
+
+permissions:
+  contents: read
+
+# Serialize registry promotion and rollout, including manual runs.
+concurrency:
+  group: kezekai-deploy
+  cancel-in-progress: false
+
+env:
+  TARGET_ENV: ${{ inputs.environment || 'prod' }}
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' || inputs.environment == 'dev'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      api: ${{ steps.publish.outputs.api }}
+      web: ${{ steps.publish.outputs.web }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Build amd64 images
+        id: build
+        env:
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          registry="ghcr.io/${OWNER,,}"
+          api="$registry/kezekai-api:$GITHUB_SHA"
+          web="$registry/kezekai-web:$GITHUB_SHA"
+          docker build --platform linux/amd64 --tag "$api" backend
+          docker build --platform linux/amd64 --tag "$web" frontend
+          echo "api=$api" >> "$GITHUB_OUTPUT"
+          echo "web=$web" >> "$GITHUB_OUTPUT"
+      - name: Scan API
+        id: scan_api
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ steps.build.outputs.api }}
+          scanners: vuln
+          severity: CRITICAL
+          exit-code: '1'
+      - name: Scan web
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ steps.build.outputs.web }}
+          scanners: vuln
+          severity: CRITICAL
+          exit-code: '1'
+          skip-setup-trivy: ${{ steps.build.outcome == 'success' && steps.scan_api.outcome == 'success' }}
+      - name: Publish scanned images
+        id: publish
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+          API_IMAGE: ${{ steps.build.outputs.api }}
+          WEB_IMAGE: ${{ steps.build.outputs.web }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          trap 'docker logout ghcr.io' EXIT
+          channel=latest
+          if [[ "$TARGET_ENV" == dev ]]; then channel=dev; fi
+
+          for component in api web; do
+            case "$component" in
+              api) tagged="$API_IMAGE" ;;
+              web) tagged="$WEB_IMAGE" ;;
+            esac
+            image=${tagged%:*}
+            docker push "$tagged" | tee "$RUNNER_TEMP/$component-push.log"
+            digest=$(awk '/digest: sha256:/ {print $3}' "$RUNNER_TEMP/$component-push.log")
+            [[ $digest =~ ^sha256:[a-f0-9]{64}$ ]]
+            docker tag "$tagged" "$image:$channel"
+            docker push "$image:$channel"
+            echo "$component=$image@$digest" >> "$GITHUB_OUTPUT"
+          done
+
+  deploy:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    environment: ${{ inputs.environment || 'prod' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Deploy to k3s over SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          API_IMAGE: ${{ needs.publish.outputs.api }}
+          WEB_IMAGE: ${{ needs.publish.outputs.web }}
+        run: |
+          set -euo pipefail
+          [[ $SERVER_HOST =~ ^[A-Za-z0-9][A-Za-z0-9.-]*$ ]]
+          [[ $SSH_USER =~ ^[a-z_][a-z0-9_-]*$ ]]
+          [[ -n $SSH_PRIVATE_KEY && -n $SSH_KNOWN_HOSTS ]]
+          [[ $TARGET_ENV == dev || $TARGET_ENV == prod ]]
+          [[ $API_IMAGE =~ ^ghcr\.io/[a-z0-9-]+/kezekai-api@sha256:[a-f0-9]{64}$ ]]
+          [[ $WEB_IMAGE =~ ^ghcr\.io/[a-z0-9-]+/kezekai-web@sha256:[a-f0-9]{64}$ ]]
+          umask 077
+          ssh_dir=$(mktemp -d)
+          trap 'rm -rf "$ssh_dir"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$ssh_dir/key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          ssh -T -i "$ssh_dir/key" -o BatchMode=yes -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$ssh_dir/known_hosts" \
+            -o ConnectTimeout=15 -o ServerAliveInterval=30 -o ServerAliveCountMax=3 \
+            "$SSH_USER@$SERVER_HOST" bash -s -- "$TARGET_ENV" "$API_IMAGE" "$WEB_IMAGE" \
+            < scripts/deploy-k3s.sh

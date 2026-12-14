@@ -18,6 +18,10 @@ Merchant ID и секрет принадлежат каждому заведен
 
 Для локальных тестов есть симулятор `POST /api/v1/payments/{payment_id}/simulate`. Он включается только при `APP_ENV=test` и `PAYMENTS_FAKE=1` и не является провайдером. Живая оплата не проверялась: нет Merchant ID и секрета Freedom Pay. Автотесты используют синтетический провайдер. Перед production-запуском нужны боевые или тестовые credentials, HTTPS callback и проверка в личном кабинете Freedom Pay.
 
+## 2GIS
+
+Определение города в публичном каталоге использует обратное геокодирование 2GIS Catalog API. Браузер передаёт координаты на `GET /api/v1/public/geocode` один раз; сервер вызывает `TWOGIS_BASE_URL` с ключом `TWOGIS_API_KEY`, находит город в ответе и сопоставляет его со справочником городов. Координаты и ключ не сохраняются и не пишутся в логи. Если ключ пуст, 2GIS недоступен или город не найден, ответ содержит `city_id: null`, и браузер использует прежний локальный поиск ближайшего пункта по GeoNames. Живой вызов 2GIS не проверялся: ключа нет, автотесты используют подменённый HTTP-ответ.
+
 ## WhatsApp
 
 Реализован адаптер официального WhatsApp Business Platform Cloud API. Для включения нужны бизнес-номер, приложение Meta, токен и утверждённый шаблон. Это выбранная реализация адаптера, которую владелец должен соотнести со своим подключением.
@@ -31,6 +35,8 @@ Merchant ID и секрет принадлежат каждому заведен
 Подписка доступна в кабинете клиента и владельца при полной конфигурации. Пользователь открывает WhatsApp и отправляет одноразовый код со своего номера. Система сверяет подпись webhook, связывает номер и сохраняет согласие. Код действует 10 минут. Отписка доступна в кабинете и через СТОП. Отмена подписки исключает ожидающие сообщения.
 
 Webhook GET и POST находится по /api/whatsapp/webhook. На этот адрес Meta передаёт проверку и события messages. Подпись X-Hub-Signature-256 проверяется по исходному телу запроса. После одобрения шаблона и настройки webhook запустите отдельный процесс python -m app.integrations.whatsapp_worker с тем же окружением и БД. Для локального Compose существует профиль whatsapp.
+
+В k3s worker описан как Deployment `whatsapp-worker` с нулём реплик. Создайте необязательный Secret `integrations` в нужном namespace с ключами `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_ID`, `WHATSAPP_PHONE_NUMBER`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_API_VERSION`, `WHATSAPP_TEMPLATE`, `WHATSAPP_LANGUAGE`, а также `PAYMENTS_ENCRYPTION_KEY`, `PUBLIC_API_URL` и `TWOGIS_API_KEY`, затем выполните `kubectl -n kezekai-prod scale deployment/whatsapp-worker --replicas=1`. Без Secret API запускается, но worker не стартует: он завершается с сообщением о неполной конфигурации.
 
 ## События
 

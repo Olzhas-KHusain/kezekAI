@@ -18,6 +18,20 @@ paths:
           content:
             application/json:
               schema: {"type": "object", "properties": {"cities": {"type": "array", "items": {"type": "object", "properties": {"id": {"type": "integer"}, "name": {"type": "string"}, "aliases": {"type": "string"}, "latitude": {"type": ["number", "null"]}, "longitude": {"type": ["number", "null"]}, "region": {"type": "string"}}, "required": ["id", "name", "aliases", "latitude", "longitude", "region"]}}, "categories": {"type": "array", "items": {"type": "object", "properties": {"id": {"type": "string"}, "name": {"type": "string"}}, "required": ["id", "name"]}}}, "required": ["cities", "categories"]}
+  /public/geocode:
+    get:
+      operationId: publicGeocode
+      security: []
+      parameters:
+        - {"name": "lat", "in": "query", "required": true, "schema": {"type": "number", "minimum": -90, "maximum": 90}}
+        - {"name": "lon", "in": "query", "required": true, "schema": {"type": "number", "minimum": -180, "maximum": 180}}
+      responses:
+        '200':
+          description: Matched directory city, or null when 2GIS is disabled or has no match
+          content:
+            application/json:
+              schema: {"type": "object", "properties": {"configured": {"type": "boolean"}, "city_id": {"type": ["integer", "null"]}}, "required": ["configured", "city_id"]}
+        '422': {$ref: '#/components/responses/E422'}
   /public/catalog:
     get:
       operationId: discoveryCatalog

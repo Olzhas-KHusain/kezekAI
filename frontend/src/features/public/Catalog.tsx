@@ -98,7 +98,20 @@ export function Catalog() {
     }
     setBusy(true)
     navigator.geolocation.getCurrentPosition(
-      (p) => {
+      async (p) => {
+        try {
+          const found = await api<{ configured: boolean; city_id: number | null }>(
+            `/public/geocode?lat=${p.coords.latitude}&lon=${p.coords.longitude}`,
+          )
+          const city = directory.data?.cities.find((c) => c.id === found.city_id)
+          if (city) {
+            setBusy(false)
+            setSuggest(city)
+            return
+          }
+        } catch {
+          // The 2GIS call is optional; fall back to the local GeoNames lookup.
+        }
         setBusy(false)
         const rad = Math.PI / 180
         const distance = (c: City) => {

@@ -34,6 +34,27 @@ sudo k3s ctr images ls -q | awk '/kezekai\/(api|web):/'
 
 Сверьте prod-теги в `k8s/prod/kustomization.yaml` с последней командой `kubectl get deploy api web`. Оставьте образы и схему БД соответствующими действующему выпуску. Если точные образы отсутствуют на ноде, импортируйте их перед переносом. Не запускайте новую версию API с Alembic на старой БД до отдельной проверки и согласования baseline.
 
+Необязательный Secret `integrations` подключается к API и worker через `envFrom` и не блокирует запуск API, пока его нет. Создайте его после получения ключей и утверждения шаблона:
+
+```bash
+kubectl -n kezekai-prod create secret generic integrations \
+  --from-literal=WHATSAPP_ACCESS_TOKEN=... \
+  --from-literal=WHATSAPP_PHONE_ID=... \
+  --from-literal=WHATSAPP_PHONE_NUMBER=... \
+  --from-literal=WHATSAPP_APP_SECRET=... \
+  --from-literal=WHATSAPP_VERIFY_TOKEN=... \
+  --from-literal=WHATSAPP_API_VERSION=v23.0 \
+  --from-literal=WHATSAPP_TEMPLATE=... \
+  --from-literal=WHATSAPP_LANGUAGE=ru \
+  --from-literal=PAYMENTS_ENCRYPTION_KEY=... \
+  --from-literal=PUBLIC_API_URL=https://kezekai.kz/api/v1 \
+  --from-literal=TWOGIS_API_KEY=...
+kubectl -n kezekai-prod scale deployment/whatsapp-worker --replicas=1
+kubectl -n kezekai-prod rollout status deployment/whatsapp-worker --timeout=120s
+```
+
+Worker не стартует без полного набора WhatsApp-настроек. Масштабируйте его только после проверки webhook и утверждённого шаблона Meta.
+
 Dev требует собственных образов с тегом `:dev` из текущего checkout. На машине со сборочным Docker, если Docker отсутствует на сервере:
 
 ```bash

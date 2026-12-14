@@ -9,7 +9,8 @@ spec:
   ingress:
     - from:
         - podSelector:
-            matchLabels: {app: api}
+            matchExpressions:
+              - {key: app, operator: In, values: [api, whatsapp-worker]}
       ports:
         - {protocol: TCP, port: 5432}
 ---

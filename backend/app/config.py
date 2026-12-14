@@ -59,6 +59,12 @@ class Settings(BaseSettings):
     payment_hold_minutes: int = Field(default=15, ge=1, le=1440)
     payments_fake: bool = False
 
+    # 2GIS Catalog geocoder for city detection. Empty key disables the call;
+    # the browser then falls back to the local GeoNames lookup.
+    twogis_api_key: str = ""
+    twogis_base_url: str = "https://catalog.api.2gis.com/3.0/items/geocode"
+    twogis_timeout_seconds: int = Field(default=8, gt=0, le=30)
+
     @property
     def payments_ready(self) -> bool:
         return bool(self.payments_encryption_key)

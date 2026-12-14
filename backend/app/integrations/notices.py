@@ -1,0 +1,56 @@
+from datetime import datetime, timedelta, timezone
+from uuid import uuid4
+
+from sqlalchemy import text
+
+from app.config import settings
+from app.models import Membership
+
+
+def record_change(db, booking, actor, kind):
+    event_id = uuid4()
+    db.execute(
+        text("""
+        INSERT INTO booking_notice_events (id, business_id, booking_id, actor_id, kind)
+        VALUES (:id, :business, :booking, :actor, :kind)
+    """),
+        {
+            "id": event_id,
+            "business": booking.business_id,
+            "booking": booking.id,
+            "actor": actor.id,
+            "kind": kind,
+        },
+    )
+
+    if not settings.whatsapp_enabled:
+        return
+    now = datetime.now(timezone.utc)
+    recipients = set()
+    if kind in ("requested", "cancelled"):
+        admins = db.query(Membership.user_id).filter_by(
+            business_id=booking.business_id, role="admin"
+        )
+        recipients.update(uid for (uid,) in admins if uid != actor.id)
+    if (
+        kind in ("confirmed", "reassigned", "cancelled", "completed")
+        and actor.id != booking.customer_user_id
+    ):
+        recipients.add(booking.customer_user_id)
+
+    def enqueue(uid, category, due):
+        db.execute(
+            text("""
+            INSERT INTO whatsapp_deliveries (id,event_id,user_id,kind,due_at)
+            SELECT :id,:event,user_id,:kind,:due FROM whatsapp_contacts
+            WHERE user_id=:uid AND consent_at IS NOT NULL AND phone IS NOT NULL
+        """),
+            dict(id=uuid4(), event=event_id, uid=uid, kind=category, due=due),
+        )
+
+    for uid in recipients:
+        enqueue(uid, kind, now)
+    if kind == "confirmed":
+        due = booking.start_at - timedelta(minutes=settings.whatsapp_reminder_minutes)
+        if due > now:
+            enqueue(booking.customer_user_id, "reminder", due)

@@ -1,0 +1,317 @@
+import { useState } from 'react'
+import { ArrowRight, Check, MapPin, Clock, CalendarDays } from 'lucide-react'
+import {
+  api,
+  issue,
+  useData,
+  time,
+  money,
+  localDay,
+  dateText,
+  RequestError,
+  type S,
+  type User,
+} from '../../api'
+import { Steps, Empty, Wait, ErrorBox, Pill } from '../../components/Common'
+import { AuthForm } from '../auth/AuthForm'
+
+export function PublicBooking({
+  slug,
+  user,
+  done,
+}: {
+  slug: string
+  user: User | null
+  done: (u: User) => void
+}) {
+  const base = '/public/businesses/' + encodeURIComponent(slug)
+  const profile = useData<S['PublicBusiness']>(base)
+  const b = profile.data
+  const [step, go] = useState(0),
+    [id, pick] = useState(new URLSearchParams(location.search).get('service') || ''),
+    [extras, set] = useState<string[]>([]),
+    [day, date] = useState(localDay()),
+    [slot, choose] = useState(''),
+    [address, write] = useState('')
+  const [busy, pending] = useState(false),
+    [error, fail] = useState(''),
+    [key, reset] = useState(crypto.randomUUID()),
+    [result, saved] = useState<S['Booking']>()
+  const service = b?.services.find((s) => s.id === id)
+  const params = new URLSearchParams({ service_id: id, day })
+  extras.forEach((x) => params.append('addon_ids', x))
+  const state = useData<S['AvailabilityResult']>(id ? base + '/availability?' + params : null)
+  const q = state.data
+  function clear() {
+    choose('')
+    fail('')
+    reset(crypto.randomUUID())
+  }
+  async function submit() {
+    if (!b || !q || !slot || busy) return
+    const data: S['CreateBookingInput'] = {
+      service_id: id,
+      addon_ids: extras,
+      starts_at: slot,
+      quote_version: q.quote_version,
+      business_slug: slug,
+      ...(b.mode === 'at_customer' ? { customer_address: address.trim() } : {}),
+    }
+    pending(true)
+    fail('')
+    try {
+      saved(await api<S['Booking']>('/bookings', 'POST', data, key))
+    } catch (e) {
+      if (e instanceof RequestError && [404, 409, 422].includes(e.status)) {
+        pick('')
+        set([])
+        clear()
+        profile.reload()
+        go(0)
+      }
+      if (e instanceof RequestError && e.status === 401) location.reload()
+      fail(issue(e))
+    } finally {
+      pending(false)
+    }
+  }
+  if (!b) return <Wait state={profile} />
+  const travel = b.mode === 'at_customer'
+  const canBook = user?.role === 'customer' || (user?.role === 'admin' && user.business_id === b.id)
+  if (result)
+    return (
+      <div className="narrow card stack success">
+        <Check size={40} />
+        <h1>Заявка отправлена</h1>
+        <Pill status={result.status} />
+        <h3>
+          {result.service_name} · {money(result.total_price_kzt)}
+        </h3>
+        <p>
+          {dateText(result.start_at)}, {time(result.start_at)}–{time(result.end_at)} ·{' '}
+          {result.service_address}
+        </p>
+        <a className="button" href="/my-bookings">
+          Мои записи
+        </a>
+      </div>
+    )
+  const next = step === 0 ? !!service : step === 1 ? !!q : !!slot
+  return (
+    <>
+      <div className="profile">
+        <h1>{b.name}</h1>
+        <div className="row">
+          <MapPin size={17} />
+          {travel ? (
+            'Выезд к вам'
+          ) : (
+            <a
+              target="_blank"
+              rel="noreferrer"
+              href={
+                'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(b.address || '')
+              }
+            >
+              {b.address}
+            </a>
+          )}
+          <span>· Время Алматы</span>
+        </div>
+      </div>
+      <Steps step={step} labels={['Услуга', 'Дополнения', 'Время', 'Подтверждение']} />
+      <div className="checkout">
+        <div className="stack">
+          <h2>{['Выберите услугу', 'Что добавить?', 'Выберите время', 'Проверьте запись'][step]}</h2>
+          {step === 0 &&
+            (!b.services.length ? (
+              <Empty>Нет доступных услуг</Empty>
+            ) : (
+              b.services.map((s) => (
+                <button
+                  key={s.id}
+                  className="choice"
+                  aria-pressed={s.id === id}
+                  onClick={() => {
+                    pick(s.id)
+                    set([])
+                    clear()
+                  }}
+                >
+                  <div>
+                    <strong>{s.name}</strong>
+                    {s.description && <p>{s.description}</p>}
+                    <small>
+                      <Clock size={14} />
+                      {s.duration_minutes} мин
+                    </small>
+                  </div>
+                  <b>{money(s.price_kzt)}</b>
+                  <i>{s.id === id && <Check size={15} />}</i>
+                </button>
+              ))
+            ))}
+          {step === 1 &&
+            (service?.addons.length ? (
+              <>
+                <p>Выберите дополнения или перейдите к выбору времени.</p>
+                {service.addons.map((a) => (
+                  <button
+                    key={a.id}
+                    className="choice"
+                    aria-pressed={extras.includes(a.id)}
+                    onClick={() => {
+                      clear()
+                      set(extras.includes(a.id) ? extras.filter((x) => x !== a.id) : [...extras, a.id])
+                    }}
+                  >
+                    <div>
+                      <strong>{a.name}</strong>
+                      <small>{a.duration_minutes ? '+' + a.duration_minutes + ' мин' : 'Без увеличения времени'}</small>
+                    </div>
+                    <b>+{money(a.price_kzt)}</b>
+                    <i>{extras.includes(a.id) && <Check size={14} />}</i>
+                  </button>
+                ))}
+              </>
+            ) : (
+              <Empty>У этой услуги нет дополнений. Выберите время.</Empty>
+            ))}
+          {step === 2 && (
+            <>
+              <label>
+                Дата визита
+                <input
+                  type="date"
+                  value={day}
+                  min={localDay()}
+                  onChange={(e) => {
+                    date(e.target.value)
+                    clear()
+                  }}
+                />
+              </label>
+              {q &&
+                (q.slots.length ? (
+                  <div className="slots">
+                    {q.slots.map((x) => (
+                      <button
+                        key={x.starts_at}
+                        className="soft"
+                        aria-pressed={slot === x.starts_at}
+                        onClick={() => {
+                          choose(x.starts_at)
+                          reset(crypto.randomUUID())
+                        }}
+                      >
+                        {time(x.starts_at)}
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <Empty>На этот день свободного времени нет. Выберите другую дату.</Empty>
+                ))}
+            </>
+          )}
+          {step === 3 && (
+            <>
+              <div className="card stack">
+                <h3>
+                  {dateText(day)}, {time(slot)}
+                </h3>
+                {travel ? (
+                  <label>
+                    Адрес выезда
+                    <input
+                      value={address}
+                      onChange={(e) => {
+                        write(e.target.value)
+                        reset(crypto.randomUUID())
+                      }}
+                      required
+                      maxLength={500}
+                      placeholder="Город, улица, дом и квартира"
+                    />
+                  </label>
+                ) : (
+                  <p>{b.address}</p>
+                )}
+                <p>После отправки администратор должен подтвердить запись.</p>
+              </div>
+              {!user ? (
+                <div className="card">
+                  <AuthForm compact done={done} />
+                </div>
+              ) : !canBook ? (
+                <p>Выйдите из рабочего кабинета и войдите как клиент.</p>
+              ) : (
+                <p>Клиент · {user.name}</p>
+              )}
+            </>
+          )}
+        </div>
+        <aside className="summary stack">
+          <CalendarDays size={26} />
+          <h3>Ваша запись</h3>
+          {id && !q ? (
+            <Wait state={state} />
+          ) : q ? (
+            <>
+              <div className="spread">
+                <span>{q.service_name}</span>
+                <b>{money(q.base_price_kzt)}</b>
+              </div>
+              {q.addons.map((a) => (
+                <div className="spread" key={a.addon_id}>
+                  <span>{a.name}</span>
+                  <b>{money(a.price_kzt)}</b>
+                </div>
+              ))}
+              <hr />
+              <div className="spread">
+                <strong>Итого</strong>
+                <h3>{money(q.total_price_kzt)}</h3>
+              </div>
+              <p>
+                {q.duration_minutes} мин{' '}
+                {slot &&
+                  ' · ' +
+                    dateText(day) +
+                    ', ' +
+                    time(slot) +
+                    '–' +
+                    time(new Date(Date.parse(slot) + q.duration_minutes * 60000).toISOString())}
+              </p>
+            </>
+          ) : (
+            <p>Выберите услугу, чтобы увидеть стоимость и длительность.</p>
+          )}
+          <ErrorBox error={error} />
+          {step < 3 ? (
+            <button disabled={!next} onClick={() => go(step + 1)}>
+              Продолжить <ArrowRight size={16} />
+            </button>
+          ) : (
+            canBook && (
+              <button disabled={busy || (travel && !address.trim())} onClick={submit}>
+                {busy ? 'Отправляем…' : 'Отправить заявку'}
+              </button>
+            )
+          )}
+          {step > 0 && (
+            <button
+              className="link"
+              disabled={busy}
+              onClick={() => {
+                go(step - 1)
+                fail('')
+              }}
+            >
+              Назад
+            </button>
+          )}
+        </aside>
+      </div>
+    </>
+  )
+}

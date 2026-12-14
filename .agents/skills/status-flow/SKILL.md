@@ -13,11 +13,13 @@ Use the approved status transitions below. Reject invalid transitions on the ser
 |---|---|---|---|
 | Booking | requested | confirmed | Admin |
 | Booking | requested | cancelled | Owning customer or admin |
-| Booking | confirmed | cancelled | Owning customer or admin |
+| Booking | confirmed | cancelled | Owning customer or admin, only while the job is assigned |
 | Booking | confirmed | completed | Only after its linked job is completed |
 | Job | assigned | in_progress | Employee assigned to the job |
 | Job | in_progress | completed | Employee assigned to the job |
-| Job | assigned | cancelled | Admin |
+| Job | assigned | cancelled | System, in the same transaction as authorized cancellation of its confirmed booking |
+
+No standalone job cancellation. Release the reservation in that transaction. Only an admin can replace the employee at confirmation or while the job is assigned. Update the reservation and the same job atomically. Once in_progress, reject cancellation and reassignment. Test both races against job start.
 
 For both entities, cancelled and completed are terminal. No other transition is approved. Do not add a separate booking-completion actor or endpoint without user approval.
 
@@ -39,7 +41,7 @@ For both entities, cancelled and completed are terminal. No other transition is 
 
 ## Checks
 
-Add/update server-side tests for every allowed transition and representative forbidden transitions, terminal-state attempts, customer cancellation of another customer's booking, employee attempts on another employee's job or an admin-only transition, admin access outside its business, completion before/after linked-job completion, repeated requests without duplicate effects, and competing writes where supported.
+Add/update server-side tests for every allowed transition and representative forbidden transitions, terminal-state attempts, customer cancellation of another customer's booking, employee attempts on another employee's job or a system-only cancellation, admin access outside its business, completion before/after linked-job completion, repeated requests without duplicate effects, and competing writes where supported.
 
 If no app/test harness exists, list these as acceptance checks; do not claim they passed.
 

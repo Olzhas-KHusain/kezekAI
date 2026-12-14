@@ -1,35 +1,54 @@
-# KezekAI
+# KezekAI V2
 
-KezekAI is a planned operations platform for service businesses. It aims to bring customer bookings, staff schedules, job dispatch, customer communication, and payments into one configurable workspace.
+Сервис онлайн-записи для малого бизнеса. Владелец настраивает услуги, цены, графики и команду. Клиент открывает ссылку, видит стоимость и выбирает время. Администратор подтверждает заявку, сотрудник видит назначенное задание и отмечает выполнение.
 
-The product direction is broader than cleaning software: it is intended to support appointment-based and field-service teams across multiple service categories. The first target segment and MVP boundaries remain hypotheses and must be confirmed through customer discovery before implementation.
+Клининг, автомойка и барбершоп используют один код. Шаблоны можно редактировать. Для выезда требуется адрес клиента, для визита используется адрес бизнеса. Интерфейс на русском, цены в тенге, время по Алматы.
 
-## Product direction
+[Приёмка V2](docs/qa/v2.md) · [Сценарии и скриншоты](docs/qa/v1.md) · [Сценарии](docs/specs/PRD.md) · [Правила](SPEC.md) · [План](PLAN.md) · [Прогресс](PROGRESS.md) · [Вопросы](docs/OPEN_QUESTIONS.md)
 
-- Let customers request or book a service online.
-- Give business owners and staff a shared view of bookings, assignments, and job status.
-- Help service providers receive and update work from a phone.
-- Keep customer, booking, and payment information connected.
-- Support configurable service types, schedules, teams, and business rules.
+## Локальный запуск
 
-## Project status
+Нужны Docker Desktop с Linux-контейнерами и Docker Compose v2. Команды для PowerShell из корня проекта. Используйте новый проект Compose с отдельным томом PostgreSQL. Старую базу без версии Alembic сначала нужно [сверить](docs/specs/DATA_MODEL.md).
 
-**Status:** Product discovery and project setup. The repository was initialized with planning documents; no production stack or feature implementation has been selected yet.
+```powershell
+$env:WEB_PORT='5180'
+$env:API_PORT='8020'
+$env:DB_PORT='55435'
+$env:JWT_SECRET=[Guid]::NewGuid().ToString("N")+[Guid]::NewGuid().ToString("N")
+docker compose config --quiet
+docker compose -p kezekai-v1 up --build -d
+docker compose -p kezekai-v1 ps
+Invoke-RestMethod http://localhost:8020/health
+```
 
-See [SPEC.md](SPEC.md) for the current product hypothesis, [PLAN.md](PLAN.md) for delivery phases, [PROGRESS.md](PROGRESS.md) for the current status, and [AGENTS.md](AGENTS.md) for repository working rules. Project skills live in `.agents/skills/`; upstream skill source and revision data are recorded in `skills-lock.json`.
+При первом запуске API применяет миграции. Дождитесь ответа `ok`. Логи доступны через `docker compose -p kezekai-v1 logs --tail 100 api`. Остановить сервисы с сохранением данных можно через `docker compose -p kezekai-v1 stop`. Чтобы снова запустить те же контейнеры, используйте `docker compose -p kezekai-v1 start`. Смена JWT_SECRET при пересоздании API потребует повторного входа.
 
-## Development principles
+[Сайт](http://localhost:5180/) · [Создать бизнес](http://localhost:5180/setup) · [Документация FastAPI](http://localhost:8020/docs)
 
-- Validate the target user and pain before locking the MVP scope.
-- Track project changes through properly labeled GitHub Issues and linked pull requests, as required by the course.
-- Keep product, architecture, API, and acceptance criteria documented as they evolve.
-- Never commit secrets. Use sanitized `.env.example` templates only.
-- Record real evidence and outcomes; do not invent interviews, user counts, revenue, or test results.
+## Как пройти сценарий
 
-## Stack and setup
+1. Создайте бизнес, укажите короткое имя ссылки, режим, расписание и данные владельца. Выберите шаблон или заполните каталог вручную.
+2. Проверьте цены, длительность и буфер. Добавьте сотрудника с отдельной почтой, выберите его услуги и смены. Нажмите «Открыть запись».
+3. Откройте ссылку вида `/book/{slug}` в отдельном профиле браузера. Выберите услугу, дополнения и свободное время. Зарегистрируйтесь как клиент, при выезде укажите адрес и отправьте заявку.
+4. В кабинете владельца откройте «Записи» и нажмите «Обновить». Подтвердите заявку. Заменить сотрудника можно до начала работы.
+5. Войдите под учётной записью сотрудника, выберите нужный день, начните работу и завершите задание. Проверьте результат в «Моих записях» клиента.
 
-The implementation stack and local setup instructions are **TBD**. They will be documented here once the team selects the stack and creates the application skeleton.
+Для параллельной работы используйте независимые профили браузера. Вкладки внутри одного профиля разделяют cookie. На чистой базе демобизнеса нет.
 
-## Course submission
+## Где находится код
 
-The course requirements specify a public repository, issue-linked changes, production deployment, product validation evidence, AI-native development artifacts, load testing, and a final defense. See the source requirements supplied by the team for the full rubric. The deadline stated there is **17 December at 23:59**.
+| Каталог | Назначение |
+|---|---|
+| [frontend/src](frontend/src) | React, TypeScript, экраны по ролям и формы настройки |
+| [backend/app](backend/app) | FastAPI, правила расписания, резервирование, доступ и статусы |
+| [backend/migrations](backend/migrations) | Версии схемы PostgreSQL |
+| [backend/tests](backend/tests) и [frontend/e2e](frontend/e2e) | Проверки API и браузерные сценарии |
+| [openapi.yaml](openapi.yaml) | Контракт API и источник типов фронтенда |
+| [docs/specs](docs/specs) | Требования, архитектура и модель данных |
+| [.agents/skills](.agents/skills) | Инструкции для агентов. Порядок работы описан в [AGENTS.md](AGENTS.md) |
+
+## Границы версии
+
+Локальная V1 работает онлайн. Внутренний календарь и ссылка на карту не требуют внешних ключей. Настройка WhatsApp, ограничения миграции прежней базы и рабочее окружение описаны в [руководстве](docs/deployment/integrations.md). Храните значения только в локальном окружении. Не используйте настройки локальной базы и cookie в продакшене.
+
+Платежи добавляются после выбора API и правил оплаты. Повторяющиеся записи, AI-подбор, офлайн-режим, группы, бригады и аренда в эту версию не входят. Команда начала разработку до интервью по решению владельца. Проверка спроса продолжается. Команда развернула предыдущую сборку на [kezekai.kz](https://kezekai.kz/) через Hetzner и k3s. [Отчёт о развёртывании в PR №15](https://github.com/Olzhas-KHusain/kezekAI/pull/15). Исходный код V2 опубликован в PR №14.

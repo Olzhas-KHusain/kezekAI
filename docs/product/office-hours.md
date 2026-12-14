@@ -1,25 +1,33 @@
+Актуальный [отчёт Codex CLI для V2](gstack-v2/office-hours.md).
+
 # Office Hours — KezekAI V1
 
-**Status:** Equivalent spec-review draft using the installed brainstorming skill; not a substitute for customer interviews or the required market evidence. Tracked in [Issue #10](https://github.com/Olzhas-KHusain/kezekAI/issues/10).
+> Архив первой редакции. Прежние решения о составе V1, рекомендациях, офлайн-режиме и роли Telegram заменены [редакцией 2](../../SPEC.md). История проверок сохранена.
 
-## Current hypothesis
+**Review provenance:** Re-evaluation of the owner-approved V1 using the vendored gstack office-hours guidance (source snapshot v1.110.3.0). The actual `/office-hours` command was not invoked in the current agent runtime; this note is not a command transcript or market research. See `gstack-run.md`.
 
-Small service businesses may coordinate customer requests, availability, employee assignments, job updates, and payment status across disconnected tools. KezekAI's broad direction is to connect this work in one configurable system.
+## Product decision
 
-## Pushback
+KezekAI remains universal as a product direction. The first implemented workflow is the reusable booking transaction: business publishes a link → signed-in customer selects/requests a service → sees suggested available time → confirms → business gets Telegram notification when configured.
 
-- “Service businesses” is not one target segment. Booking a salon visit, requesting a repair quote, and dispatching a field technician have different decision-makers and workflows.
-- The project does not yet show which recurring task is expensive enough for a business to change tools or pay.
-- “AI” is not a value proposition by itself. The product must create durable value through saved workflow state, coordination, or real actions that a prompt cannot complete.
-- A generic all-in-one promise risks building a polished demo without a defensible wedge.
+## Pushback retained
 
-## Recommended next move
+- “Universal” is not validated by the interviews or demand evidence; the current count is zero. One booking workflow may not fit every service business.
+- An AI label is not evidence of value. Until a model/provider is configured and evaluated, recommendations must be marked as deterministic catalog/time matching.
+- Telegram, calendar, and map provider credentials are not available yet. Do not simulate successful external connections in product copy.
+- The deadline does not leave seven full implementation days from the 12 Dec start. This needs instructor clarification; do not hide the schedule gap.
 
-Select one segment the team can reach directly, reconstruct recent real examples with at least 15 operators, and compare the current workaround's time/cost against an end-to-end service outcome. Do not choose the final workflow until that evidence is synthesized.
+## Scope cuts after review
 
-## Evidence still required
+- Cut payments, quotes/invoicing, and financial workflows.
+- Cut CRM beyond the customer and booking records needed for scheduling.
+- Cut marketplace/customer acquisition guarantees.
+- Cut route optimization, inventory, payroll, and accounting.
+- Cut vertical-specific service logic for cleaning, barbers, auto services, tutors, or other sectors.
+- Cut guest bookings and offline writes.
+- Cut AI actions that create/change bookings, prices, or payments without customer confirmation.
+- Cut production hosting/cluster work from the full-stack lead's local code path; teammate 2 owns it separately.
 
-- A named ICP and buyer with reachable interview candidates.
-- Anonymized interview log and synthesis.
-- At least three demand/WTP methods and an explicit kill/pivot decision.
-- Evidence that the workflow's value depends on persistent coordination/actions, not just generated text.
+## Next move
+
+Build the common transaction and enforce booking, role, and status invariants on the server. Keep Product & Growth discovery running in parallel and report what evidence exists instead of waiting or inventing it.

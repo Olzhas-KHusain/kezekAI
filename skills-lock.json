@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "skills": [
+    {"name":"agent-browser","source":"owner-approved local snapshot; upstream URL unknown","revision":null,"status":"copied; provenance pending","path":".agents/skills/agent-browser"},
+    {"name":"brainstorming","source":"owner-approved local snapshot; upstream URL unknown","revision":null,"status":"copied; provenance pending","path":".agents/skills/brainstorming"},
+    {"name":"code-review","source":"owner-approved local snapshot; upstream URL unknown","revision":null,"status":"copied; provenance pending","path":".agents/skills/code-review"},
+    {"name":"codebase-design","source":"owner-approved local snapshot; upstream URL unknown","revision":null,"status":"copied; provenance pending","path":".agents/skills/codebase-design"},
+    {"name":"domain-modeling","source":"owner-approved local snapshot; upstream URL unknown","revision":null,"status":"copied; provenance pending","path":".agents/skills/domain-modeling"},
+    {"name":"frontend-design","source":"owner-approved local snapshot; LICENSE.txt included; upstream URL unknown","revision":null,"status":"copied; provenance pending","path":".agents/skills/frontend-design"},
+    {"name":"grill-me","source":"owner-approved local snapshot; upstream URL unknown","revision":null,"status":"copied; provenance pending","path":".agents/skills/grill-me"},
+    {"name":"grill-with-docs","source":"owner-approved local snapshot; upstream URL unknown","revision":null,"status":"copied; provenance pending","path":".agents/skills/grill-with-docs"},
+    {"name":"implement","source":"owner-approved local snapshot; upstream URL unknown","revision":null,"status":"copied; provenance pending","path":".agents/skills/implement"},
+    {"name":"research","source":"owner-approved local snapshot; upstream URL unknown","revision":null,"status":"copied; provenance pending","path":".agents/skills/research"},
+    {"name":"skill-creator","source":"owner-approved local snapshot; LICENSE.txt included; upstream URL unknown","revision":null,"status":"copied; provenance pending","path":".agents/skills/skill-creator"},
+    {"name":"subagent-driven-development","source":"owner-approved local snapshot; upstream URL unknown","revision":null,"status":"copied; provenance pending","path":".agents/skills/subagent-driven-development"},
+    {"name":"systematic-debugging","source":"owner-approved local snapshot; upstream URL unknown","revision":null,"status":"copied; provenance pending","path":".agents/skills/systematic-debugging"},
+    {"name":"tdd","source":"owner-approved local snapshot; upstream URL unknown","revision":null,"status":"copied; provenance pending","path":".agents/skills/tdd"},
+    {"name":"to-spec","source":"owner-approved local snapshot; upstream URL unknown","revision":null,"status":"copied; provenance pending","path":".agents/skills/to-spec"},
+    {"name":"triage","source":"owner-approved local snapshot; upstream URL unknown","revision":null,"status":"copied; provenance pending","path":".agents/skills/triage"},
+    {"name":"verification-before-completion","source":"owner-approved local snapshot; upstream URL unknown","revision":null,"status":"copied; provenance pending","path":".agents/skills/verification-before-completion"},
+    {"name":"web-design-guidelines","source":"https://github.com/vercel-labs/web-interface-guidelines/blob/434b7f91364665f2f733b310ec54809bf8f37937/command.md","revision":"434b7f91364665f2f733b310ec54809bf8f37937","version":"1.1.0","status":"copied; source metadata in SKILL.md","path":".agents/skills/web-design-guidelines"},
+    {"name":"webapp-testing","source":"owner-approved local snapshot; LICENSE.txt included; upstream URL unknown","revision":null,"status":"copied; provenance pending","path":".agents/skills/webapp-testing"},
+    {"name":"writing-plans","source":"owner-approved local snapshot; upstream URL unknown","revision":null,"status":"copied; provenance pending","path":".agents/skills/writing-plans"},
+    {"name":"gstack","source":"https://github.com/garrytan/gstack.git","revision":"dcd1627d952db2312b8102c971fa62ad8815a705","version":"1.110.3.0","license":"MIT","status":"full source snapshot; setup blocked","path":".agents/skills/gstack"},
+    {"name":"booking-rules","source":"custom project skill","revision":null,"license":"project-authored","status":"owner-approved custom skill","path":".agents/skills/booking-rules"},
+    {"name":"role-access","source":"custom project skill","revision":null,"license":"project-authored","status":"owner-approved custom skill","path":".agents/skills/role-access"},
+    {"name":"status-flow","source":"custom project skill","revision":null,"license":"project-authored","status":"owner-approved custom skill","path":".agents/skills/status-flow"}
+  ]
+}

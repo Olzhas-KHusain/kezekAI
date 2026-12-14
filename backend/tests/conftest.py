@@ -17,6 +17,7 @@ with engine.begin() as conn:
 os.environ["DATABASE_URL"] = url.update_query_dict(
     {"options": f"-csearch_path={schema},public -ctimezone=UTC"}
 ).render_as_string(hide_password=False)
+os.environ["APP_ENV"] = "test"
 os.environ["JWT_SECRET"] = uuid4().hex + uuid4().hex
 os.environ["TELEGRAM_BOT_TOKEN"] = ""
 os.environ["TELEGRAM_CHAT_ID"] = ""

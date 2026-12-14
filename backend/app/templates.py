@@ -58,6 +58,6 @@ TEMPLATES = [
 def registration_templates():
     from app.config import settings
 
-    if settings.app_env == "production":
+    if settings.app_env != "test":
         return [{**template, "services": []} for template in TEMPLATES]
     return TEMPLATES

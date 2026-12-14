@@ -17,8 +17,8 @@ def required(name: str) -> str:
 
 
 def main():
-    if settings.app_env == "production":
-        raise SystemExit("Demo seed is disabled in production")
+    if settings.app_env != "test":
+        raise SystemExit("Demo seed is disabled outside an isolated test environment")
     initialize_database()
     admin_email = required("SEED_ADMIN_EMAIL").lower()
     admin_password = required("SEED_ADMIN_PASSWORD")

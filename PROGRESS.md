@@ -1,9 +1,13 @@
 # Project Progress
 
 - **Last updated:** 2026-12-15 (Asia/Almaty)
-- **Active issue:** [#39 — запуск API с OTLP и пустым boolean env](https://github.com/Olzhas-KHusain/kezekAI/issues/39)
-- **Working branch:** `fix/api-startup`
+- **Active issue:** [#41 — бэкап PostgreSQL перед выкладкой](https://github.com/Olzhas-KHusain/kezekAI/issues/41)
+- **Working branch:** `feat/deploy-backup`
 - **Deadline:** 2026-12-17 23:59 Asia/Almaty (UTC+5)
+
+## 15 декабря 2026 — бэкап БД перед выкладкой (#41)
+
+`scripts/deploy-k3s.sh` теперь перед патчем Deployment снимает `pg_dump -Fc` с PostgreSQL целевого namespace в `/var/backups/kezekai/<namespace>-<UTC>.dump`, проверяет дамп через `pg_restore -l`, пишет `.sha256` и печатает размер и контрольную сумму в лог. Пустой или нечитаемый дамп останавливает выкладку до изменения API. Каталог переопределяется `BACKUP_DIR`, порядок хранения описан в `k8s/README.md`. Проверка синтаксиса: `bash -n scripts/deploy-k3s.sh`; реальный запуск произойдёт при следующей выкладке.
 
 ## 15 декабря 2026 — запуск API с OTLP (#39)
 

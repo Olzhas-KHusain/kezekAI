@@ -11,10 +11,13 @@
 - Оплата до подтверждения: режимы «без онлайн-оплаты», полная оплата и предоплата не выше базовой цены; удержание слота 15 минут; запрет подтверждения неоплаченной заявки; отсутствие автоматических возвратов. ([#24](https://github.com/Olzhas-KHusain/kezekAI/issues/24), [PR #35](https://github.com/Olzhas-KHusain/kezekAI/pull/35))
 - Merchant ID и секрет Freedom Pay хранятся для каждого заведения; секрет шифруется `PAYMENTS_ENCRYPTION_KEY`, не возвращается и не логируется. Результат приходит подписанным form POST. ([#24](https://github.com/Olzhas-KHusain/kezekAI/issues/24))
 - Тестовый симулятор оплаты включается только при `APP_ENV=test` и `PAYMENTS_FAKE=1`; живой провайдер не проверялся. ([#24](https://github.com/Olzhas-KHusain/kezekAI/issues/24))
+- Определение города в публичном каталоге через 2GIS Catalog API (`GET /api/v1/public/geocode`) с прежним локальным fallback; без ключа и при ошибке провайдера возвращается `city_id: null`. Живой 2GIS не проверялся. ([#36](https://github.com/Olzhas-KHusain/kezekAI/issues/36), [PR #38](https://github.com/Olzhas-KHusain/kezekAI/pull/38))
+- В k3s добавлены Deployment `whatsapp-worker` (по умолчанию 0 реплик), необязательный Secret `integrations` и сетевое правило для PostgreSQL. Живая доставка WhatsApp не проверялась. ([#37](https://github.com/Olzhas-KHusain/kezekAI/issues/37), [PR #38](https://github.com/Olzhas-KHusain/kezekAI/pull/38))
 
 ### Исправлено
 
 - CORS preflight `OPTIONS` больше не возвращает 500: OpenTelemetry обновлён до `0.67b1` / `1.46.1`, добавлен регрессионный тест. ([#33](https://github.com/Olzhas-KHusain/kezekAI/issues/33), [PR #34](https://github.com/Olzhas-KHusain/kezekAI/pull/34))
+- API снова запускается при заданном `OTEL_EXPORTER_OTLP_ENDPOINT`: исправлен импорт `LoggingHandler`, добавлен `greenlet`; пустой `PAYMENTS_FAKE=` трактуется как `false`. ([#39](https://github.com/Olzhas-KHusain/kezekAI/issues/39), [PR #40](https://github.com/Olzhas-KHusain/kezekAI/pull/40))
 
 ## 2.0.0 — 14.12.2026
 

@@ -21,6 +21,7 @@ services:
       - ./openapi.yaml:/srv/openapi.yaml:ro
     build:
       context: ./backend
+      target: test
     environment: &api-environment
       WEB_ORIGIN: http://localhost:${WEB_PORT:-5173}
       DATABASE_URL: postgresql+psycopg://kezekai:local-only-change-this@postgres:5432/kezekai

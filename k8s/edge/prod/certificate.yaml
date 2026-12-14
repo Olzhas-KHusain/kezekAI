@@ -1,0 +1,12 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: public-tls
+  namespace: kezekai-prod
+spec:
+  secretName: public-tls
+  issuerRef: {name: kezekai-letsencrypt, kind: ClusterIssuer}
+  dnsNames:
+    - kezekai.kz
+    - api.kezekai.kz
+    - obs.kezekai.kz

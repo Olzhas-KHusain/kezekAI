@@ -1,0 +1,16 @@
+# Replace inventory and SSH ingress values with the existing project settings.
+server_name      = "kezekai"
+server_image     = "ubuntu-24.04"
+ssh_key_name     = "kezekai-admin"
+ssh_public_key   = "ssh-ed25519 REPLACE_WITH_PUBLIC_KEY"
+firewall_name    = "kezekai-edge"
+ssh_source_cidrs = ["192.0.2.10/32"]
+
+kubeconfig_path      = "~/.kube/kezekai.yaml"
+kube_context         = "kezekai"
+manage_cluster       = false
+cert_manager_version = "v1.19.4"
+dns_ttl              = 300
+
+# New node only: set k3s_version to a tested, exact k3s release.
+# RFC 2136 only: set dns_update_server to the authorized update endpoint.

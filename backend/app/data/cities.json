@@ -1,0 +1,722 @@
+[
+  {
+    "id": 1,
+    "name": "Астана",
+    "region": "Города республиканского значения",
+    "aliases": "Астана",
+    "latitude": 51.1801,
+    "longitude": 71.44598
+  },
+  {
+    "id": 2,
+    "name": "Алматы",
+    "region": "Города республиканского значения",
+    "aliases": "Алматы",
+    "latitude": 43.25249,
+    "longitude": 76.9115
+  },
+  {
+    "id": 3,
+    "name": "Шымкент",
+    "region": "Города республиканского значения",
+    "aliases": "Шымкент",
+    "latitude": 42.30988,
+    "longitude": 69.60042
+  },
+  {
+    "id": 4,
+    "name": "Семей",
+    "region": "Абайская область",
+    "aliases": "Семей",
+    "latitude": 50.42064,
+    "longitude": 80.25025
+  },
+  {
+    "id": 5,
+    "name": "Аягоз",
+    "region": "Абайская область",
+    "aliases": "Аягоз",
+    "latitude": 47.96447,
+    "longitude": 80.43437
+  },
+  {
+    "id": 6,
+    "name": "Курчатов",
+    "region": "Абайская область",
+    "aliases": "Курчатов",
+    "latitude": 50.75617,
+    "longitude": 78.54188
+  },
+  {
+    "id": 7,
+    "name": "Шар",
+    "region": "Абайская область",
+    "aliases": "Шар",
+    "latitude": 49.5872,
+    "longitude": 81.04883
+  },
+  {
+    "id": 8,
+    "name": "Кокшетау",
+    "region": "Акмолинская область",
+    "aliases": "Кокшетау",
+    "latitude": null,
+    "longitude": null
+  },
+  {
+    "id": 9,
+    "name": "Акколь",
+    "region": "Акмолинская область",
+    "aliases": "Акколь",
+    "latitude": null,
+    "longitude": null
+  },
+  {
+    "id": 10,
+    "name": "Атбасар",
+    "region": "Акмолинская область",
+    "aliases": "Атбасар",
+    "latitude": null,
+    "longitude": null
+  },
+  {
+    "id": 11,
+    "name": "Державинск",
+    "region": "Акмолинская область",
+    "aliases": "Державинск",
+    "latitude": 51.09718,
+    "longitude": 66.31875
+  },
+  {
+    "id": 12,
+    "name": "Ерейментау",
+    "region": "Акмолинская область",
+    "aliases": "Ерейментау",
+    "latitude": 51.62364,
+    "longitude": 73.10265
+  },
+  {
+    "id": 13,
+    "name": "Есиль",
+    "region": "Акмолинская область",
+    "aliases": "Есиль",
+    "latitude": null,
+    "longitude": null
+  },
+  {
+    "id": 14,
+    "name": "Косшы",
+    "region": "Акмолинская область",
+    "aliases": "Косшы",
+    "latitude": null,
+    "longitude": null
+  },
+  {
+    "id": 15,
+    "name": "Макинск",
+    "region": "Акмолинская область",
+    "aliases": "Макинск",
+    "latitude": 52.6329,
+    "longitude": 70.41911
+  },
+  {
+    "id": 16,
+    "name": "Степногорск",
+    "region": "Акмолинская область",
+    "aliases": "Степногорск",
+    "latitude": 52.16348,
+    "longitude": 72.52821
+  },
+  {
+    "id": 17,
+    "name": "Степняк",
+    "region": "Акмолинская область",
+    "aliases": "Степняк",
+    "latitude": null,
+    "longitude": null
+  },
+  {
+    "id": 18,
+    "name": "Щучинск",
+    "region": "Акмолинская область",
+    "aliases": "Щучинск",
+    "latitude": 52.93592,
+    "longitude": 70.18895
+  },
+  {
+    "id": 19,
+    "name": "Актобе",
+    "region": "Актюбинская область",
+    "aliases": "Актобе",
+    "latitude": null,
+    "longitude": null
+  },
+  {
+    "id": 20,
+    "name": "Алга",
+    "region": "Актюбинская область",
+    "aliases": "Алга",
+    "latitude": null,
+    "longitude": null
+  },
+  {
+    "id": 21,
+    "name": "Жем",
+    "region": "Актюбинская область",
+    "aliases": "Жем",
+    "latitude": null,
+    "longitude": null
+  },
+  {
+    "id": 22,
+    "name": "Кандыагаш",
+    "region": "Актюбинская область",
+    "aliases": "Кандыагаш",
+    "latitude": 49.46917,
+    "longitude": 57.41865
+  },
+  {
+    "id": 23,
+    "name": "Темир",
+    "region": "Актюбинская область",
+    "aliases": "Темир",
+    "latitude": null,
+    "longitude": null
+  },
+  {
+    "id": 24,
+    "name": "Хромтау",
+    "region": "Актюбинская область",
+    "aliases": "Хромтау",
+    "latitude": 50.25161,
+    "longitude": 58.43574
+  },
+  {
+    "id": 25,
+    "name": "Шалкар",
+    "region": "Актюбинская область",
+    "aliases": "Шалкар",
+    "latitude": null,
+    "longitude": null
+  },
+  {
+    "id": 26,
+    "name": "Эмба",
+    "region": "Актюбинская область",
+    "aliases": "Эмба",
+    "latitude": 48.82981,
+    "longitude": 58.15042
+  },
+  {
+    "id": 27,
+    "name": "Конаев",
+    "region": "Алматинская область",
+    "aliases": "Конаев",
+    "latitude": 43.86681,
+    "longitude": 77.06304
+  },
+  {
+    "id": 28,
+    "name": "Алатау",
+    "region": "Алматинская область",
+    "aliases": "Алатау",
+    "latitude": null,
+    "longitude": null
+  },
+  {
+    "id": 29,
+    "name": "Есик",
+    "region": "Алматинская область",
+    "aliases": "Есик",
+    "latitude": 43.3552,
+    "longitude": 77.45245
+  },
+  {
+    "id": 30,
+    "name": "Каскелен",
+    "region": "Алматинская область",
+    "aliases": "Каскелен",
+    "latitude": 43.19839,
+    "longitude": 76.63099
+  },
+  {
+    "id": 31,
+    "name": "Талгар",
+    "region": "Алматинская область",
+    "aliases": "Талгар",
+    "latitude": 43.30235,
+    "longitude": 77.23811
+  },
+  {
+    "id": 32,
+    "name": "Атырау",
+    "region": "Атырауская область",
+    "aliases": "Атырау",
+    "latitude": 46.97875,
+    "longitude": 51.78656
+  },
+  {
+    "id": 33,
+    "name": "Кульсары",
+    "region": "Атырауская область",
+    "aliases": "Кульсары",
+    "latitude": 46.95307,
+    "longitude": 54.01978
+  },
+  {
+    "id": 34,
+    "name": "Усть-Каменогорск",
+    "region": "Восточно-Казахстанская область",
+    "aliases": "Усть-Каменогорск",
+    "latitude": 49.97143,
+    "longitude": 82.60586
+  },
+  {
+    "id": 35,
+    "name": "Алтай",
+    "region": "Восточно-Казахстанская область",
+    "aliases": "Алтай",
+    "latitude": null,
+    "longitude": null
+  },
+  {
+    "id": 36,
+    "name": "Зайсан",
+    "region": "Восточно-Казахстанская область",
+    "aliases": "Зайсан",
+    "latitude": 47.46657,
+    "longitude": 84.87144
+  },
+  {
+    "id": 37,
+    "name": "Риддер",
+    "region": "Восточно-Казахстанская область",
+    "aliases": "Риддер",
+    "latitude": 50.34524,
+    "longitude": 83.51562
+  },
+  {
+    "id": 38,
+    "name": "Серебрянск",
+    "region": "Восточно-Казахстанская область",
+    "aliases": "Серебрянск",
+    "latitude": 49.68402,
+    "longitude": 83.29677
+  },
+  {
+    "id": 39,
+    "name": "Шемонаиха",
+    "region": "Восточно-Казахстанская область",
+    "aliases": "Шемонаиха",
+    "latitude": 50.62899,
+    "longitude": 81.91092
+  },
+  {
+    "id": 40,
+    "name": "Тараз",
+    "region": "Жамбылская область",
+    "aliases": "Тараз",
+    "latitude": 42.89799,
+    "longitude": 71.37334
+  },
+  {
+    "id": 41,
+    "name": "Жанатас",
+    "region": "Жамбылская область",
+    "aliases": "Жанатас",
+    "latitude": 43.56274,
+    "longitude": 69.73209
+  },
+  {
+    "id": 42,
+    "name": "Каратау",
+    "region": "Жамбылская область",
+    "aliases": "Каратау",
+    "latitude": null,
+    "longitude": null
+  },
+  {
+    "id": 43,
+    "name": "Шу",
+    "region": "Жамбылская область",
+    "aliases": "Шу",
+    "latitude": null,
+    "longitude": null
+  },
+  {
+    "id": 44,
+    "name": "Талдыкорган",
+    "region": "Область Жетісу",
+    "aliases": "Талдыкорган",
+    "latitude": 45.01556,
+    "longitude": 78.37389
+  },
+  {
+    "id": 45,
+    "name": "Жаркент",
+    "region": "Область Жетісу",
+    "aliases": "Жаркент",
+    "latitude": null,
+    "longitude": null
+  },
+  {
+    "id": 46,
+    "name": "Сарканд",
+    "region": "Область Жетісу",
+    "aliases": "Сарканд",
+    "latitude": 45.41322,
+    "longitude": 79.91713
+  },
+  {
+    "id": 47,
+    "name": "Текели",
+    "region": "Область Жетісу",
+    "aliases": "Текели",
+    "latitude": null,
+    "longitude": null
+  },
+  {
+    "id": 48,
+    "name": "Ушарал",
+    "region": "Область Жетісу",
+    "aliases": "Ушарал",
+    "latitude": null,
+    "longitude": null
+  },
+  {
+    "id": 49,
+    "name": "Уштобе",
+    "region": "Область Жетісу",
+    "aliases": "Уштобе",
+    "latitude": null,
+    "longitude": null
+  },
+  {
+    "id": 50,
+    "name": "Уральск",
+    "region": "Западно-Казахстанская область",
+    "aliases": "Уральск",
+    "latitude": 51.24601,
+    "longitude": 51.42558
+  },
+  {
+    "id": 51,
+    "name": "Аксай",
+    "region": "Западно-Казахстанская область",
+    "aliases": "Аксай",
+    "latitude": null,
+    "longitude": null
+  },
+  {
+    "id": 52,
+    "name": "Караганда",
+    "region": "Карагандинская область",
+    "aliases": "Караганда",
+    "latitude": null,
+    "longitude": null
+  },
+  {
+    "id": 53,
+    "name": "Абай",
+    "region": "Карагандинская область",
+    "aliases": "Абай",
+    "latitude": null,
+    "longitude": null
+  },
+  {
+    "id": 54,
+    "name": "Балхаш",
+    "region": "Карагандинская область",
+    "aliases": "Балхаш",
+    "latitude": 46.84546,
+    "longitude": 74.98213
+  },
+  {
+    "id": 55,
+    "name": "Каркаралинск",
+    "region": "Карагандинская область",
+    "aliases": "Каркаралинск",
+    "latitude": 49.41244,
+    "longitude": 75.47228
+  },
+  {
+    "id": 56,
+    "name": "Приозёрск",
+    "region": "Карагандинская область",
+    "aliases": "Приозёрск",
+    "latitude": null,
+    "longitude": null
+  },
+  {
+    "id": 57,
+    "name": "Сарань",
+    "region": "Карагандинская область",
+    "aliases": "Сарань",
+    "latitude": 49.80245,
+    "longitude": 72.83186
+  },
+  {
+    "id": 58,
+    "name": "Темиртау",
+    "region": "Карагандинская область",
+    "aliases": "Темиртау",
+    "latitude": 50.05197,
+    "longitude": 72.95497
+  },
+  {
+    "id": 59,
+    "name": "Шахтинск",
+    "region": "Карагандинская область",
+    "aliases": "Шахтинск",
+    "latitude": 49.70713,
+    "longitude": 72.59321
+  },
+  {
+    "id": 60,
+    "name": "Костанай",
+    "region": "Костанайская область",
+    "aliases": "Костанай",
+    "latitude": 53.21435,
+    "longitude": 63.62463
+  },
+  {
+    "id": 61,
+    "name": "Аркалык",
+    "region": "Костанайская область",
+    "aliases": "Аркалык",
+    "latitude": null,
+    "longitude": null
+  },
+  {
+    "id": 62,
+    "name": "Житикара",
+    "region": "Костанайская область",
+    "aliases": "Житикара",
+    "latitude": 52.19019,
+    "longitude": 61.19894
+  },
+  {
+    "id": 63,
+    "name": "Лисаковск",
+    "region": "Костанайская область",
+    "aliases": "Лисаковск",
+    "latitude": 52.54488,
+    "longitude": 62.49893
+  },
+  {
+    "id": 64,
+    "name": "Рудный",
+    "region": "Костанайская область",
+    "aliases": "Рудный",
+    "latitude": 52.97244,
+    "longitude": 63.11055
+  },
+  {
+    "id": 65,
+    "name": "Тобыл",
+    "region": "Костанайская область",
+    "aliases": "Тобыл",
+    "latitude": null,
+    "longitude": null
+  },
+  {
+    "id": 66,
+    "name": "Кызылорда",
+    "region": "Кызылординская область",
+    "aliases": "Кызылорда",
+    "latitude": 44.85278,
+    "longitude": 65.50917
+  },
+  {
+    "id": 67,
+    "name": "Аральск",
+    "region": "Кызылординская область",
+    "aliases": "Аральск",
+    "latitude": 46.80174,
+    "longitude": 61.66312
+  },
+  {
+    "id": 68,
+    "name": "Байконыр",
+    "region": "Кызылординская область",
+    "aliases": "Байконыр",
+    "latitude": 50.46707,
+    "longitude": 79.23118
+  },
+  {
+    "id": 69,
+    "name": "Казалинск",
+    "region": "Кызылординская область",
+    "aliases": "Казалинск",
+    "latitude": null,
+    "longitude": null
+  },
+  {
+    "id": 70,
+    "name": "Актау",
+    "region": "Мангистауская область",
+    "aliases": "Актау",
+    "latitude": null,
+    "longitude": null
+  },
+  {
+    "id": 71,
+    "name": "Жанаозен",
+    "region": "Мангистауская область",
+    "aliases": "Жанаозен",
+    "latitude": 43.34116,
+    "longitude": 52.86192
+  },
+  {
+    "id": 72,
+    "name": "Форт-Шевченко",
+    "region": "Мангистауская область",
+    "aliases": "Форт-Шевченко",
+    "latitude": 44.50654,
+    "longitude": 50.26388
+  },
+  {
+    "id": 73,
+    "name": "Павлодар",
+    "region": "Павлодарская область",
+    "aliases": "Павлодар",
+    "latitude": 52.27601,
+    "longitude": 76.96881
+  },
+  {
+    "id": 74,
+    "name": "Аксу",
+    "region": "Павлодарская область",
+    "aliases": "Аксу",
+    "latitude": null,
+    "longitude": null
+  },
+  {
+    "id": 75,
+    "name": "Экибастуз",
+    "region": "Павлодарская область",
+    "aliases": "Экибастуз",
+    "latitude": 51.72371,
+    "longitude": 75.32287
+  },
+  {
+    "id": 76,
+    "name": "Петропавловск",
+    "region": "Северо-Казахстанская область",
+    "aliases": "Петропавловск",
+    "latitude": 54.87343,
+    "longitude": 69.15065
+  },
+  {
+    "id": 77,
+    "name": "Булаево",
+    "region": "Северо-Казахстанская область",
+    "aliases": "Булаево",
+    "latitude": 54.90596,
+    "longitude": 70.44155
+  },
+  {
+    "id": 78,
+    "name": "Мамлютка",
+    "region": "Северо-Казахстанская область",
+    "aliases": "Мамлютка",
+    "latitude": 54.93896,
+    "longitude": 68.53889
+  },
+  {
+    "id": 79,
+    "name": "Сергеевка",
+    "region": "Северо-Казахстанская область",
+    "aliases": "Сергеевка",
+    "latitude": null,
+    "longitude": null
+  },
+  {
+    "id": 80,
+    "name": "Тайынша",
+    "region": "Северо-Казахстанская область",
+    "aliases": "Тайынша",
+    "latitude": null,
+    "longitude": null
+  },
+  {
+    "id": 81,
+    "name": "Туркестан",
+    "region": "Туркестанская область",
+    "aliases": "Туркестан",
+    "latitude": null,
+    "longitude": null
+  },
+  {
+    "id": 82,
+    "name": "Арысь",
+    "region": "Туркестанская область",
+    "aliases": "Арысь",
+    "latitude": null,
+    "longitude": null
+  },
+  {
+    "id": 83,
+    "name": "Жетысай",
+    "region": "Туркестанская область",
+    "aliases": "Жетысай",
+    "latitude": 40.77631,
+    "longitude": 68.32774
+  },
+  {
+    "id": 84,
+    "name": "Кентау",
+    "region": "Туркестанская область",
+    "aliases": "Кентау",
+    "latitude": 43.51672,
+    "longitude": 68.50463
+  },
+  {
+    "id": 85,
+    "name": "Ленгер",
+    "region": "Туркестанская область",
+    "aliases": "Ленгер",
+    "latitude": 42.18152,
+    "longitude": 69.88582
+  },
+  {
+    "id": 86,
+    "name": "Сарыагаш",
+    "region": "Туркестанская область",
+    "aliases": "Сарыагаш",
+    "latitude": 41.46042,
+    "longitude": 69.16791
+  },
+  {
+    "id": 87,
+    "name": "Шардара",
+    "region": "Туркестанская область",
+    "aliases": "Шардара",
+    "latitude": null,
+    "longitude": null
+  },
+  {
+    "id": 88,
+    "name": "Жезказган",
+    "region": "Область Улытау",
+    "aliases": "Жезказган",
+    "latitude": 47.79411,
+    "longitude": 67.70628
+  },
+  {
+    "id": 89,
+    "name": "Каражал",
+    "region": "Область Улытау",
+    "aliases": "Каражал",
+    "latitude": null,
+    "longitude": null
+  },
+  {
+    "id": 90,
+    "name": "Сатпаев",
+    "region": "Область Улытау",
+    "aliases": "Сатпаев",
+    "latitude": 47.90409,
+    "longitude": 67.54112
+  }
+]

@@ -1,0 +1,191 @@
+from datetime import datetime, time
+from typing import Literal
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
+
+from app.booking import BUSINESS_TIMEZONE
+
+
+class Input(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    @field_validator("*", mode="before")
+    @classmethod
+    def trim(cls, value, info):
+        if isinstance(value, str) and "password" not in info.field_name:
+            return value.strip()
+        return value
+
+
+class RegisterInput(Input):
+    email: EmailStr
+    name: str = Field(min_length=1, max_length=160)
+    password: str = Field(min_length=8, max_length=256)
+
+
+class LoginInput(Input):
+    email: EmailStr
+    password: str
+
+
+class UserView(BaseModel):
+    id: UUID
+    name: str
+    email: EmailStr
+    role: str
+    business_id: UUID | None = None
+
+
+class SessionView(BaseModel):
+    user: UserView
+
+
+class AddonInput(Input):
+    name: str = Field(min_length=1, max_length=160)
+    price_kzt: int = Field(ge=0, le=10**12, strict=True)
+    duration_minutes: int = Field(ge=0, le=1440, strict=True)
+
+
+class AddonView(AddonInput):
+    model_config = ConfigDict(from_attributes=True)
+    id: UUID
+
+
+class ServiceView(BaseModel):
+    price_kzt: int
+    addons: list[AddonView]
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    name: str
+    description: str | None
+    duration_minutes: int
+    buffer_minutes: int
+
+
+class ServiceInput(Input):
+    price_kzt: int = Field(ge=0, le=10**12, strict=True)
+    addons: list[AddonInput] = Field(default_factory=list, max_length=100)
+    name: str = Field(min_length=1, max_length=180)
+    description: str | None = Field(default=None, max_length=4000)
+    duration_minutes: int = Field(gt=0, le=1440)
+    buffer_minutes: int = Field(default=0, ge=0, le=1440)
+
+
+class QualificationInput(Input):
+    service_ids: list[UUID]
+
+
+class EmployeeInput(QualificationInput):
+    email: EmailStr
+    name: str = Field(min_length=1, max_length=160)
+    temporary_password: str = Field(min_length=8, max_length=256)
+
+
+class HoursEntry(Input):
+    weekday: int = Field(ge=0, le=6)
+    opens_at: time
+    closes_at: time
+
+
+class EmployeeHoursEntry(HoursEntry):
+    employee_user_id: UUID
+
+
+class HoursInput(Input):
+    business_hours: list[HoursEntry]
+    employee_hours: list[EmployeeHoursEntry]
+
+
+class PublicBusinessView(BaseModel):
+    mode: str
+    id: UUID
+    name: str
+    slug: str
+    timezone: str
+    address: str | None
+    services: list[ServiceView]
+
+
+class BookingInput(Input):
+    business_slug: str
+    service_id: UUID
+    addon_ids: list[UUID]
+    starts_at: datetime
+    quote_version: str
+    customer_address: str | None = Field(default=None, min_length=1, max_length=500)
+
+
+class AddonSnapshot(AddonInput):
+    model_config = ConfigDict(from_attributes=True)
+    addon_id: UUID
+
+
+class CustomerBooking(BaseModel):
+    can_cancel: bool
+    model_config = ConfigDict(from_attributes=True)
+    id: UUID
+    service_id: UUID
+    service_name: str
+    base_price_kzt: int
+    base_duration_minutes: int
+    total_price_kzt: int
+    duration_minutes: int
+    buffer_minutes: int
+    mode: str
+    service_address: str
+    start_at: datetime
+    end_at: datetime
+    status: str
+    addons: list[AddonSnapshot]
+
+    @field_validator("start_at", "end_at")
+    @classmethod
+    def local_time(cls, value: datetime) -> datetime:
+        return value.astimezone(BUSINESS_TIMEZONE)
+
+
+class BookingView(CustomerBooking):
+    customer_name: str
+    job_status: str | None
+    employee_user_id: UUID
+
+
+class ConfirmInput(Input):
+    employee_user_id: UUID
+
+
+class JobView(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    booking_id: UUID
+    assigned_employee_user_id: UUID
+    status: str
+
+
+class JobStatusInput(Input):
+    status: str = Field(pattern="^(in_progress|completed)$")
+
+
+class Location(Input):
+    mode: Literal["at_business", "at_customer"]
+    address: str | None = Field(max_length=500)
+
+    @model_validator(mode="after")
+    def check_address(self):
+        if self.mode == "at_business" and not self.address:
+            raise ValueError("Укажите адрес заведения")
+        return self
+
+
+class OwnerInput(RegisterInput, Location):
+    template: Literal["cleaning", "car_wash", "barbershop"] | None = None
+    slug: str = Field(pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$", max_length=100)
+    business_name: str = Field(min_length=1, max_length=160)
+    business_hours: list[HoursEntry]
+
+
+class BusinessInput(Location):
+    name: str = Field(min_length=1, max_length=160)

@@ -1,0 +1,82 @@
+import os
+from typing import Literal
+from urllib.parse import urlsplit
+
+from pydantic import Field, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    app_env: Literal["development", "test", "production"] = Field(
+        default_factory=lambda: (
+            "production" if os.getenv("KUBERNETES_SERVICE_HOST") else "development"
+        )
+    )
+    database_url: str = "postgresql+psycopg://kezekai:local-only-change-this@localhost:5432/kezekai"
+    jwt_secret: str = "replace-with-a-random-local-development-secret"
+    access_token_minutes: int = 60
+    web_origin: str = "http://localhost:5173"
+    cookie_secure: bool = False
+    whatsapp_access_token: str = ""
+    whatsapp_phone_id: str = ""
+    whatsapp_phone_number: str = ""
+    whatsapp_app_secret: str = ""
+    whatsapp_verify_token: str = ""
+    whatsapp_api_version: str = ""
+    whatsapp_template: str = ""
+    whatsapp_language: str = "ru"
+    whatsapp_reminder_minutes: int = Field(default=1440, gt=0, le=10080)
+
+    @property
+    def whatsapp_enabled(self):
+        import re
+
+        return bool(
+            all(
+                (
+                    self.whatsapp_access_token,
+                    self.whatsapp_app_secret,
+                    self.whatsapp_verify_token,
+                    self.whatsapp_template,
+                )
+            )
+            and re.fullmatch(r"v[0-9]+\.[0-9]+", self.whatsapp_api_version)
+            and self.whatsapp_phone_id.isdigit()
+            and re.fullmatch(r"[1-9][0-9]{6,14}", self.whatsapp_phone_number)
+        )
+
+    calendar_api_key: str | None = None
+    maps_api_key: str | None = None
+
+    @model_validator(mode="after")
+    def require_production_settings(self):
+        if self.app_env == "production":
+            origin = urlsplit(self.web_origin)
+            if (
+                origin.scheme != "https"
+                or not origin.hostname
+                or origin.path
+                or origin.query
+                or origin.fragment
+                or origin.username
+                or origin.password
+            ):
+                raise ValueError("WEB_ORIGIN must be an HTTPS origin")
+            if not self.cookie_secure:
+                raise ValueError("COOKIE_SECURE must be true in production")
+            if (
+                len(self.jwt_secret.strip()) < 32
+                or self.jwt_secret == type(self).model_fields["jwt_secret"].default
+            ):
+                raise ValueError("Set a unique JWT_SECRET of at least 32 characters")
+            if (
+                not self.database_url.startswith("postgresql")
+                or "local-only-change-this" in self.database_url
+            ):
+                raise ValueError("Set a production PostgreSQL connection")
+        return self
+
+
+settings = Settings()

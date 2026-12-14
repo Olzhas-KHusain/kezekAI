@@ -1,0 +1,5 @@
+# Only use with a separate project and unused ports (see docs/deployment/clean-data.md).
+services:
+  api:
+    environment:
+      APP_ENV: test

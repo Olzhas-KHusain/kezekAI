@@ -3,6 +3,7 @@ from enum import StrEnum
 from uuid import UUID, uuid4
 
 from sqlalchemy import (
+    JSON,
     Boolean,
     CheckConstraint,
     DateTime,
@@ -41,6 +42,20 @@ class JobStatus(StrEnum):
     CANCELLED = "cancelled"
 
 
+class PaymentMode(StrEnum):
+    NONE = "none"
+    FULL = "full"
+    DEPOSIT = "deposit"
+
+
+class PaymentStatus(StrEnum):
+    NONE = "none"
+    PENDING = "pending"
+    PAID = "paid"
+    FAILED = "failed"
+    EXPIRED = "expired"
+
+
 def now_utc() -> datetime:
     return datetime.now(timezone.utc)
 
@@ -74,6 +89,9 @@ class Business(Base):
     opening_time: Mapped[time] = mapped_column(Time, default=time(9, 0))
     closing_time: Mapped[time] = mapped_column(Time, default=time(18, 0))
     active: Mapped[bool] = mapped_column(Boolean, default=True)
+    payment_merchant_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    payment_secret_enc: Mapped[str | None] = mapped_column(Text, nullable=True)
+    payment_test_mode: Mapped[bool] = mapped_column(Boolean, default=True)
 
 
 class Membership(Base):
@@ -115,6 +133,8 @@ class Service(Base):
     duration_minutes: Mapped[int] = mapped_column(Integer)
     buffer_minutes: Mapped[int] = mapped_column(Integer, default=0)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
+    payment_mode: Mapped[str] = mapped_column(String(10), default=PaymentMode.NONE.value)
+    deposit_kzt: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
 
 class Addon(Base):
@@ -243,7 +263,46 @@ class Booking(Base):
     )
     request_text: Mapped[str | None] = mapped_column(Text, nullable=True)
     idempotency_key: Mapped[str] = mapped_column(String(120))
+    payment_required_kzt: Mapped[int] = mapped_column(Integer, default=0)
+    payment_status: Mapped[str] = mapped_column(
+        String(12), default=PaymentStatus.NONE.value, index=True
+    )
+    payment_expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+
+
+class Payment(Base):
+    __tablename__ = "payments"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('created', 'pending', 'paid', 'failed', 'expired', 'mismatch')",
+            name="ck_payments_status",
+        ),
+        CheckConstraint("amount_kzt > 0", name="ck_payments_amount"),
+    )
+
+    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    business_id: Mapped[UUID] = mapped_column(
+        ForeignKey("businesses.id", ondelete="CASCADE"), index=True
+    )
+    booking_id: Mapped[UUID] = mapped_column(
+        ForeignKey("bookings.id", ondelete="CASCADE"), index=True
+    )
+    provider: Mapped[str] = mapped_column(String(32), default="freedompay")
+    provider_payment_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    redirect_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    amount_kzt: Mapped[int] = mapped_column(Integer)
+    currency: Mapped[str] = mapped_column(String(3), default="KZT")
+    status: Mapped[str] = mapped_column(String(16), default="created", index=True)
+    test_mode: Mapped[bool] = mapped_column(Boolean, default=True)
+    raw_result: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=now_utc, onupdate=now_utc
+    )
 
 
 class Job(Base):
@@ -280,7 +339,7 @@ class StatusEvent(Base):
     entity_id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), index=True)
     from_status: Mapped[str] = mapped_column(String(16))
     to_status: Mapped[str] = mapped_column(String(16))
-    actor_user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
+    actor_user_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"), nullable=True)
     request_key: Mapped[str] = mapped_column(String(120))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
 

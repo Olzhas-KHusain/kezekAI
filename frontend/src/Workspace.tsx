@@ -10,6 +10,7 @@ import { CustomerPage } from './features/customer/CustomerPage'
 import { Setup } from './features/onboarding/Setup'
 import { Catalog } from './features/public/Catalog'
 import { PublicBooking } from './features/public/PublicBooking'
+import { PaymentSimulator } from './features/payments/PaymentSimulator'
 
 export function Workspace() {
   const [user, set] = useState<User | null>(),
@@ -23,6 +24,7 @@ export function Workspace() {
       })
   }, [])
   const slug = location.pathname.match(/^\/book\/([\w-]+)/)?.[1]
+  const payment = location.pathname.match(/^\/pay\/([\w-]+)/)?.[1]
   if (user === undefined)
     return (
       <main>
@@ -34,7 +36,7 @@ export function Workspace() {
       </main>
     )
   if (location.pathname === '/') return <Catalog />
-  if (!user && !slug)
+  if (!user && !slug && !payment)
     return location.pathname === '/setup' ? (
       <Setup />
     ) : (
@@ -68,8 +70,10 @@ export function Workspace() {
       </header>
       <main>
         <ErrorBox error={error} />
-        {user && user.role !== 'employee' && !slug && <WhatsAppSettings />}
-        {slug ? (
+        {user && user.role !== 'employee' && !slug && !payment && <WhatsAppSettings />}
+        {payment ? (
+          <PaymentSimulator id={payment} />
+        ) : slug ? (
           <PublicBooking slug={slug} user={user} done={set} />
         ) : location.pathname === '/my-bookings' && user?.role !== 'employee' ? (
           <CustomerPage />

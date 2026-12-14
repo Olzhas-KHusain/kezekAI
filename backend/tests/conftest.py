@@ -1,3 +1,4 @@
+import base64
 import os
 from uuid import uuid4
 
@@ -21,6 +22,10 @@ os.environ["APP_ENV"] = "test"
 os.environ["JWT_SECRET"] = uuid4().hex + uuid4().hex
 os.environ["TELEGRAM_BOT_TOKEN"] = ""
 os.environ["TELEGRAM_CHAT_ID"] = ""
+os.environ["PAYMENTS_ENCRYPTION_KEY"] = base64.urlsafe_b64encode(
+    b"kezekai-test-payments-key-32byte"
+).decode()
+os.environ["PAYMENTS_FAKE"] = "1"
 
 from app.db import engine as app_engine
 from app.main import app

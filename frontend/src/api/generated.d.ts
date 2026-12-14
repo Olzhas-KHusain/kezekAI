@@ -287,6 +287,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/bookings/{booking_id}/payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Инициализировать оплату или предоплату по своей записи */
+        post: operations["startBookingPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/payments/freedompay/result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Подписанное уведомление Freedom Pay о результате платежа */
+        post: operations["freedompayResult"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/payments/{payment_id}/simulate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Тестовый симулятор результата, только при APP_ENV=test и PAYMENTS_FAKE=1 */
+        post: operations["simulatePayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/business/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Состояние подключения Freedom Pay без секретов */
+        get: operations["getPaymentSettings"];
+        /** Сохранить Merchant ID, секрет и тестовый режим заведения */
+        put: operations["updatePaymentSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/business": {
         parameters: {
             query?: never;
@@ -653,6 +722,13 @@ export interface components {
             /** @default 0 */
             buffer_minutes: number;
             addons?: components["schemas"]["AddonInput"][];
+            /**
+             * @default none
+             * @enum {string}
+             */
+            payment_mode: "none" | "full" | "deposit";
+            /** @default null */
+            deposit_kzt: number | null;
         };
         Service: {
             /** Format: uuid */
@@ -663,6 +739,9 @@ export interface components {
             duration_minutes: number;
             /** @default 0 */
             buffer_minutes: number;
+            /** @enum {string} */
+            payment_mode: "none" | "full" | "deposit";
+            deposit_kzt: number | null;
             addons: components["schemas"]["Addon"][];
         };
         PublicBusiness: {
@@ -779,6 +858,13 @@ export interface components {
             end_at: string;
             /** @enum {string} */
             status: "requested" | "confirmed" | "cancelled" | "completed";
+            payment_required_kzt: number;
+            /** @enum {string} */
+            payment_status: "none" | "pending" | "paid" | "failed" | "expired";
+            /** Format: date-time */
+            payment_expires_at: string | null;
+            /** Format: date-time */
+            paid_at: string | null;
         };
         AdminBooking: {
             can_cancel: boolean;
@@ -807,6 +893,13 @@ export interface components {
             customer_name: string;
             /** @enum {string|null} */
             job_status: "assigned" | "in_progress" | "completed" | "cancelled" | null;
+            payment_required_kzt: number;
+            /** @enum {string} */
+            payment_status: "none" | "pending" | "paid" | "failed" | "expired";
+            /** Format: date-time */
+            payment_expires_at: string | null;
+            /** Format: date-time */
+            paid_at: string | null;
         };
         Candidate: {
             /** Format: uuid */
@@ -844,9 +937,57 @@ export interface components {
             /** @enum {string} */
             status: "in_progress" | "completed";
         };
+        PaymentInit: {
+            /** Format: uuid */
+            payment_id: string;
+            /** Format: uuid */
+            booking_id: string;
+            amount_kzt: number;
+            /** @constant */
+            currency: "KZT";
+            /** @enum {string} */
+            status: "created" | "pending";
+            test_mode: boolean;
+            /** Format: date-time */
+            expires_at: string | null;
+            /** Format: uri */
+            redirect_url: string | null;
+        };
+        PaymentCallback: {
+            /** @enum {string} */
+            pg_status: "ok" | "rejected";
+        };
+        PaymentSimulationInput: {
+            /** @enum {string} */
+            result: "success" | "failure";
+        };
+        PaymentSimulation: {
+            /** Format: uuid */
+            payment_id: string;
+            /** @enum {string} */
+            payment_status: "paid" | "failed";
+            /** @enum {string} */
+            booking_payment_status: "none" | "pending" | "paid" | "failed" | "expired";
+        };
+        PaymentSettingsInput: {
+            merchant_id: string;
+            secret?: string | null;
+            test_mode: boolean;
+        };
+        PaymentSettings: {
+            /** @constant */
+            provider: "freedompay";
+            merchant_id: string | null;
+            test_mode: boolean;
+            configured: boolean;
+            secret_set: boolean;
+            encryption_ready: boolean;
+        };
         Integrations: {
             /** @enum {string} */
             whatsapp: "configured" | "not_configured";
+            /** @enum {string} */
+            payments: "configured" | "not_configured";
             /** @enum {string} */
             calendar: "not_configured";
             /** @enum {string} */
@@ -1547,6 +1688,144 @@ export interface operations {
             401: components["responses"]["E401"];
             403: components["responses"]["E403"];
             404: components["responses"]["E404"];
+            409: components["responses"]["E409"];
+            422: components["responses"]["E422"];
+        };
+    };
+    startBookingPayment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ссылка на оплату и срок удержания слота */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentInit"];
+                };
+            };
+            401: components["responses"]["E401"];
+            403: components["responses"]["E403"];
+            404: components["responses"]["E404"];
+            409: components["responses"]["E409"];
+            /** @description Платёжный провайдер недоступен или отклонил запрос */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    freedompayResult: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Уведомление принято (ok) или отклонено (rejected) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentCallback"];
+                };
+            };
+            400: components["responses"]["E422"];
+            404: components["responses"]["E404"];
+            409: components["responses"]["E409"];
+        };
+    };
+    simulatePayment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentSimulationInput"];
+            };
+        };
+        responses: {
+            /** @description Результат тестового платежа */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentSimulation"];
+                };
+            };
+            401: components["responses"]["E401"];
+            403: components["responses"]["E403"];
+            404: components["responses"]["E404"];
+            409: components["responses"]["E409"];
+        };
+    };
+    getPaymentSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Состояние подключения Freedom Pay без секретов */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentSettings"];
+                };
+            };
+            401: components["responses"]["E401"];
+            403: components["responses"]["E403"];
+        };
+    };
+    updatePaymentSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentSettingsInput"];
+            };
+        };
+        responses: {
+            /** @description Состояние подключения Freedom Pay без секретов */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentSettings"];
+                };
+            };
+            401: components["responses"]["E401"];
+            403: components["responses"]["E403"];
             409: components["responses"]["E409"];
             422: components["responses"]["E422"];
         };

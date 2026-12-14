@@ -36,6 +36,7 @@ export function PublicBooking({
   const [busy, pending] = useState(false),
     [error, fail] = useState(''),
     [key, reset] = useState(crypto.randomUUID()),
+    [paying, setPaying] = useState(false),
     [result, saved] = useState<S['Booking']>()
   const service = b?.services.find((s) => s.id === id)
   const params = new URLSearchParams({ service_id: id, day })
@@ -75,6 +76,23 @@ export function PublicBooking({
       pending(false)
     }
   }
+  async function pay() {
+    if (!result || paying) return
+    setPaying(true)
+    fail('')
+    try {
+      const payment = await api<S['PaymentInit']>(
+        '/bookings/' + result.id + '/payment',
+        'POST',
+      )
+      if (payment.redirect_url) location.assign(payment.redirect_url)
+      else fail('Платёжный провайдер не вернул ссылку на оплату')
+    } catch (e) {
+      fail(issue(e))
+    } finally {
+      setPaying(false)
+    }
+  }
   if (!b) return <Wait state={profile} />
   const travel = b.mode === 'at_customer'
   const canBook = user?.role === 'customer' || (user?.role === 'admin' && user.business_id === b.id)
@@ -91,7 +109,23 @@ export function PublicBooking({
           {dateText(result.start_at)}, {time(result.start_at)}–{time(result.end_at)} ·{' '}
           {result.service_address}
         </p>
-        <a className="button" href="/my-bookings">
+        {result.payment_status === 'pending' && result.payment_required_kzt > 0 ? (
+          <>
+            <p>
+              Нужна оплата {money(result.payment_required_kzt)}
+              {result.payment_expires_at &&
+                ' до ' + time(result.payment_expires_at) + ' по времени Алматы'}
+              . После этого срока неоплаченная запись отменится сама.
+            </p>
+            <button disabled={paying} onClick={pay}>
+              {paying ? 'Открываем оплату…' : 'Оплатить ' + money(result.payment_required_kzt)}
+            </button>
+          </>
+        ) : result.payment_status === 'paid' ? (
+          <p>Оплачено. Администратор подтвердит запись.</p>
+        ) : null}
+        <ErrorBox error={error} />
+        <a className="link" href="/my-bookings">
           Мои записи
         </a>
       </div>
@@ -145,6 +179,10 @@ export function PublicBooking({
                       <Clock size={14} />
                       {s.duration_minutes} мин
                     </small>
+                    {s.payment_mode === 'full' && <small>Оплата онлайн</small>}
+                    {s.payment_mode === 'deposit' && (
+                      <small>Предоплата {money(s.deposit_kzt || 0)}</small>
+                    )}
                   </div>
                   <b>{money(s.price_kzt)}</b>
                   <i>{s.id === id && <Check size={15} />}</i>
@@ -285,6 +323,15 @@ export function PublicBooking({
             </>
           ) : (
             <p>Выберите услугу, чтобы увидеть стоимость и длительность.</p>
+          )}
+          {service && service.payment_mode !== 'none' && (
+            <p>
+              После отправки потребуется онлайн-оплата{' '}
+              {service.payment_mode === 'deposit'
+                ? money(service.deposit_kzt || 0)
+                : money(q?.total_price_kzt || service.price_kzt)}
+              . Слот удерживается 15 минут.
+            </p>
           )}
           <ErrorBox error={error} />
           {step < 3 ? (

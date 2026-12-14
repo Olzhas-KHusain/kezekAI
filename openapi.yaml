@@ -272,6 +272,92 @@ paths:
         '404': {$ref: '#/components/responses/E404'}
         '409': {$ref: '#/components/responses/E409'}
         '422': {$ref: '#/components/responses/E422'}
+  /bookings/{booking_id}/payment:
+    post:
+      operationId: startBookingPayment
+      summary: Инициализировать оплату или предоплату по своей записи
+      tags:
+        - customer
+      security:
+        - {SessionCookie: []}
+        - {BearerToken: []}
+      x-role: customer
+      parameters:
+        - {name: booking_id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200': {description: Ссылка на оплату и срок удержания слота, content: {application/json: {schema: {$ref: '#/components/schemas/PaymentInit'}}}}
+        '401': {$ref: '#/components/responses/E401'}
+        '403': {$ref: '#/components/responses/E403'}
+        '404': {$ref: '#/components/responses/E404'}
+        '409': {$ref: '#/components/responses/E409'}
+        '502': {description: Платёжный провайдер недоступен или отклонил запрос, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+  /payments/freedompay/result:
+    post:
+      operationId: freedompayResult
+      summary: Подписанное уведомление Freedom Pay о результате платежа
+      tags:
+        - payments
+      security: []
+      x-provider-callback: true
+      responses:
+        '200': {description: 'Уведомление принято (ok) или отклонено (rejected)', content: {application/json: {schema: {$ref: '#/components/schemas/PaymentCallback'}}}}
+        '400': {$ref: '#/components/responses/E422'}
+        '404': {$ref: '#/components/responses/E404'}
+        '409': {$ref: '#/components/responses/E409'}
+  /payments/{payment_id}/simulate:
+    post:
+      operationId: simulatePayment
+      summary: Тестовый симулятор результата, только при APP_ENV=test и PAYMENTS_FAKE=1
+      tags:
+        - payments
+      security:
+        - {SessionCookie: []}
+        - {BearerToken: []}
+      x-role: customer
+      x-test-only: true
+      parameters:
+        - {name: payment_id, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/PaymentSimulationInput'}}}
+      responses:
+        '200': {description: Результат тестового платежа, content: {application/json: {schema: {$ref: '#/components/schemas/PaymentSimulation'}}}}
+        '401': {$ref: '#/components/responses/E401'}
+        '403': {$ref: '#/components/responses/E403'}
+        '404': {$ref: '#/components/responses/E404'}
+        '409': {$ref: '#/components/responses/E409'}
+  /admin/business/payments:
+    get:
+      operationId: getPaymentSettings
+      summary: Состояние подключения Freedom Pay без секретов
+      tags:
+        - admin
+      security:
+        - {SessionCookie: []}
+        - {BearerToken: []}
+      x-role: admin
+      responses:
+        '200': {description: Состояние подключения Freedom Pay без секретов, content: {application/json: {schema: {$ref: '#/components/schemas/PaymentSettings'}}}}
+        '401': {$ref: '#/components/responses/E401'}
+        '403': {$ref: '#/components/responses/E403'}
+    put:
+      operationId: updatePaymentSettings
+      summary: Сохранить Merchant ID, секрет и тестовый режим заведения
+      tags:
+        - admin
+      security:
+        - {SessionCookie: []}
+        - {BearerToken: []}
+      x-role: admin
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/PaymentSettingsInput'}}}
+      responses:
+        '200': {description: Состояние подключения Freedom Pay без секретов, content: {application/json: {schema: {$ref: '#/components/schemas/PaymentSettings'}}}}
+        '401': {$ref: '#/components/responses/E401'}
+        '403': {$ref: '#/components/responses/E403'}
+        '409': {$ref: '#/components/responses/E409'}
+        '422': {$ref: '#/components/responses/E422'}
   /admin/business:
     get:
       operationId: getAdminBusiness
@@ -826,6 +912,8 @@ components:
         duration_minutes: {type: integer, minimum: 1, maximum: 1440}
         buffer_minutes: {type: integer, minimum: 0, maximum: 1440, default: 0}
         addons: {type: array, items: {$ref: '#/components/schemas/AddonInput'}}
+        payment_mode: {type: string, enum: [none, full, deposit], default: none}
+        deposit_kzt: {type: [integer, 'null'], minimum: 1, default: null}
     Service:
       type: object
       additionalProperties: false
@@ -836,6 +924,8 @@ components:
         - price_kzt
         - duration_minutes
         - buffer_minutes
+        - payment_mode
+        - deposit_kzt
         - addons
       properties:
         id: {type: string, format: uuid}
@@ -844,6 +934,8 @@ components:
         price_kzt: {type: integer, minimum: 0}
         duration_minutes: {type: integer, minimum: 1, maximum: 1440}
         buffer_minutes: {type: integer, minimum: 0, maximum: 1440, default: 0}
+        payment_mode: {type: string, enum: [none, full, deposit]}
+        deposit_kzt: {type: [integer, 'null'], minimum: 1}
         addons: {type: array, items: {$ref: '#/components/schemas/Addon'}}
     PublicBusiness:
       type: object
@@ -1018,6 +1110,10 @@ components:
         - start_at
         - end_at
         - status
+        - payment_required_kzt
+        - payment_status
+        - payment_expires_at
+        - paid_at
       properties:
         can_cancel: {type: boolean}
         id: {type: string, format: uuid}
@@ -1034,6 +1130,10 @@ components:
         start_at: {type: string, format: date-time}
         end_at: {type: string, format: date-time}
         status: {type: string, enum: [requested, confirmed, cancelled, completed]}
+        payment_required_kzt: {type: integer, minimum: 0}
+        payment_status: {type: string, enum: [none, pending, paid, failed, expired]}
+        payment_expires_at: {type: [string, 'null'], format: date-time}
+        paid_at: {type: [string, 'null'], format: date-time}
     AdminBooking:
       type: object
       additionalProperties: false
@@ -1056,6 +1156,10 @@ components:
         - employee_user_id
         - customer_name
         - job_status
+        - payment_required_kzt
+        - payment_status
+        - payment_expires_at
+        - paid_at
       properties:
         can_cancel: {type: boolean}
         id: {type: string, format: uuid}
@@ -1075,6 +1179,10 @@ components:
         employee_user_id: {type: string, format: uuid}
         customer_name: {type: string, minLength: 1, pattern: \S}
         job_status: {type: [string, 'null'], enum: [assigned, in_progress, completed, cancelled, null]}
+        payment_required_kzt: {type: integer, minimum: 0}
+        payment_status: {type: string, enum: [none, pending, paid, failed, expired]}
+        payment_expires_at: {type: [string, 'null'], format: date-time}
+        paid_at: {type: [string, 'null'], format: date-time}
     Candidate:
       type: object
       additionalProperties: false
@@ -1130,15 +1238,90 @@ components:
         - status
       properties:
         status: {type: string, enum: [in_progress, completed]}
+    PaymentInit:
+      type: object
+      additionalProperties: false
+      required:
+        - payment_id
+        - booking_id
+        - amount_kzt
+        - currency
+        - status
+        - test_mode
+        - expires_at
+        - redirect_url
+      properties:
+        payment_id: {type: string, format: uuid}
+        booking_id: {type: string, format: uuid}
+        amount_kzt: {type: integer, minimum: 1}
+        currency: {type: string, const: KZT}
+        status: {type: string, enum: [created, pending]}
+        test_mode: {type: boolean}
+        expires_at: {type: [string, 'null'], format: date-time}
+        redirect_url: {type: [string, 'null'], format: uri}
+    PaymentCallback:
+      type: object
+      additionalProperties: false
+      required:
+        - pg_status
+      properties:
+        pg_status: {type: string, enum: [ok, rejected]}
+    PaymentSimulationInput:
+      type: object
+      additionalProperties: false
+      required:
+        - result
+      properties:
+        result: {type: string, enum: [success, failure]}
+    PaymentSimulation:
+      type: object
+      additionalProperties: false
+      required:
+        - payment_id
+        - payment_status
+        - booking_payment_status
+      properties:
+        payment_id: {type: string, format: uuid}
+        payment_status: {type: string, enum: [paid, failed]}
+        booking_payment_status: {type: string, enum: [none, pending, paid, failed, expired]}
+    PaymentSettingsInput:
+      type: object
+      additionalProperties: false
+      required:
+        - merchant_id
+        - test_mode
+      properties:
+        merchant_id: {type: string, pattern: '^[0-9]{1,64}$'}
+        secret: {type: [string, 'null'], maxLength: 512, writeOnly: true}
+        test_mode: {type: boolean}
+    PaymentSettings:
+      type: object
+      additionalProperties: false
+      required:
+        - provider
+        - merchant_id
+        - test_mode
+        - configured
+        - secret_set
+        - encryption_ready
+      properties:
+        provider: {type: string, const: freedompay}
+        merchant_id: {type: [string, 'null'], pattern: '^[0-9]{1,64}$'}
+        test_mode: {type: boolean}
+        configured: {type: boolean}
+        secret_set: {type: boolean}
+        encryption_ready: {type: boolean}
     Integrations:
       type: object
       additionalProperties: false
       required:
         - whatsapp
+        - payments
         - calendar
         - maps
       properties:
         whatsapp: {type: string, enum: [configured, not_configured]}
+        payments: {type: string, enum: [configured, not_configured]}
         calendar: {type: string, enum: [not_configured]}
         maps: {type: string, enum: [not_configured]}
     Error:

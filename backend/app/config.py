@@ -50,6 +50,27 @@ class Settings(BaseSettings):
     calendar_api_key: str | None = None
     maps_api_key: str | None = None
 
+    # Freedom Pay. Merchant credentials belong to each business and are stored
+    # encrypted with this key; an empty key disables payment setup.
+    payments_encryption_key: str = ""
+    public_api_url: str = ""
+    freedompay_base_url: str = "https://api.freedompay.kz"
+    freedompay_timeout_seconds: int = Field(default=15, gt=0, le=60)
+    payment_hold_minutes: int = Field(default=15, ge=1, le=1440)
+    payments_fake: bool = False
+
+    @property
+    def payments_ready(self) -> bool:
+        return bool(self.payments_encryption_key)
+
+    @property
+    def payments_fake_enabled(self) -> bool:
+        return self.app_env == "test" and self.payments_fake
+
+    @property
+    def callback_base(self) -> str:
+        return (self.public_api_url or self.web_origin.rstrip("/") + "/api/v1").rstrip("/")
+
     @model_validator(mode="after")
     def require_production_settings(self):
         if self.app_env == "production":
@@ -76,6 +97,16 @@ class Settings(BaseSettings):
                 or "local-only-change-this" in self.database_url
             ):
                 raise ValueError("Set a production PostgreSQL connection")
+            if self.payments_encryption_key:
+                import base64
+                import binascii
+
+                try:
+                    key = base64.urlsafe_b64decode(self.payments_encryption_key)
+                except (binascii.Error, ValueError):
+                    raise ValueError("PAYMENTS_ENCRYPTION_KEY must be base64") from None
+                if len(key) != 32:
+                    raise ValueError("PAYMENTS_ENCRYPTION_KEY must decode to 32 bytes")
         return self
 
 

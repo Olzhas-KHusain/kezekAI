@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.api import admin, auth, bookings, employee, public, whatsapp
+from app.api import payments as payments_api
 from app.config import settings
 from app.db import engine, initialize_database
 from app.discovery import router as discovery_router
@@ -42,6 +43,9 @@ app.include_router(whatsapp.router, prefix=API_PREFIX)
 app.include_router(auth.router, prefix=API_PREFIX)
 app.include_router(public.router, prefix=API_PREFIX)
 app.include_router(bookings.router, prefix=API_PREFIX)
+app.include_router(payments_api.router, prefix=API_PREFIX)
+if settings.payments_fake_enabled:
+    app.include_router(payments_api.test_router, prefix=API_PREFIX)
 app.include_router(admin.router, prefix=API_PREFIX)
 app.include_router(employee.router, prefix=API_PREFIX)
 

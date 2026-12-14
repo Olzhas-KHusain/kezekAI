@@ -29,6 +29,11 @@ def test_production_requires_explicit_runtime_configuration(monkeypatch):
         Settings(_env_file=None, cookie_secure=False)
 
 
+def test_empty_payments_fake_env_is_disabled():
+    assert Settings(_env_file=None, payments_fake="").payments_fake is False
+    assert Settings(_env_file=None, payments_fake="  ").payments_fake is False
+
+
 def test_production_has_no_synthetic_catalog_or_seed(client, monkeypatch):
     monkeypatch.setattr(settings, "app_env", "production")
     with pytest.raises(SystemExit, match="disabled"):

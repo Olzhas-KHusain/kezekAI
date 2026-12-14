@@ -1,5 +1,8 @@
 import json
 import logging
+import os
+import subprocess
+import sys
 
 import pytest
 
@@ -42,6 +45,19 @@ def test_formatter_only_emits_allowlisted_request_fields():
         "status_code": 500,
         "method": "GET",
     }
+
+
+def test_app_imports_with_otlp_endpoint():
+    """Production sets the OTLP endpoint, which activates extra imports."""
+    env = {**os.environ, "OTEL_EXPORTER_OTLP_ENDPOINT": "http://127.0.0.1:1"}
+    result = subprocess.run(
+        [sys.executable, "-c", "import app.main"],
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert result.returncode == 0, result.stderr
 
 
 def test_cors_preflight_succeeds(client):

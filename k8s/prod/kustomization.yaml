@@ -5,12 +5,21 @@ resources:
   - namespace.yaml
   - ../base
   - availability.yaml
+# Baseline for manual bootstrap. CI manages live image references by GHCR digest.
 images:
   - name: kezekai/api
-    newTag: ed3896a-k8s1
+    newTag: db4d3cf
   - name: kezekai/web
-    newTag: ed3896a
+    newTag: db4d3cf
 patches:
+  - target: {kind: Deployment, name: web}
+    patch: |-
+      - op: add
+        path: /spec/template/spec/securityContext
+        value:
+          sysctls:
+            - name: net.ipv4.ip_unprivileged_port_start
+              value: "80"
   - target: {kind: ConfigMap, name: settings}
     patch: |
       - op: add

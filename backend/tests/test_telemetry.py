@@ -44,6 +44,19 @@ def test_formatter_only_emits_allowlisted_request_fields():
     }
 
 
+def test_cors_preflight_succeeds(client):
+    response = client.options(
+        "/api/v1/auth/register-owner",
+        headers={
+            "Origin": "http://localhost:5173",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type",
+        },
+    )
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == "http://localhost:5173"
+
+
 def test_route_labels_do_not_use_path_parameters(client, caplog):
     with caplog.at_level(logging.INFO, logger="app.request"):
         response = client.get("/api/v1/public/businesses/synthetic-tenant")

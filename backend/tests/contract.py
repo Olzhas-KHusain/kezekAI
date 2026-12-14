@@ -20,7 +20,11 @@ def validate_response(response):
     if not request.url.path.startswith(prefix + "/"):
         return
     path = next(path for pattern, path in routes if pattern.fullmatch(request.url.path))
-    operation = spec["paths"][path][request.method.lower()]
+    methods = spec["paths"][path]
+    if request.method.lower() not in methods:
+        # Middleware responses such as CORS preflight are not part of OpenAPI.
+        return
+    operation = methods[request.method.lower()]
     status = str(response.status_code)
     assert status in operation["responses"], (path, status)
     definition = operation["responses"][status]

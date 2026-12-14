@@ -1,9 +1,13 @@
 # Project Progress
 
-- **Last updated:** 2026-12-14 (Asia/Almaty)
-- **Active issue:** [#22 — рубричные артефакты](https://github.com/Olzhas-KHusain/kezekAI/issues/22)
-- **Working branch:** `docs/rubric-artifacts`
+- **Last updated:** 2026-12-15 (Asia/Almaty)
+- **Active issue:** [#24 — Freedom Pay: оплата и подтверждение](https://github.com/Olzhas-KHusain/kezekAI/issues/24)
+- **Working branch:** `feature/freedompay-payments`
 - **Deadline:** 2026-12-17 23:59 Asia/Almaty (UTC+5)
+
+## 15 декабря 2026 — CORS preflight и OpenTelemetry (#33)
+
+После слияния observability-ветки в `main` браузерные запросы с другого origin (локальный e2e: web 5181 → api 8021) перестали проходить: `OPTIONS`-preflight возвращал `500`, потому что `opentelemetry-instrumentation-fastapi==0.59b0` читал `.path` у `_IncludedRouter` из ленивых роутеров FastAPI 0.141.1. Пакеты OpenTelemetry обновлены до `0.67b1` / `1.46.1`, добавлен регрессионный тест preflight. На ветке `fix/otel-cors-preflight`: backend pytest — 54 passed; live-проверка preflight в e2e-стеке — ожидается после пересборки. Production на том же origin не затронут.
 
 ## KezekAI V2
 

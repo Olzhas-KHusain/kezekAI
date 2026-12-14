@@ -2,6 +2,20 @@
 
 Все даты — по Алматы (UTC+5). Записи описывают только то, что действительно влито в `main`. Ссылки ведут на Issues и коммиты GitHub.
 
+## 2.1.0 — 15.12.2026
+
+Оплата записи через Freedom Pay и исправление CORS preflight после включения OpenTelemetry.
+
+### Добавлено
+
+- Оплата до подтверждения: режимы «без онлайн-оплаты», полная оплата и предоплата не выше базовой цены; удержание слота 15 минут; запрет подтверждения неоплаченной заявки; отсутствие автоматических возвратов. ([#24](https://github.com/Olzhas-KHusain/kezekAI/issues/24), [PR #35](https://github.com/Olzhas-KHusain/kezekAI/pull/35))
+- Merchant ID и секрет Freedom Pay хранятся для каждого заведения; секрет шифруется `PAYMENTS_ENCRYPTION_KEY`, не возвращается и не логируется. Результат приходит подписанным form POST. ([#24](https://github.com/Olzhas-KHusain/kezekAI/issues/24))
+- Тестовый симулятор оплаты включается только при `APP_ENV=test` и `PAYMENTS_FAKE=1`; живой провайдер не проверялся. ([#24](https://github.com/Olzhas-KHusain/kezekAI/issues/24))
+
+### Исправлено
+
+- CORS preflight `OPTIONS` больше не возвращает 500: OpenTelemetry обновлён до `0.67b1` / `1.46.1`, добавлен регрессионный тест. ([#33](https://github.com/Olzhas-KHusain/kezekAI/issues/33), [PR #34](https://github.com/Olzhas-KHusain/kezekAI/pull/34))
+
 ## 2.0.0 — 14.12.2026
 
 Публичный каталог, подготовка к рабочему домену, WhatsApp и справочник городов владельца.

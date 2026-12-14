@@ -7,6 +7,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 from app.db import get_db
 from app.api.deps import get_admin_business
+from app.integrations import geocoder
 from app.models import User
 from app.security import current_user
 
@@ -46,6 +47,25 @@ CATEGORIES = dict(
 @router.get("/public/directory")
 def directory():
     return {"cities": CITIES, "categories": [{"id": k, "name": v} for k, v in CATEGORIES.items()]}
+
+
+@router.get("/public/geocode")
+def geocode(
+    lat: float = Query(..., ge=-90, le=90),
+    lon: float = Query(..., ge=-180, le=180),
+):
+    """Resolve browser coordinates to a directory city through 2GIS.
+
+    Coordinates are used for this single request and are not stored or logged.
+    """
+    if not geocoder.configured():
+        return {"configured": False, "city_id": None}
+    try:
+        name = geocoder.reverse_city(lat, lon)
+    except geocoder.GeocoderError:
+        return {"configured": True, "city_id": None}
+    city_id = geocoder.match_city(name, CITIES, lat, lon) if name else None
+    return {"configured": True, "city_id": city_id}
 
 
 class DiscoveryInput(BaseModel):

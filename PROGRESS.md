@@ -1,9 +1,17 @@
 # Project Progress
 
 - **Last updated:** 2026-12-15 (Asia/Almaty)
-- **Active issue:** [#24 — Freedom Pay: оплата и подтверждение](https://github.com/Olzhas-KHusain/kezekAI/issues/24)
-- **Working branch:** `feature/freedompay-payments`
+- **Active issue:** [#39 — запуск API с OTLP и пустым boolean env](https://github.com/Olzhas-KHusain/kezekAI/issues/39)
+- **Working branch:** `fix/api-startup`
 - **Deadline:** 2026-12-17 23:59 Asia/Almaty (UTC+5)
+
+## 15 декабря 2026 — запуск API с OTLP (#39)
+
+Деплой `main` после слияния Freedom Pay ([PR #35](https://github.com/Olzhas-KHusain/kezekAI/pull/35)) завершился ошибкой и откатился: новые поды API падали до `/health`, БД осталась на `010_owner_cities`. Причина: после обновления OpenTelemetry до `1.46.1` импорт `LoggingHandler` из `opentelemetry.sdk._logs` перестал работать, а этот код выполняется только при заданном `OTEL_EXPORTER_OTLP_ENDPOINT` (в тестах переменная не задана). Следующая ошибка в том же пути — отсутствие `greenlet`, необходимого инструментации SQLAlchemy. Импорты переведены на `opentelemetry.instrumentation.logging.handler` и `opentelemetry.sdk.logs`, добавлена зависимость `greenlet`.
+
+Также исправлен разбор пустого `PAYMENTS_FAKE=`: пустая строка теперь трактуется как `false`, а не роняет `Settings()`.
+
+Проверки на ветке `fix/api-startup`: backend pytest — 67 passed (новый тест запускает импорт `app.main` с `OTEL_EXPORTER_OTLP_ENDPOINT`; тест пустого boolean); импорт приложения в контейнере с production-переменными и OTLP-эндпоинтом — `import ok`; миграция отдельной БД с `010_owner_cities` до `011_payments` — успешно. Production-деплой ещё не выполнялся; workflow деплоя был отключён вручную после падения и будет включён после проверки.
 
 ## 15 декабря 2026 — Freedom Pay (#24)
 

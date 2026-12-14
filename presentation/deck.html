@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>KezekAI — защита проекта</title>
+<style>
+  :root{
+    --ink:#0f172a; --muted:#64748b; --line:#e2e8f0;
+    --accent:#0f766e; --accent2:#f59e0b; --bg:#ffffff; --soft:#f8fafc;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:#e5e7eb;color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+  .slide{
+    position:relative;width:1280px;height:720px;background:var(--bg);margin:16px auto;padding:64px 72px 72px;
+    page-break-after:always;overflow:hidden;display:flex;flex-direction:column;
+  }
+  .slide:last-child{page-break-after:auto}
+  .tag{position:absolute;top:40px;right:72px;font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:700}
+  .num{position:absolute;bottom:32px;right:72px;font-size:15px;color:var(--muted)}
+  h1{font-size:64px;line-height:1.05;letter-spacing:-.02em}
+  h2{font-size:46px;line-height:1.1;letter-spacing:-.01em;margin-bottom:28px}
+  h3{font-size:24px;margin-bottom:10px}
+  p{font-size:24px;line-height:1.45;color:var(--ink)}
+  .lead{font-size:28px;color:var(--muted);margin-top:18px;max-width:980px}
+  .rule{width:96px;height:8px;background:var(--accent);margin:28px 0 34px;border-radius:4px}
+  ul{list-style:none;display:flex;flex-direction:column;gap:16px}
+  li{font-size:23px;line-height:1.4;padding-left:34px;position:relative}
+  li::before{content:"";position:absolute;left:0;top:11px;width:12px;height:12px;border-radius:3px;background:var(--accent)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:36px;flex:1}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;flex:1}
+  .card{background:var(--soft);border:1px solid var(--line);border-radius:18px;padding:26px}
+  .card p, .card li{font-size:20px;line-height:1.4}
+  .card li{padding-left:26px}
+  .card li::before{width:9px;height:9px;top:9px}
+  .kpi{font-size:54px;font-weight:800;letter-spacing:-.02em;color:var(--accent);line-height:1}
+  .kpi small{display:block;font-size:17px;font-weight:600;color:var(--muted);letter-spacing:0;margin-top:8px}
+  .ok{color:#047857;font-weight:700}
+  .no{color:#b91c1c;font-weight:700}
+  .shot{display:flex;gap:36px;align-items:flex-start;flex:1;min-height:0}
+  .shot img{border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 40px rgba(15,23,42,.16)}
+  .phone{height:486px;width:auto}
+  .desktop{width:100%;height:auto}
+  .flow{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:8px}
+  .node{background:#fff;border:2px solid var(--ink);border-radius:14px;padding:14px 18px;font-size:19px;font-weight:700}
+  .node.api{border-color:var(--accent);color:var(--accent)}
+  .node.data{border-color:var(--accent2)}
+  .arrow{font-size:24px;color:var(--muted)}
+  .band{background:var(--ink);color:#fff;border-radius:18px;padding:26px 30px;font-size:24px;line-height:1.4}
+  .band .hl{color:#5eead4}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:36px;flex:1}
+  .list-title{font-size:20px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:16px}
+  .mono{font-family:Consolas,"Cascadia Mono",monospace;font-size:19px}
+  .footer-src{position:absolute;bottom:32px;left:72px;font-size:14px;color:var(--muted);max-width:900px}
+</style>
+</head>
+<body>
+
+<!-- 1 -->
+<section class="slide">
+  <p style="font-size:18px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);font-weight:800">Final project · AI-native production engineering</p>
+  <h1 style="margin-top:26px">KezekAI</h1>
+  <p class="lead">Онлайн-запись и операционка для малого сервисного бизнеса.<br>Один код — клининг, автомойка, барбершоп.</p>
+  <div class="rule"></div>
+  <div class="grid3" style="flex:0">
+    <div class="card"><div class="kpi">3<small>роли: владелец, клиент, сотрудник</small></div></div>
+    <div class="card"><div class="kpi">48 + 7<small>серверных и браузерных проверок</small></div></div>
+    <div class="card"><div class="kpi">kezekai.kz<small>production на Hetzner + k3s</small></div></div>
+  </div>
+  <p style="margin-top:auto;color:var(--muted);font-size:18px">Команда 4 человека · 14 декабря 2026 · демо: https://kezekai.kz/</p>
+  <span class="num">01</span>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <span class="tag">Часть 1 · Продукт</span>
+  <h2>Проблема, которую решаем</h2>
+  <div class="grid2">
+    <div>
+      <div class="list-title">Как часто бывает</div>
+      <ul>
+        <li>Заявки в WhatsApp, тетради и чужих календарях</li>
+        <li>Двойные брони на одного мастера</li>
+        <li>Клиент не знает цену и итоговое время заранее</li>
+        <li>Владелец вручную подтверждает и напоминает</li>
+      </ul>
+    </div>
+    <div>
+      <div class="list-title">Что делает KezekAI</div>
+      <ul>
+        <li>Владелец настраивает услуги, цены, смены и команду</li>
+        <li>Клиент платит временем: видит цену и слоты до отправки</li>
+        <li>Сервер считает сумму, длительность и буфер</li>
+        <li>Резерв без пересечений, подтверждение и задание сотруднику</li>
+      </ul>
+    </div>
+  </div>
+  <div class="band">Первый экран — не лендинг и не логин, а <span class="hl">живая страница записи</span>: цена, свободное время и отправка заявки.</div>
+  <span class="num">02</span>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <span class="tag">Часть 1 · Главная функция</span>
+  <h2>Один экран, который решает задачу</h2>
+  <div class="shot">
+    <img class="phone" src="../docs/qa/cleaning-360-slots.png" alt="Публичная запись, выбор времени">
+    <div>
+      <ul style="gap:20px;margin-top:6px">
+        <li>Цена и длительность считаются сервером, а не формой</li>
+        <li>Дополнения меняют итог и время; буфер входит в смену</li>
+        <li>Занятый интервал исключён на уровне PostgreSQL</li>
+        <li>После отправки — «Ожидает подтверждения», без второй записи</li>
+        <li>Тот же экран при ширине 360 px и 1280 px</li>
+      </ul>
+      <div class="band" style="margin-top:26px;font-size:20px">Демо: заявка → подтверждение → начало → завершение</div>
+    </div>
+  </div>
+  <span class="footer-src">Скриншот из docs/qa: браузерный прогон на локальном стенде, Chrome 360 px.</span>
+  <span class="num">03</span>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <span class="tag">Часть 2 · Архитектура</span>
+  <h2>Как это устроено</h2>
+  <div class="flow" style="margin-bottom:34px">
+    <div class="node">React + TS</div><span class="arrow">→</span>
+    <div class="node">Traefik + TLS</div><span class="arrow">→</span>
+    <div class="node api">FastAPI</div><span class="arrow">→</span>
+    <div class="node data">PostgreSQL 17</div>
+  </div>
+  <div class="flow" style="margin-bottom:36px">
+    <div class="node api">FastAPI</div><span class="arrow">→</span>
+    <div class="node">Outbox событий</div><span class="arrow">→</span>
+    <div class="node">WhatsApp worker</div><span class="arrow">→</span>
+    <div class="node">Cloud API</div>
+  </div>
+  <div class="grid3" style="flex:0">
+    <div class="card"><h3>Контракт</h3><p>OpenAPI 3.1 — единственный источник типов фронтенда. CI падает при расхождении.</p></div>
+    <div class="card"><h3>Правила</h3><p>Слоты, резерв, роли и статусы — отдельные модули и три проектных скилла.</p></div>
+    <div class="card"><h3>Данные</h3><p>10 миграций Alembic, снимки заказа, UTC-хранение и Asia/Almaty на выдаче.</p></div>
+  </div>
+  <span class="num">04</span>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <span class="tag">Часть 2 · AI-native процесс</span>
+  <h2>Как мы разрабатывали</h2>
+  <div class="grid2">
+    <div>
+      <div class="list-title">Цикл</div>
+      <ul>
+        <li>Issue с метками → спецификация → код в ветке</li>
+        <li>Серверные, контрактные и браузерные проверки</li>
+        <li>PR со ссылкой на Issue → merge в main</li>
+        <li>Запись в PROGRESS и CHANGELOG</li>
+      </ul>
+      <div class="band" style="margin-top:22px;font-size:19px">4 цикла «обратная связь → выпуск» за один день, каждый — с тестами</div>
+    </div>
+    <div>
+      <div class="list-title">Инструменты</div>
+      <ul>
+        <li>23 скилла: 20 внешних + 3 собственных</li>
+        <li>gstack: 4 обзора (office-hours, CEO, design, eng)</li>
+        <li>OpenAPI → типы → сборка в CI</li>
+        <li class="no" style="color:#b91c1c">Оркестратор, телефонный канал и OTel пока не реализованы</li>
+      </ul>
+    </div>
+  </div>
+  <span class="num">05</span>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <span class="tag">Часть 1 · Валидация</span>
+  <h2>Что подтверждено, а что нет</h2>
+  <div class="cols">
+    <div class="card">
+      <div class="list-title ok">Есть</div>
+      <ul>
+        <li>4 обзора продуктовых скиллов с явными сокращениями объёма</li>
+        <li>4 цикла реальной обратной связи владельца продукта</li>
+        <li>Сценарии приёмки A1–E2 и их прогоны</li>
+        <li>Модель unit economics с явными допущениями</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="list-title no">Нет</div>
+      <ul>
+        <li>0 интервью с целевыми пользователями</li>
+        <li>0 внешних пользователей и пилотов</li>
+        <li>Готовность платить не проверена</li>
+        <li>Нагрузочных прогонов и наблюдаемости нет</li>
+      </ul>
+    </div>
+  </div>
+  <div class="band" style="margin-top:26px">Вывод: продукт работает и проверен технически, но <span class="hl">спрос не доказан</span>. Мы не выдаём обратную связь владельца за рынок.</div>
+  <span class="num">06</span>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <span class="tag">Часть 3 · Инфраструктура</span>
+  <h2>Production сегодня</h2>
+  <div class="flow" style="margin-bottom:30px">
+    <div class="node">DNS .kz</div><span class="arrow">→</span>
+    <div class="node">Traefik</div><span class="arrow">→</span>
+    <div class="node">Let's Encrypt</div><span class="arrow">→</span>
+    <div class="node api">k3s</div><span class="arrow">→</span>
+    <div class="node data">PostgreSQL</div>
+  </div>
+  <div class="grid3" style="flex:0">
+    <div class="card"><div class="kpi" style="font-size:40px">200 / 401<small>корень и API без сессии</small></div></div>
+    <div class="card"><div class="kpi" style="font-size:40px">TLS 1.2/1.3<small>сертификат Let's Encrypt Ready</small></div></div>
+    <div class="card"><div class="kpi" style="font-size:40px">3 пода<small>postgres, api, web — Running 1/1</small></div></div>
+  </div>
+  <div class="band" style="margin-top:26px;font-size:20px">Честно: нет OpenTelemetry, HPA, Terraform, резервного копирования и отдельного dev. Это Issue #13, а не «сделано».</div>
+  <span class="num">07</span>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <span class="tag">Часть 3 · Нагрузка</span>
+  <h2>Нагрузочные тесты: статус</h2>
+  <div class="grid2">
+    <div>
+      <div class="list-title">Чего нет</div>
+      <ul>
+        <li>Ни одного прогона 1K–100K</li>
+        <li>Нет k6/browser и профилей пользователей</li>
+        <li>Нет метрик p95/p99, LCP и насыщения БД</li>
+      </ul>
+    </div>
+    <div>
+      <div class="list-title">Что делаем вместо выдуманных чисел</div>
+      <ul>
+        <li>Сценарии уже автоматизированы в Playwright</li>
+        <li>Расчёт по Little's law и профили — в плане</li>
+        <li>Отчёт появится только с фактическими данными</li>
+      </ul>
+    </div>
+  </div>
+  <div class="band" style="margin-top:26px">Показывать «100K users» без прогона — значит соврать в отчёте. Мы этого не делаем.</div>
+  <span class="num">08</span>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <span class="tag">Часть 1 · Экономика</span>
+  <h2>Unit economics — гипотеза, не факт</h2>
+  <div class="grid3" style="flex:0">
+    <div class="card"><div class="kpi">15 000 ₸<small>ARPU, допущение</small></div></div>
+    <div class="card"><div class="kpi">~80 %<small>валовая маржа при допущениях</small></div></div>
+    <div class="card"><div class="kpi">2,5 мес<small>CAC payback, CAC — допущение</small></div></div>
+  </div>
+  <ul style="margin-top:32px">
+    <li>Инфраструктура: 5,8 тыс ₸ на 1K бизнесов, 210 тыс ₸ на 100K — модель, не замер</li>
+    <li>Главную маржу съедает WhatsApp, а не серверы</li>
+    <li>Платежи идут на кабинет заведения, комиссию KezekAI не берёт</li>
+    <li>AI-расходов нет: в продукте нет LLM-функций</li>
+  </ul>
+  <span class="num">09</span>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <span class="tag">Итог</span>
+  <h2>Что готово и что дальше</h2>
+  <div class="grid2">
+    <div>
+      <div class="list-title ok">Готово</div>
+      <ul>
+        <li>Рабочий продукт на kezekai.kz и в main</li>
+        <li>Контракт, миграции, 48 + 7 проверок</li>
+        <li>Публичный каталог и WhatsApp-адаптер</li>
+        <li>k3s, HTTPS и домен .kz</li>
+      </ul>
+    </div>
+    <div>
+      <div class="list-title no">Не готово</div>
+      <ul>
+        <li>Интервью, спрос и willingness to pay</li>
+        <li>Нагрузка 1K–100K и наблюдаемость</li>
+        <li>Оркестратор и телефонный канал</li>
+        <li>Оплата и живое WhatsApp-подключение</li>
+      </ul>
+    </div>
+  </div>
+  <div class="band" style="margin-top:26px">Ближайшие шаги: 15 интервью и 3 проверки спроса, OTel + нагрузка, автоматический деплой.</div>
+  <p style="margin-top:auto;color:var(--muted);font-size:18px">Репозиторий: github.com/Olzhas-KHusain/kezekAI · Демо: kezekai.kz</p>
+  <span class="num">10</span>
+</section>
+
+</body>
+</html>

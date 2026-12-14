@@ -1,0 +1,50 @@
+# Changelog
+
+Все даты — по Алматы (UTC+5). Записи описывают только то, что действительно влито в `main`. Ссылки ведут на Issues и коммиты GitHub.
+
+## 2.0.0 — 14.12.2026
+
+Публичный каталог, подготовка к рабочему домену, WhatsApp и справочник городов владельца.
+
+### Добавлено
+
+- Публичный каталог `/`: поиск по услуге и заведению, 10 фиксированных категорий, фильтр города, пагинация по 24 услуги. Кабинет перенесён на `/account`. ([#18](https://github.com/Olzhas-KHusain/kezekAI/issues/18), [046d8ff](https://github.com/Olzhas-KHusain/kezekAI/commit/046d8ff))
+- Справочник 90 городов из CSV владельца с ID и регионом; координаты только для однозначных совпадений, геолокация — предложение с подтверждением. ([#21](https://github.com/Olzhas-KHusain/kezekAI/issues/21), [30b2ada](https://github.com/Olzhas-KHusain/kezekAI/commit/30b2ada))
+- Адаптер WhatsApp Cloud API: подписка по одноразовому коду, проверка подписи webhook, очередь событий и напоминаний, отписка, отдельный worker. ([#16](https://github.com/Olzhas-KHusain/kezekAI/issues/16), [4d54300](https://github.com/Olzhas-KHusain/kezekAI/commit/4d54300))
+- Production-конфигурация: проверка HTTPS, cookie, ключа сессии и PostgreSQL, запрет seed вне тестов, read-only аудит развёртывания. ([#16](https://github.com/Olzhas-KHusain/kezekAI/issues/16))
+
+### Изменено
+
+- Владелец может создать личную запись в своём бизнесе и отменить её по общим правилам. ([#19](https://github.com/Olzhas-KHusain/kezekAI/issues/19), [21f20ff](https://github.com/Olzhas-KHusain/kezekAI/commit/21f20ff))
+- Дополнение имеет независимые цену и прибавку времени, включая 0 минут и 0 тенге. ([#19](https://github.com/Olzhas-KHusain/kezekAI/issues/19))
+- Минимальная длина пароля снижена до 8 символов для клиента, владельца и временного пароля сотрудника; обновлены контракт и UI. ([#21](https://github.com/Olzhas-KHusain/kezekAI/issues/21))
+
+### Исправлено
+
+- Демонстрационные каталоги больше не появляются при обычной регистрации; фикстуры разрешены только при `APP_ENV=test`. ([#20](https://github.com/Olzhas-KHusain/kezekAI/issues/20), [10e94d5](https://github.com/Olzhas-KHusain/kezekAI/commit/10e94d5))
+- Миграция `010_owner_cities` сохраняет прежний выбор города и имеет рабочий `downgrade`.
+
+### Инфраструктура
+
+- Манифесты k3s влиты в `main`: PostgreSQL с AppArmor-профилем, FastAPI и web за Traefik, Let's Encrypt. ([#13](https://github.com/Olzhas-KHusain/kezekAI/issues/13), [PR #15](https://github.com/Olzhas-KHusain/kezekAI/pull/15))
+
+## 1.0.0 — 13.12.2026
+
+Первая рабочая версия онлайн-записи.
+
+- Самостоятельная регистрация владельца, три шага настройки, три шаблона.
+- Каталог услуг с ценами и дополнениями, недельные графики и квалификации сотрудников.
+- Серверный расчёт, резерв одного сотрудника, подтверждение, переназначение, отмена и завершение задания.
+- Внутренний календарь, роли `admin`/`customer`/`employee`, приватность адреса клиента.
+- Alembic-миграции 001–007, OpenAPI 3.1, автогенерация типов, контрактные и браузерные тесты.
+- Публикация предыдущей сборки на `kezekai.kz` (Hetzner + k3s).
+
+## 0.1.0 — 12.12.2026
+
+- Каркас репозитория: README, SPEC, PLAN, PROGRESS, AGENTS.
+- 20 внешних скиллов и три проекта-специфичных скилла (`booking-rules`, `role-access`, `status-flow`).
+- PRD, архитектура, модель данных и контракт до начала кода.
+
+## Как читать этот файл
+
+Каждый выпуск соответствует Issue и PR. Если изменение не влито в `main`, оно здесь не появляется. Отсутствие записи о нагрузочных тестах, оплате или внешних пользователях означает, что этого ещё нет, а не что это забыли упомянуть. Журнал циклов обратной связи — в [docs/product/iterations.md](docs/product/iterations.md).

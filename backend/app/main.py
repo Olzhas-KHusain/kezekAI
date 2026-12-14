@@ -7,8 +7,9 @@ from fastapi.responses import JSONResponse
 
 from app.api import admin, auth, bookings, employee, public, whatsapp
 from app.config import settings
+from app.db import engine, initialize_database
 from app.discovery import router as discovery_router
-from app.db import initialize_database
+from app.telemetry import instrument
 
 API_PREFIX = "/api/v1"
 
@@ -26,6 +27,7 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "Idempotency-Key"],
+    expose_headers=["X-Trace-Id"],
 )
 
 
@@ -60,3 +62,6 @@ async def protect_session(request: Request, call_next):
     response = await call_next(request)
     response.headers["Cache-Control"] = "no-store"
     return response
+
+
+instrument(app, engine, API_PREFIX)

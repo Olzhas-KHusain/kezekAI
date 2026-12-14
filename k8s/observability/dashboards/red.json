@@ -1,0 +1,213 @@
+{
+  "title": "KezekAI · RED",
+  "uid": "kezekai-red",
+  "tags": [
+    "kezekai"
+  ],
+  "schemaVersion": 39,
+  "refresh": "30s",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "FastAPI · запросы/с",
+      "type": "timeseries",
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 0,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (endpoint,job) (rate(kezekai_http_duration_seconds_count{endpoint!=\"/health\"}[5m]))",
+          "legendFormat": "{{endpoint}} {{job}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 2,
+      "title": "FastAPI · 4xx/5xx в секунду",
+      "type": "timeseries",
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 12,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (endpoint,job) (rate(kezekai_http_duration_seconds_count{status_code=~\"4..\"}[5m]))",
+          "legendFormat": "{{endpoint}} {{job}} 4xx"
+        },
+        {
+          "refId": "B",
+          "expr": "sum by (endpoint,job) (rate(kezekai_http_duration_seconds_count{status_code=~\"5..\"}[5m]))",
+          "legendFormat": "{{endpoint}} {{job}} 5xx"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 3,
+      "title": "FastAPI · задержка по шаблону маршрута",
+      "type": "timeseries",
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 0,
+        "y": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.5, sum by (endpoint,job,le) (rate(kezekai_http_duration_seconds_bucket{endpoint!=\"/health\"}[5m])))",
+          "legendFormat": "p50 {{endpoint}} {{job}}"
+        },
+        {
+          "refId": "B",
+          "expr": "histogram_quantile(0.95, sum by (endpoint,job,le) (rate(kezekai_http_duration_seconds_bucket{endpoint!=\"/health\"}[5m])))",
+          "legendFormat": "p95 {{endpoint}} {{job}}"
+        },
+        {
+          "refId": "C",
+          "expr": "histogram_quantile(0.99, sum by (endpoint,job,le) (rate(kezekai_http_duration_seconds_bucket{endpoint!=\"/health\"}[5m])))",
+          "legendFormat": "p99 {{endpoint}} {{job}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 4,
+      "title": "Traefik · запросы/с",
+      "type": "timeseries",
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 12,
+        "y": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (router,job) (rate(traefik_router_requests_total[5m]))",
+          "legendFormat": "{{router}} {{job}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 5,
+      "title": "Traefik · 4xx/5xx в секунду",
+      "type": "timeseries",
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 0,
+        "y": 16
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (router,job) (rate(traefik_router_requests_total{code=~\"4..\"}[5m]))",
+          "legendFormat": "{{router}} {{job}} 4xx"
+        },
+        {
+          "refId": "B",
+          "expr": "sum by (router,job) (rate(traefik_router_requests_total{code=~\"5..\"}[5m]))",
+          "legendFormat": "{{router}} {{job}} 5xx"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 6,
+      "title": "Traefik · задержка по роутеру",
+      "type": "timeseries",
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 12,
+        "y": 16
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.5, sum by (router,le) (rate(traefik_router_request_duration_seconds_bucket[5m])))",
+          "legendFormat": "p50 {{router}}"
+        },
+        {
+          "refId": "B",
+          "expr": "histogram_quantile(0.95, sum by (router,le) (rate(traefik_router_request_duration_seconds_bucket[5m])))",
+          "legendFormat": "p95 {{router}}"
+        },
+        {
+          "refId": "C",
+          "expr": "histogram_quantile(0.99, sum by (router,le) (rate(traefik_router_request_duration_seconds_bucket[5m])))",
+          "legendFormat": "p99 {{router}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      }
+    }
+  ]
+}

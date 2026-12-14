@@ -25,3 +25,22 @@ patches:
       - op: add
         path: /data/WEB_ORIGIN
         value: https://kezekai.kz
+  - target: {kind: Deployment, name: api}
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value: {name: OTEL_EXPORTER_OTLP_ENDPOINT, value: "http://collector.observability.svc.cluster.local:4318"}
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value: {name: OTEL_SERVICE_NAME, value: kezekai-prod}
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: POD_UID
+          valueFrom:
+            fieldRef: {fieldPath: metadata.uid}
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: OTEL_RESOURCE_ATTRIBUTES
+          value: "service.instance.id=$(POD_UID)"

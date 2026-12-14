@@ -25,3 +25,6 @@ test = ["pytest>=8,<10", "jsonschema>=4", "PyYAML>=6"]
 
 [tool.setuptools.packages.find]
 include = ["app*"]
+
+[tool.setuptools.package-data]
+app = ["data/*.json", "data/*.md"]

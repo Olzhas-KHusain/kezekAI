@@ -20,7 +20,7 @@ This log records decisions, evidence gaps, and interventions. Do not silently tu
 ## Каталог услуг · Issue #18 (2026-12-14)
 
 - Подтверждено: общий каталог опубликованных бизнесов, поиск, фиксированные категории, город из справочника, ручной выбор и геолокация, до выбора показывать весь Казахстан, существующий поток записи сохраняется.
-- Ожидается ответ: предложенный перечень категорий и открытый источник городов/координат. Детали в `docs/plans/public-marketplace.md`.
+- Подтверждены все 10 предложенных категорий и открытый источник городов. Реализован GeoNames snapshot; геолокация вычисляет ближайший пункт локально с подтверждением. Детали в `docs/plans/public-marketplace.md`.
 
 - Product is universal across service and appointment-based businesses. This is not proof of shared needs or a validated market.
 - Work proceeds without waiting for interviews; none have been conducted yet (count 0).

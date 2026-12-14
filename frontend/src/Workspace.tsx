@@ -8,6 +8,7 @@ import { AdminPage } from './features/admin/AdminPage'
 import { EmployeePage } from './features/employee/EmployeePage'
 import { CustomerPage } from './features/customer/CustomerPage'
 import { Setup } from './features/onboarding/Setup'
+import { Catalog } from './features/public/Catalog'
 import { PublicBooking } from './features/public/PublicBooking'
 
 export function Workspace() {
@@ -25,10 +26,20 @@ export function Workspace() {
   if (user === undefined)
     return (
       <main>
-        {error ? <ErrorBox error={error} retry={() => location.reload()} /> : <p>Загружаем…</p>}
+        {error ? (
+          <ErrorBox error={error} retry={() => location.reload()} />
+        ) : (
+          <p>Загружаем…</p>
+        )}
       </main>
     )
-  if (!user && !slug) return location.pathname === '/setup' ? <Setup /> : <AuthScreen done={set} />
+  if (location.pathname === '/') return <Catalog />
+  if (!user && !slug)
+    return location.pathname === '/setup' ? (
+      <Setup />
+    ) : (
+      <AuthScreen done={set} />
+    )
   async function logout() {
     try {
       await api('/auth/logout', 'POST')
@@ -44,7 +55,8 @@ export function Workspace() {
         <div className="row">
           {user && (
             <>
-              <a href="/">{user.name}</a>
+              <a href="/">Каталог</a>
+              <a href="/account">{user.name}</a>
               <button className="link" onClick={logout}>
                 <LogOut size={16} />
                 Выйти

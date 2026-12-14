@@ -66,6 +66,7 @@ class Business(Base):
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
     name: Mapped[str] = mapped_column(String(200))
     slug: Mapped[str] = mapped_column(String(100), unique=True, index=True)
+    city_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     timezone: Mapped[str] = mapped_column(String(80), default="Asia/Almaty")
     address: Mapped[str | None] = mapped_column(String(500), nullable=True)
     mode: Mapped[str | None] = mapped_column(String(20))
@@ -102,6 +103,7 @@ class Service(Base):
         ForeignKey("businesses.id", ondelete="CASCADE"), index=True
     )
     name: Mapped[str] = mapped_column(String(180))
+    category: Mapped[str | None] = mapped_column(String(32), nullable=True)
     price_kzt: Mapped[int]
     addons: Mapped[list["Addon"]] = relationship(
         primaryjoin="and_(Service.id == Addon.service_id, Addon.active == True)",

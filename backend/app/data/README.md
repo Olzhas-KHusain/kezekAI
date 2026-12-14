@@ -1,0 +1,1 @@
+GeoNames Kazakhstan populated places, CC BY 4.0. Source https://download.geonames.org/export/dump/KZ.zip downloaded 2026-12-14. Attribution: https://www.geonames.org/ . Includes settlements as well as cities. Russian alias preferred when present; names may require correction. SHA256 of KZ.txt: 82a86c8a70094e085cc3aeb6f9447d9fee538589d77a1bdf77d3293571011d73

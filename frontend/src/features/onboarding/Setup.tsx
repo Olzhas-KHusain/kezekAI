@@ -97,7 +97,7 @@ export function Setup() {
         template: choice?.key,
         business_hours: hours,
       })
-      location.replace('/')
+      location.replace('/account')
     } catch (e) {
       fail(issue(e))
       setBusy(false)
@@ -107,7 +107,7 @@ export function Setup() {
     <>
       <header>
         <Brand />
-        <a href="/">Войти</a>
+        <a href="/account">Войти</a>
       </header>
       <main className="narrow">
         <Steps labels={steps} step={0} />

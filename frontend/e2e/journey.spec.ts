@@ -26,7 +26,7 @@ for (const width of [360, 1280]) {
       const date = new Date(Date.now() + 29 * 3600000).toISOString().slice(0, 10)
       const name = cleaning ? 'Aq Taza' : 'Qala Barber'
       const prefix = (cleaning ? 'cleaning' : 'barber') + '-' + width
-      await p.goto('/')
+      await p.goto('/account')
       await p.getByRole('link', { name: 'Создать бизнес' }).click()
       await click(p, template)
       await p.locator('[name=business_name]').fill(name)
@@ -117,7 +117,7 @@ for (const width of [360, 1280]) {
       await snap(p, prefix + '-admin')
       const staff = await browser.newPage(opts)
       staff.setDefaultTimeout(7500)
-      await staff.goto('/')
+      await staff.goto('/account')
       await staff.locator('[name=email]').fill(employee)
       await staff.locator('[name=password]').fill(secret)
       await click(staff, 'Войти')
@@ -128,7 +128,7 @@ for (const width of [360, 1280]) {
       await snap(staff, prefix + '-job')
       await click(staff, 'Завершить')
       await expect(staff.getByText('Завершено')).toBeVisible()
-      await c.goto('/')
+      await c.goto('/account')
       await expect(c.getByText('Завершено')).toBeVisible()
       await expect(c.getByText(/10:00–/)).toContainText(cleaning ? '12:00' : '10:45')
       await p.reload()

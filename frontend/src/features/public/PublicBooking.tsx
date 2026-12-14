@@ -28,7 +28,7 @@ export function PublicBooking({
   const profile = useData<S['PublicBusiness']>(base)
   const b = profile.data
   const [step, go] = useState(0),
-    [id, pick] = useState(''),
+    [id, pick] = useState(new URLSearchParams(location.search).get('service') || ''),
     [extras, set] = useState<string[]>([]),
     [day, date] = useState(localDay()),
     [slot, choose] = useState(''),
@@ -90,7 +90,7 @@ export function PublicBooking({
           {dateText(result.start_at)}, {time(result.start_at)}–{time(result.end_at)} ·{' '}
           {result.service_address}
         </p>
-        <a className="button" href="/">
+        <a className="button" href="/account">
           Мои записи
         </a>
       </div>

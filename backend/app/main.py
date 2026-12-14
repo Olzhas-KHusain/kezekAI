@@ -7,6 +7,7 @@ from fastapi.responses import JSONResponse
 
 from app.api import admin, auth, bookings, employee, public, whatsapp
 from app.config import settings
+from app.discovery import router as discovery_router
 from app.db import initialize_database
 
 API_PREFIX = "/api/v1"
@@ -33,6 +34,7 @@ def health():
     return {"status": "ok"}
 
 
+app.include_router(discovery_router, prefix=API_PREFIX)
 app.include_router(whatsapp.webhook)
 app.include_router(whatsapp.router, prefix=API_PREFIX)
 app.include_router(auth.router, prefix=API_PREFIX)

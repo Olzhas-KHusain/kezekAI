@@ -4,6 +4,7 @@ import { api, issue, useData, type S, type Hours } from '../../api'
 import { ErrorBox, Steps, Wait } from '../../components/Common'
 import { Schedule, Mode, steps } from '../onboarding/Setup'
 import { Team } from './Team'
+import { DiscoverySettings } from '../public/Catalog'
 import { Services } from './Services'
 import { Bookings } from './Bookings'
 
@@ -91,6 +92,7 @@ export function AdminPage() {
   }
   return (
     <>
+      <DiscoverySettings />
       {b.published ? (
         <>
           <div className="spread">

@@ -909,3 +909,7 @@ nav button[aria-pressed='true'] {
     transition: none !important;
   }
 }
+
+.catalog-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)); gap:20px; }
+.catalog-grid h2 { font-size:1.25rem; }
+.catalog-grid .button { margin-top:auto; }

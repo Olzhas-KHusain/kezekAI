@@ -57,6 +57,8 @@ kubectl -n kezekai-prod rollout status deployment/whatsapp-worker --timeout=120s
 
 Worker не стартует без полного набора WhatsApp-настроек. Масштабируйте его только после проверки webhook и утверждённого шаблона Meta.
 
+Вместо ручного `kubectl` можно запустить `Actions → Integrations secret`: workflow возьмёт непустые значения из Environment secrets (`prod` или `dev`), передаст их на ноду отдельным файлом `0600` и применит Secret `integrations`. Флаг `restart_api` перезапускает API, `start_whatsapp_worker` поднимает worker. Workflow не проверен с реальными ключами; при пустом наборе он завершается ошибкой до подключения к серверу.
+
 Dev требует собственных образов с тегом `:dev` из текущего checkout. На машине со сборочным Docker, если Docker отсутствует на сервере:
 
 ```bash

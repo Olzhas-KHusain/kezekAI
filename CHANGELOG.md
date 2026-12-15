@@ -24,6 +24,7 @@
 
 ### Инфраструктура
 
+- Добавлен workflow `Integrations secret`: применяет Secret `integrations` из GitHub Environment secrets через SSH, без значений в аргументах и логах. ([#48](https://github.com/Olzhas-KHusain/kezekAI/issues/48))
 - Добавлены k6-сценарии `smoke`, `load`, `stress`, `spike`, `soak` и workflow, который может запускать их только против dev. Методика, лимиты и результаты — в [docs/load-testing](docs/load-testing/README.md). ([#32](https://github.com/Olzhas-KHusain/kezekAI/issues/32), [PR #45](https://github.com/Olzhas-KHusain/kezekAI/pull/45))
 
 ## 2.0.0 — 14.12.2026

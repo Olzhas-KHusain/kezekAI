@@ -5,6 +5,12 @@
 - **Working branch:** `fix/load-workflow-32`
 - **Deadline:** 2026-12-17 23:59 Asia/Almaty (UTC+5)
 
+## 15 декабря 2026 — секреты интеграций через Actions (#48)
+
+Добавлен workflow `Integrations secret` и `scripts/sync-integrations.sh`: значения берутся из GitHub Environment secrets (`prod`/`dev`), передаются на ноду отдельным файлом с правами `0600` (не аргументом команды и не через env в `ps`), применяются как Secret `integrations`, после чего API перезапускается для подхвата `envFrom`. `whatsapp-worker` поднимается только явным флагом, по умолчанию остаётся на нуле реплик.
+
+Workflow проверен только статически: `bash -n scripts/sync-integrations.sh`, разбор YAML. С реальными значениями не запускался — ключей нет; при пустом наборе завершится ошибкой до подключения к серверу. Ручной порядок в `k8s/README.md` сохранён.
+
 ## 15 декабря 2026 — нагрузочные тесты (#32)
 
 Добавлены k6-сценарии `smoke`, `load`, `stress`, `spike`, `soak` для публичного чтения dev-сайта и workflow `Load tests (dev)` с жёсткой проверкой адреса `https://dev.kezekai.kz`. Сценарии лежат в `load/`, методика и ограничения — в `docs/load-testing/README.md`. Влиты в `main` через [PR #45](https://github.com/Olzhas-KHusain/kezekAI/pull/45).

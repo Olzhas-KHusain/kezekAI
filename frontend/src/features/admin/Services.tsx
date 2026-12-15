@@ -2,16 +2,18 @@ import { useState, type FormEvent } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 import { api, issue, money, type S, type Service } from '../../api'
 import { Empty, ErrorBox } from '../../components/Common'
+import { useI18n } from '../../i18n'
 
 function Price({ value, prefix = '' }: { value?: S['AddonInput']; prefix?: string }) {
+  const { t } = useI18n()
   return (
     <div className="fields">
       <label>
-        Название
+        {t('services.name')}
         <input name={prefix + 'name'} maxLength={160} required defaultValue={value?.name} />
       </label>
       <label>
-        Цена, ₸
+        {t('services.price')}
         <input
           name={prefix + 'price_kzt'}
           type="number"
@@ -21,7 +23,7 @@ function Price({ value, prefix = '' }: { value?: S['AddonInput']; prefix?: strin
         />
       </label>
       <label>
-        {prefix ? "Дополнительные минуты (0 — без увеличения времени)" : "Минуты"}
+        {t(prefix ? 'services.addonMinutes' : 'services.minutes')}
         <input
           name={prefix + 'duration_minutes'}
           type="number"
@@ -35,6 +37,7 @@ function Price({ value, prefix = '' }: { value?: S['AddonInput']; prefix?: strin
   )
 }
 function Editor({ item, close }: { item?: Service; close: (saved: boolean) => void }) {
+  const { t } = useI18n()
   const [extras, add] = useState(
     (item?.addons || []).map((x) => ({ key: x.id, value: x as S['AddonInput'] | undefined })),
   )
@@ -69,14 +72,14 @@ function Editor({ item, close }: { item?: Service; close: (saved: boolean) => vo
   }
   return (
     <form onSubmit={submit} className="card stack">
-      <h3>{item ? 'Изменить услугу' : 'Новая услуга'}</h3>
+      <h3>{t(item ? 'services.editTitle' : 'services.newTitle')}</h3>
       <Price value={item} />
       <label>
-        Описание
+        {t('services.description')}
         <input name="description" defaultValue={item?.description || ''} maxLength={4000} />
       </label>
       <label>
-        Перерыв после услуги, мин
+        {t('services.buffer')}
         <input
           name="buffer"
           required
@@ -87,30 +90,30 @@ function Editor({ item, close }: { item?: Service; close: (saved: boolean) => vo
         />
       </label>
       <label>
-        Онлайн-оплата
+        {t('services.payment')}
         <select name="payment_mode" defaultValue={item?.payment_mode || 'none'}>
-          <option value="none">Без онлайн-оплаты</option>
-          <option value="full">Полная оплата онлайн</option>
-          <option value="deposit">Предоплата</option>
+          <option value="none">{t('services.paymentNone')}</option>
+          <option value="full">{t('services.paymentFull')}</option>
+          <option value="deposit">{t('services.paymentDeposit')}</option>
         </select>
       </label>
       <label>
-        Предоплата, ₸ (только для режима предоплаты)
+        {t('services.deposit')}
         <input
           name="deposit_kzt"
           type="number"
           min="1"
           defaultValue={item?.deposit_kzt || ''}
-          placeholder="Например, 3000"
+          placeholder={t('services.depositPlaceholder')}
         />
       </label>
       {extras.map((x, i) => (
         <fieldset className="stack" key={x.key}>
-          <legend>Дополнение {i + 1}</legend>
+          <legend>{t('services.addonLegend', { n: i + 1 })}</legend>
           <Price prefix={x.key} value={x.value} />
           <button type="button" className="link" onClick={() => add(extras.filter((y) => y !== x))}>
             <Trash2 size={16} />
-            Удалить дополнение
+            {t('services.removeAddon')}
           </button>
         </fieldset>
       ))}
@@ -120,19 +123,20 @@ function Editor({ item, close }: { item?: Service; close: (saved: boolean) => vo
         onClick={() => add([...extras, { key: crypto.randomUUID(), value: undefined }])}
       >
         <Plus size={17} />
-        Добавить дополнение
+        {t('services.addAddon')}
       </button>
       <ErrorBox error={error} />
       <div className="row">
-        <button disabled={busy}>Сохранить услугу</button>
+        <button disabled={busy}>{t('services.save')}</button>
         <button type="button" className="link" onClick={() => close(false)}>
-          Отмена
+          {t('common.cancel')}
         </button>
       </div>
     </form>
   )
 }
 export function Services({ items, refresh }: { items: Service[]; refresh: () => void }) {
+  const { t } = useI18n()
   const [edit, set] = useState<Service | 'new'>()
   if (edit)
     return (
@@ -149,33 +153,31 @@ export function Services({ items, refresh }: { items: Service[]; refresh: () => 
       <div>
         <button onClick={() => set('new')}>
           <Plus size={16} />
-          Добавить услугу
+          {t('services.add')}
         </button>
       </div>
-      {!items.length && <Empty>Добавьте первую услугу, чтобы открыть запись</Empty>}
+      {!items.length && <Empty>{t('services.empty')}</Empty>}
       {items.map((s) => (
         <article className="card spread" key={s.id}>
           <div>
             <h3>{s.name}</h3>
-            <p>
-              {s.duration_minutes} мин · Перерыв {s.buffer_minutes} мин
-            </p>
+            <p>{t('services.meta', { duration: s.duration_minutes, buffer: s.buffer_minutes })}</p>
             <p>
               {s.payment_mode === 'full'
-                ? 'Полная оплата онлайн'
+                ? t('services.paymentFull')
                 : s.payment_mode === 'deposit'
-                  ? 'Предоплата ' + money(s.deposit_kzt || 0)
-                  : 'Оплата на месте'}
+                  ? t('services.depositAmount', { amount: money(s.deposit_kzt || 0) })
+                  : t('services.paymentOnsite')}
             </p>
             {s.addons.map((a) => (
               <p key={a.id}>
-                + {a.name} · {a.duration_minutes} мин · {money(a.price_kzt)}
+                + {a.name} · {t('common.min', { n: a.duration_minutes })} · {money(a.price_kzt)}
               </p>
             ))}
           </div>
           <strong>{money(s.price_kzt)}</strong>
           <button className="soft" onClick={() => set(s)}>
-            Изменить
+            {t('services.edit')}
           </button>
         </article>
       ))}

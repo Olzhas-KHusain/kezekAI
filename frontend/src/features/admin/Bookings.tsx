@@ -2,9 +2,11 @@ import { useState } from 'react'
 import { api, issue, localDay, shift, format, dateText, time, money, useData, type S } from '../../api'
 import { Empty, Pill, Wait, ErrorBox } from '../../components/Common'
 import { ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react'
+import { useI18n } from '../../i18n'
 type Row = S['AdminBooking']
 type Props = { team: S['TeamMember'][] }
 function Record({ row: b, team, refresh }: Props & { row: Row; refresh: () => void }) {
+  const { t } = useI18n()
   const path = '/admin/bookings/' + b.id
   const [open, set] = useState(false),
     [id, pick] = useState(''),
@@ -48,21 +50,29 @@ function Record({ row: b, team, refresh }: Props & { row: Row; refresh: () => vo
               {b.service_name} · {money(b.total_price_kzt)}
             </h3>
             <p>
-              {b.customer_name} · {b.duration_minutes} мин {b.addons.map((x) => ' + ' + x.name).join('')}
+              {b.customer_name} · {t('common.min', { n: b.duration_minutes })}{' '}
+              {b.addons.map((x) => ' + ' + x.name).join('')}
             </p>
             <p>{b.service_address}</p>
             {b.payment_required_kzt > 0 && (
               <p>
                 {b.payment_status === 'paid'
-                  ? 'Оплачено ' + money(b.payment_required_kzt)
+                  ? t('bookings.paid', { amount: money(b.payment_required_kzt) })
                   : b.payment_status === 'pending'
-                    ? 'Ожидает оплаты ' +
-                      money(b.payment_required_kzt) +
-                      (b.payment_expires_at ? ' до ' + time(b.payment_expires_at) : '')
-                    : 'Оплата не поступила'}
+                    ? b.payment_expires_at
+                      ? t('bookings.pendingUntil', {
+                          amount: money(b.payment_required_kzt),
+                          time: time(b.payment_expires_at),
+                        })
+                      : t('bookings.pending', { amount: money(b.payment_required_kzt) })
+                    : t('bookings.unpaid')}
               </p>
             )}
-            <small>Исполнитель — {team.find((m) => m.id === b.employee_user_id)?.name}</small>
+            <small>
+              {t('bookings.performer', {
+                name: team.find((m) => m.id === b.employee_user_id)?.name || '',
+              })}
+            </small>
           </div>
         </div>
         <Pill status={b.job_status === 'in_progress' ? 'in_progress' : b.status} />
@@ -71,11 +81,15 @@ function Record({ row: b, team, refresh }: Props & { row: Row; refresh: () => vo
         <div className="row">
           {!unpaid && (
             <button className="soft" onClick={() => set(!open)}>
-              {open ? 'Свернуть' : assigned ? 'Сменить исполнителя' : 'Выбрать исполнителя'}
+              {open
+                ? t('bookings.collapse')
+                : assigned
+                  ? t('bookings.changePerformer')
+                  : t('bookings.choosePerformer')}
             </button>
           )}
           <button disabled={busy} className="link danger" onClick={() => action('cancel')}>
-            Отменить запись
+            {t('bookings.cancelBooking')}
           </button>
         </div>
       )}
@@ -84,11 +98,11 @@ function Record({ row: b, team, refresh }: Props & { row: Row; refresh: () => vo
           state.data.length ? (
             <div className="row">
               <label>
-                Исполнитель
+                {t('bookings.performerLabel')}
                 <select value={chosen} onChange={(e) => pick(e.target.value)}>
                   {!state.data.some((x) => x.employee_user_id === chosen) && (
                     <option value={chosen} disabled>
-                      Выберите сотрудника
+                      {t('bookings.chooseEmployee')}
                     </option>
                   )}
                   {state.data.map((m) => (
@@ -106,11 +120,11 @@ function Record({ row: b, team, refresh }: Props & { row: Row; refresh: () => vo
                 }
                 onClick={() => action(assigned ? 'reassign' : 'confirm')}
               >
-                {assigned ? 'Переназначить' : 'Подтвердить'}
+                {assigned ? t('bookings.reassign') : t('bookings.confirm')}
               </button>
             </div>
           ) : (
-            <Empty>Нет свободных сотрудников на это время</Empty>
+            <Empty>{t('bookings.noEmployees')}</Empty>
           )
         ) : (
           <Wait state={state} />
@@ -120,6 +134,7 @@ function Record({ row: b, team, refresh }: Props & { row: Row; refresh: () => vo
   )
 }
 export function Bookings({ team, calendar }: Props & { calendar: boolean }) {
+  const { t } = useI18n()
   const [day, set] = useState(localDay()),
     state = useData<Row[]>('/admin/bookings')
   if (!state.data) return <Wait state={state} />
@@ -128,24 +143,32 @@ export function Bookings({ team, calendar }: Props & { calendar: boolean }) {
   return (
     <section className="stack">
       <div className="spread">
-        <h2>{calendar ? dateText(day) : 'Все записи'}</h2>
+        <h2>{calendar ? dateText(day) : t('bookings.all')}</h2>
         <div className="row">
           {calendar && (
             <>
-              <button className="soft" aria-label="Неделей раньше" onClick={() => set(shift(day, -7))}>
+              <button
+                className="soft"
+                aria-label={t('bookings.prevWeek')}
+                onClick={() => set(shift(day, -7))}
+              >
                 <ChevronLeft />
               </button>
               <button className="soft" onClick={() => set(localDay())}>
-                Сегодня
+                {t('common.today')}
               </button>
-              <button className="soft" aria-label="Неделей позже" onClick={() => set(shift(day, 7))}>
+              <button
+                className="soft"
+                aria-label={t('bookings.nextWeek')}
+                onClick={() => set(shift(day, 7))}
+              >
                 <ChevronRight />
               </button>
             </>
           )}
           <button className="link" onClick={state.reload}>
             <RefreshCw size={16} />
-            Обновить
+            {t('common.refresh')}
           </button>
         </div>
       </div>
@@ -166,11 +189,7 @@ export function Bookings({ team, calendar }: Props & { calendar: boolean }) {
           ))}
         </div>
       )}
-      {!rows.length && (
-        <Empty>
-          {calendar ? 'На этот день записей нет' : 'Заявки появятся здесь после записи клиента'}
-        </Empty>
-      )}
+      {!rows.length && <Empty>{calendar ? t('bookings.emptyDay') : t('bookings.emptyAll')}</Empty>}
       {rows.map((row) => (
         <Record row={row} key={row.id} team={team} refresh={state.reload} />
       ))}

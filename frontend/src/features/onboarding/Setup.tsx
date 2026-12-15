@@ -1,14 +1,25 @@
 import { useState, type FormEvent } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { api, issue, useData, week, type S, type Hours } from '../../api'
-import { Steps, Brand, Wait, ErrorBox } from '../../components/Common'
+import { Steps, Brand, Wait, ErrorBox, LangSwitch } from '../../components/Common'
+import { useI18n, type Key } from '../../i18n'
 import { Credentials } from '../auth/AuthForm'
 
-const names = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
+const dayKeys: Key[] = [
+  'weekday.0',
+  'weekday.1',
+  'weekday.2',
+  'weekday.3',
+  'weekday.4',
+  'weekday.5',
+  'weekday.6',
+]
 export function Schedule({ value, change }: { value: Hours[]; change: (v: Hours[]) => void }) {
+  const { t } = useI18n()
   return (
     <div className="hours">
-      {names.map((name, weekday) => {
+      {dayKeys.map((key, weekday) => {
+        const name = t(key)
         const h = value.find((day) => day.weekday === weekday)
         const rest = value.filter((day) => day.weekday !== weekday)
         return (
@@ -26,7 +37,7 @@ export function Schedule({ value, change }: { value: Hours[]; change: (v: Hours[
                 {(['opens_at', 'closes_at'] as const).map((field, i) => (
                   <input
                     key={field}
-                    aria-label={name + (i ? ' до' : ' с')}
+                    aria-label={t(i ? 'schedule.to' : 'schedule.from', { day: name })}
                     type="time"
                     required
                     value={h[field].slice(0, 5)}
@@ -35,7 +46,7 @@ export function Schedule({ value, change }: { value: Hours[]; change: (v: Hours[
                 ))}
               </>
             ) : (
-              <small>Выходной</small>
+              <small>{t('schedule.dayOff')}</small>
             )}
           </div>
         )
@@ -52,32 +63,34 @@ export function Mode({
   set: (m: S['Business']['mode']) => void
   address?: string | null
 }) {
+  const { t } = useI18n()
   return (
     <>
       <label>
-        Где оказываете услуги
+        {t('setup.where')}
         <select value={mode} onChange={(e) => set(e.target.value as typeof mode)}>
-          <option value="at_business">В заведении</option>
-          <option value="at_customer">С выездом к клиенту</option>
+          <option value="at_business">{t('setup.atBusiness')}</option>
+          <option value="at_customer">{t('setup.atCustomer')}</option>
         </select>
       </label>
       {mode === 'at_business' && (
         <label>
-          Адрес заведения
+          {t('setup.address')}
           <input
             name="address"
             required
             maxLength={500}
             defaultValue={address || ''}
-            placeholder="Город, улица и дом"
+            placeholder={t('setup.addressPlaceholder')}
           />
         </label>
       )}
     </>
   )
 }
-export const steps = ['Бизнес', 'Услуги', 'Команда']
+export const stepKeys = ['step.business', 'step.services', 'step.team'] as const
 export function Setup() {
+  const { t } = useI18n()
   const options = useData<S['Template'][]>('/public/templates')
   const [choice, choose] = useState<S['Template']>(),
     [mode, setMode] = useState<S['Business']['mode']>('at_business')
@@ -107,28 +120,31 @@ export function Setup() {
     <>
       <header>
         <Brand />
-        <a href="/account">Войти</a>
+        <div className="row">
+          <LangSwitch />
+          <a href="/account">{t('nav.login')}</a>
+        </div>
       </header>
       <main className="narrow">
-        <Steps labels={steps} step={0} />
-        <h1>Ваш бизнес</h1>
+        <Steps labels={stepKeys.map((k) => t(k))} step={0} />
+        <h1>{t('setup.title')}</h1>
         <form className="stack card" onSubmit={create}>
-          <h3>С чего начнём?</h3>
-          <p>Выберите тип бизнеса. На следующем шаге укажите свои услуги, цены и длительность.</p>
+          <h3>{t('setup.startQuestion')}</h3>
+          <p>{t('setup.startHint')}</p>
           {options.data ? (
             <div className="row">
-              {[...options.data, undefined].map((t) => (
+              {[...options.data, undefined].map((tpl) => (
                 <button
-                  key={t?.key || 'empty'}
+                  key={tpl?.key || 'empty'}
                   type="button"
-                  aria-pressed={choice === t}
+                  aria-pressed={choice === tpl}
                   className="soft"
                   onClick={() => {
-                    choose(t)
-                    setMode(t?.mode || 'at_business')
+                    choose(tpl)
+                    setMode(tpl?.mode || 'at_business')
                   }}
                 >
-                  {t?.name || 'С нуля'}
+                  {tpl?.name || t('setup.fromScratch')}
                 </button>
               ))}
             </div>
@@ -136,11 +152,11 @@ export function Setup() {
             <Wait state={options} />
           )}
           <label>
-            Название бизнеса
+            {t('setup.businessName')}
             <input name="business_name" maxLength={160} required />
           </label>
           <label>
-            Адрес страницы
+            {t('setup.slug')}
             <input
               name="slug"
               pattern="[a-z0-9]+(-[a-z0-9]+)*"
@@ -148,16 +164,16 @@ export function Setup() {
               maxLength={100}
               placeholder="arman-studio"
             />
-            <small>/book/… · Строчные латинские буквы, цифры и дефис</small>
+            <small>{t('setup.slugHint')}</small>
           </label>
           <Mode mode={mode} set={setMode} />
-          <h3>Рабочие часы · Алматы</h3>
+          <h3>{t('setup.hours')}</h3>
           <Schedule value={hours} change={setHours} />
-          <h3>Аккаунт владельца</h3>
+          <h3>{t('setup.ownerAccount')}</h3>
           <Credentials register />
           <ErrorBox error={error} />
           <button disabled={busy}>
-            Перейти к услугам <ArrowRight size={17} />
+            {t('setup.toServices')} <ArrowRight size={17} />
           </button>
         </form>
       </main>

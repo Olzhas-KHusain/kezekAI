@@ -84,7 +84,7 @@ def reverse_city(lat: float, lon: float) -> str | None:
                 "lon": f"{lon:.6f}",
                 "key": settings.twogis_api_key,
                 "fields": "items.adm_div",
-                "locale": "ru",
+                "locale": settings.twogis_locale,
             },
             timeout=settings.twogis_timeout_seconds,
         )

@@ -5,6 +5,14 @@
 - **Working branch:** `fix/load-workflow-32`
 - **Deadline:** 2026-12-17 23:59 Asia/Almaty (UTC+5)
 
+## 15 декабря 2026 — отчёт о кластере без Grafana (#52)
+
+Владелец не может войти в Grafana и на сервер по SSH: пароль `root` неизвестен, доступ только по ключу из GitHub Actions. Добавлен dispatch-workflow `Cluster report`: он использует существующие `prod`-secrets, выполняет read-only команды (`kubectl get`, `kubectl top`, `promtool query`) и сохраняет отчёт артефактом. Секреты не читаются и не печатаются; проверяется только наличие `integrations` по имени.
+
+Метрики: CPU и память `api`/`postgres` в `kezekai-dev`, доля throttling (`container_cpu_cfs_throttled_periods_total` к `container_cpu_cfs_periods_total`), рестарты подов. Это закрывает USE-часть отчёта без входа в Grafana.
+
+Проверки: `bash -n scripts/cluster-report.sh`, разбор YAML. Живой отчёт будет приложен после запуска workflow.
+
 ## 15 декабря 2026 — секреты интеграций через Actions (#48)
 
 Добавлен workflow `Integrations secret` и `scripts/sync-integrations.sh`: значения берутся из GitHub Environment secrets (`prod`/`dev`), передаются на ноду отдельным файлом с правами `0600` (не аргументом команды и не через env в `ps`), применяются как Secret `integrations`, после чего API перезапускается для подхвата `envFrom`. `whatsapp-worker` поднимается только явным флагом, по умолчанию остаётся на нуле реплик.

@@ -70,13 +70,17 @@ kubectl -n kezekai-prod create secret generic integrations \
   --from-literal=PAYMENTS_ENCRYPTION_KEY=... \
   --from-literal=PUBLIC_API_URL=https://kezekai.kz/api/v1 \
   --from-literal=TWOGIS_API_KEY=...
+# Telegram — основной канал уведомлений:
+kubectl -n kezekai-prod scale deployment/telegram-worker --replicas=1
+kubectl -n kezekai-prod rollout status deployment/telegram-worker --timeout=120s
+# WhatsApp — только после утверждения шаблона Meta:
 kubectl -n kezekai-prod scale deployment/whatsapp-worker --replicas=1
 kubectl -n kezekai-prod rollout status deployment/whatsapp-worker --timeout=120s
 ```
 
 Worker не стартует без полного набора WhatsApp-настроек. Масштабируйте его только после проверки webhook и утверждённого шаблона Meta.
 
-Вместо ручного `kubectl` можно запустить `Actions → Integrations secret`: workflow возьмёт непустые значения из Environment secrets (`prod` или `dev`), передаст их на ноду отдельным файлом `0600` и применит Secret `integrations`. Флаг `restart_api` перезапускает API, `start_whatsapp_worker` поднимает worker. Workflow не проверен с реальными ключами; при пустом наборе он завершается ошибкой до подключения к серверу.
+Вместо ручного `kubectl` можно запустить `Actions → Integrations secret`: workflow возьмёт непустые значения из Environment secrets (`prod` или `dev`), передаст их на ноду отдельным файлом `0600` и применит Secret `integrations`. Флаг `restart_api` перезапускает API, `start_telegram_worker` поднимает telegram-worker, `start_whatsapp_worker` поднимает whatsapp-worker. Workflow не проверен с реальными ключами; при пустом наборе он завершается ошибкой до подключения к серверу.
 
 Диагностика без SSH-ключа и без Grafana: `Actions → Cluster report`. Workflow выполняет read-only команды на ноде (`kubectl get`, `kubectl top`, `promtool query`) и сохраняет отчёт артефактом: поды, CPU, память, доля throttling для `kezekai-dev`, наличие Secret `integrations` по имени. Значения секретов не читаются.
 

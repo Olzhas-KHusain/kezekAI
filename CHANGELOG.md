@@ -14,6 +14,7 @@
 - Определение города в публичном каталоге через 2GIS Catalog API (`GET /api/v1/public/geocode`) с прежним локальным fallback; без ключа и при ошибке провайдера возвращается `city_id: null`. На момент PR живой 2GIS не проверялся; проверен 15.12.2026 после получения ключа. ([#36](https://github.com/Olzhas-KHusain/kezekAI/issues/36), [PR #38](https://github.com/Olzhas-KHusain/kezekAI/pull/38))
 - В k3s добавлены Deployment `whatsapp-worker` (по умолчанию 0 реплик), необязательный Secret `integrations` и сетевое правило для PostgreSQL. Живая доставка WhatsApp не проверялась. ([#37](https://github.com/Olzhas-KHusain/kezekAI/issues/37), [PR #38](https://github.com/Olzhas-KHusain/kezekAI/pull/38))
 - Перед выкладкой `scripts/deploy-k3s.sh` снимает и проверяет `pg_dump -Fc`; дамп с контрольной суммой хранится на сервере в `/var/backups/kezekai`. ([#41](https://github.com/Olzhas-KHusain/kezekAI/issues/41), [PR #42](https://github.com/Olzhas-KHusain/kezekAI/pull/42))
+- Telegram становится основным каналом уведомлений: подписка по одноразовому коду и ссылке `/start`, отписка `/stop`, очередь доставок и напоминаний, worker на long polling без публичного webhook и шаблонов. WhatsApp остаётся необязательным. Живая проверка на локальном стенде с @kezekAI_bot прошла. ([#70](https://github.com/Olzhas-KHusain/kezekAI/issues/70), [PR #73](https://github.com/Olzhas-KHusain/kezekAI/pull/73))
 
 ### Исправлено
 
@@ -28,6 +29,7 @@
 
 - Добавлен workflow `Cluster report`: read-only отчёт о подах, CPU, памяти и throttling из Prometheus без входа в Grafana. ([#52](https://github.com/Olzhas-KHusain/kezekAI/issues/52))
 - Добавлен workflow `Integrations secret`: применяет Secret `integrations` из GitHub Environment secrets через SSH, без значений в аргументах и логах. ([#48](https://github.com/Olzhas-KHusain/kezekAI/issues/48))
+- В k3s добавлен Deployment `telegram-worker` (по умолчанию 0 реплик); workflow `Integrations secret` получил поле `start_telegram_worker` и секреты `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`. ([#70](https://github.com/Olzhas-KHusain/kezekAI/issues/70), [PR #73](https://github.com/Olzhas-KHusain/kezekAI/pull/73))
 - Добавлены k6-сценарии `smoke`, `load`, `stress`, `spike`, `soak` и workflow, который может запускать их только против dev. Методика, лимиты и результаты — в [docs/load-testing](docs/load-testing/README.md). ([#32](https://github.com/Olzhas-KHusain/kezekAI/issues/32), [PR #45](https://github.com/Olzhas-KHusain/kezekAI/pull/45))
 
 ## 2.0.0 — 14.12.2026

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { LogOut } from 'lucide-react'
 import { api, issue, RequestError, type User } from './api'
-import { WhatsAppSettings } from './features/WhatsAppSettings'
+import { NotificationSettings } from './features/NotificationSettings'
 import { Brand, ErrorBox } from './components/Common'
 import { AuthScreen } from './features/auth/AuthForm'
 import { AdminPage } from './features/admin/AdminPage'
@@ -77,7 +77,7 @@ export function Workspace() {
       <main>
         <ErrorBox error={error} />
         {user && user.role !== 'employee' && !slug && !payment && !catalog && (
-          <WhatsAppSettings />
+          <NotificationSettings />
         )}
         {payment ? (
           <PaymentSimulator id={payment} />

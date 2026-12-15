@@ -13,7 +13,7 @@
 
 ## Выкладка через GitHub Actions
 
-Настройка секретов, доступа и rollback описана в [infra/README.md](../infra/README.md#github-actions). Теги в Kustomize предназначены для ручного bootstrap. После начала выкладки через CI применяйте изменения конфигурации с сохранением текущих GHCR digest и pull policy, иначе `kubectl apply -k` вернёт старые ссылки на локальные образы.
+Настройка секретов, доступа и rollback описана в [infra/README.md](../infra/README.md#github-actions). Теги в Kustomize предназначены для ручного bootstrap. Выкладка через CI сама рендерит overlay (`kubectl kustomize k8s/<env>`), подставляет digest текущей сборки, применяет манифесты и только потом патчит образы, поэтому изменения в `k8s/` доезжают до кластера без ручного `kubectl apply -k`. При ручном применении сохраняйте текущие GHCR digest и pull policy, иначе `kubectl apply -k` вернёт старые ссылки на локальные образы.
 
 Перед патчем Deployment скрипт `scripts/deploy-k3s.sh` снимает `pg_dump -Fc` с PostgreSQL целевого namespace и проверяет дамп через `pg_restore -l`. Файл лежит на сервере в `/var/backups/kezekai/<namespace>-<UTC>.dump`, рядом `.sha256`; каталог можно переопределить переменной `BACKUP_DIR`. Если дамп пустой или не читается, выкладка останавливается до изменения API. Храните дампы не меньше 14 дней и удаляйте старые вручную, следя за свободным местом на ноде.
 

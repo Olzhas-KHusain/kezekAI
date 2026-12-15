@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { api, issue, useData } from '../api'
 import { ErrorBox } from '../components/Common'
+import { useI18n } from '../i18n'
 
 type Preferences = { available: boolean; subscribed: boolean }
 
 function Telegram() {
+  const { t } = useI18n()
   const state = useData<Preferences>('/notifications/telegram')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -33,32 +35,27 @@ function Telegram() {
   }
   return (
     <details className="card">
-      <summary>Уведомления Telegram</summary>
+      <summary>{t('notif.telegram')}</summary>
       {!state.data.available ? (
-        <p>Telegram ещё не подключён.</p>
+        <p>{t('notif.notConnected')}</p>
       ) : state.data.subscribed ? (
-        <p>Уведомления о записях включены.</p>
+        <p>{t('notif.enabled')}</p>
       ) : (
-        <p>
-          Чтобы получать сообщения о записях и напоминания, нажмите «Подключить
-          Telegram» и нажмите «Старт» в боте.
-        </p>
+        <p>{t('notif.telegramHint')}</p>
       )}
       {state.data.available && (
         <button className="soft" disabled={busy} onClick={update}>
-          {state.data.subscribed
-            ? 'Отключить уведомления'
-            : 'Подключить Telegram'}
+          {state.data.subscribed ? t('notif.disconnect') : t('notif.connectTelegram')}
         </button>
       )}
       {url && !state.data.subscribed && (
         <p>
           <a href={url} target="_blank" rel="noreferrer">
-            Открыть Telegram и нажать «Старт»
+            {t('notif.openTelegram')}
           </a>
           {' · '}
           <button className="link" onClick={state.reload}>
-            Проверить подключение
+            {t('notif.check')}
           </button>
         </p>
       )}
@@ -68,6 +65,7 @@ function Telegram() {
 }
 
 function WhatsApp() {
+  const { t } = useI18n()
   const state = useData<Preferences>('/notifications/whatsapp')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -96,28 +94,23 @@ function WhatsApp() {
   }
   return (
     <details className="card">
-      <summary>Уведомления WhatsApp</summary>
+      <summary>{t('notif.whatsapp')}</summary>
       {state.data.subscribed ? (
-        <p>Уведомления о записях включены.</p>
+        <p>{t('notif.enabled')}</p>
       ) : (
-        <p>
-          Чтобы получать сообщения о записях и напоминания, подтвердите согласие
-          со своего номера WhatsApp.
-        </p>
+        <p>{t('notif.whatsappHint')}</p>
       )}
       <button className="soft" disabled={busy} onClick={update}>
-        {state.data.subscribed
-          ? 'Отключить уведомления'
-          : 'Получить ссылку для подключения'}
+        {state.data.subscribed ? t('notif.disconnect') : t('notif.getLink')}
       </button>
       {url && !state.data.subscribed && (
         <p>
           <a href={url} target="_blank" rel="noreferrer">
-            Открыть WhatsApp и отправить код
+            {t('notif.openWhatsapp')}
           </a>
           {' · '}
           <button className="link" onClick={state.reload}>
-            Проверить подключение
+            {t('notif.check')}
           </button>
         </p>
       )}

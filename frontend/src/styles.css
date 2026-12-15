@@ -261,6 +261,41 @@ header .row a {
   flex-shrink: 0;
   display: block;
 }
+.lang-switch {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid #d5ded9;
+  border-radius: 999px;
+  background: white;
+  flex-shrink: 0;
+}
+.lang-switch button {
+  border: 0;
+  background: transparent;
+  color: #4c6a60;
+  font-size: 11.5px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  min-height: 28px;
+  padding: 5px 8px;
+  border-radius: 999px;
+}
+.lang-switch button:hover {
+  background: var(--pale);
+  color: var(--green);
+}
+.lang-switch button[aria-pressed='true'],
+.lang-switch button[aria-pressed='true']:hover {
+  background: var(--ink);
+  color: var(--lime);
+}
+.auth-lang {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 14px;
+}
 main {
   max-width: 1120px;
   margin: auto;
@@ -811,6 +846,10 @@ nav button[aria-pressed='true'] {
     width: 30px;
     height: 30px;
     margin-right: 6px;
+  }
+  .lang-switch button {
+    padding: 4px 6px;
+    font-size: 11px;
   }
   .row,
   .spread {

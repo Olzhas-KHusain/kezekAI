@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import { api, issue, time, money, dateText, useData, type Booking } from '../../api'
 import { Empty, Pill, Wait, ErrorBox } from '../../components/Common'
+import { useI18n } from '../../i18n'
 export function CustomerPage() {
+  const { t } = useI18n()
   const state = useData<Booking[]>('/bookings/mine')
   const [error, fail] = useState(''),
     [busy, set] = useState(false),
@@ -28,7 +30,7 @@ export function CustomerPage() {
         'POST',
       )
       if (payment.redirect_url) location.assign(payment.redirect_url)
-      else fail('Платёжный сервис не вернул ссылку на оплату')
+      else fail(t('customer.noPaymentLink'))
     } catch (e) {
       fail(issue(e))
       state.reload()
@@ -39,17 +41,17 @@ export function CustomerPage() {
   return (
     <div className="stack">
       <div className="spread">
-        <h1>Мои записи</h1>
+        <h1>{t('customer.title')}</h1>
         <button className="link" onClick={state.reload}>
           <RefreshCw size={16} />
-          Обновить
+          {t('common.refresh')}
         </button>
       </div>
       <ErrorBox error={error} />
       {!state.data ? (
         <Wait state={state} />
       ) : !state.data.length ? (
-        <Empty>Откройте ссылку заведения, чтобы выбрать услугу и время</Empty>
+        <Empty>{t('customer.empty')}</Empty>
       ) : (
         state.data.map((b) => (
           <article className="card stack" key={b.id}>
@@ -61,21 +63,26 @@ export function CustomerPage() {
             </div>
             {b.addons.length > 0 && <p>{b.addons.map((x) => x.name).join(' · ')}</p>}
             <strong>
-              {dateText(b.start_at)} · {time(b.start_at)}–{time(b.end_at)} · {b.duration_minutes} мин
+              {dateText(b.start_at)} · {time(b.start_at)}–{time(b.end_at)} ·{' '}
+              {t('common.min', { n: b.duration_minutes })}
             </strong>
             <p>{b.service_address}</p>
             {b.payment_required_kzt > 0 && (
               <p>
                 {b.payment_status === 'paid'
-                  ? 'Оплачено' + (b.paid_at ? ' ' + dateText(b.paid_at) + ', ' + time(b.paid_at) : '')
+                  ? t('customer.paid') +
+                    (b.paid_at ? ' ' + dateText(b.paid_at) + ', ' + time(b.paid_at) : '')
                   : b.payment_status === 'pending'
-                    ? 'Ждёт оплаты ' +
-                      money(b.payment_required_kzt) +
-                      (b.payment_expires_at ? ' до ' + time(b.payment_expires_at) : '')
+                    ? b.payment_expires_at
+                      ? t('customer.pendingUntil', {
+                          amount: money(b.payment_required_kzt),
+                          time: time(b.payment_expires_at),
+                        })
+                      : t('customer.pending', { amount: money(b.payment_required_kzt) })
                     : b.payment_status === 'expired'
-                      ? 'Оплата не поступила — запись отменена'
+                      ? t('customer.expired')
                       : b.payment_status === 'failed'
-                        ? 'Платёж не прошёл — попробуйте ещё раз'
+                        ? t('customer.failed')
                         : ''}
               </p>
             )}
@@ -83,15 +90,15 @@ export function CustomerPage() {
               <div>
                 <button disabled={paying === b.id} onClick={() => pay(b)}>
                   {paying === b.id
-                    ? 'Открываем оплату…'
-                    : 'Оплатить ' + money(b.payment_required_kzt)}
+                    ? t('customer.payOpening')
+                    : t('customer.pay', { amount: money(b.payment_required_kzt) })}
                 </button>
               </div>
             )}
             {b.can_cancel && (
               <div>
                 <button disabled={busy} className="link danger" onClick={() => cancel(b)}>
-                  Отменить запись
+                  {t('customer.cancelBooking')}
                 </button>
               </div>
             )}

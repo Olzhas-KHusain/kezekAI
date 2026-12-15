@@ -63,6 +63,8 @@ class Settings(BaseSettings):
     # the browser then falls back to the local GeoNames lookup.
     twogis_api_key: str = ""
     twogis_base_url: str = "https://catalog.api.2gis.com/3.0/items/geocode"
+    # 2GIS rejects bare "ru" with 400 "Can not deserialize ru as locale".
+    twogis_locale: str = "ru_KZ"
     twogis_timeout_seconds: int = Field(default=8, gt=0, le=30)
 
     @property

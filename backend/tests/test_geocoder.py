@@ -48,6 +48,7 @@ def test_geocoder_matches_directory_city(monkeypatch):
     assert seen["params"]["key"] == "test-2gis-key"
     assert seen["params"]["lat"] == f"{city['latitude']:.6f}"
     assert seen["params"]["fields"] == "items.adm_div"
+    assert seen["params"]["locale"] == "ru_KZ"
 
 
 def test_geocoder_provider_error_and_invalid_coordinates(monkeypatch):

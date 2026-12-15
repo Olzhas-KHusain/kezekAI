@@ -3,6 +3,7 @@ import { api, useData, money, issue } from '../../api'
 import { Wait, ErrorBox, Empty } from '../../components/Common'
 import { useI18n } from '../../i18n'
 import { cityMatches, cityName, regionName } from '../../geo'
+import { categoryName } from '../../categories'
 
 type City = {
   id: number
@@ -201,7 +202,7 @@ export function Catalog() {
                 <option value="">{t('catalog.allCategories')}</option>
                 {directory.data.categories.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.name}
+                    {categoryName(c, lang)}
                   </option>
                 ))}
               </select>
@@ -265,7 +266,7 @@ export function Catalog() {
   )
 }
 export function DiscoverySettings() {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const [expanded, setExpanded] = useState(false)
   const directory = useData<Directory>('/public/directory')
   const settings = useData<{
@@ -336,7 +337,7 @@ export function DiscoverySettings() {
                 >
                   {directory.data?.categories.map((c) => (
                     <option key={c.id} value={c.id}>
-                      {c.name}
+                      {categoryName(c, lang)}
                     </option>
                   ))}
                 </select>

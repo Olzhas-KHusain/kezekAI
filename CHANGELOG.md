@@ -19,8 +19,8 @@
 
 - CORS preflight `OPTIONS` больше не возвращает 500: OpenTelemetry обновлён до `0.67b1` / `1.46.1`, добавлен регрессионный тест. ([#33](https://github.com/Olzhas-KHusain/kezekAI/issues/33), [PR #34](https://github.com/Olzhas-KHusain/kezekAI/pull/34))
 - API снова запускается при заданном `OTEL_EXPORTER_OTLP_ENDPOINT`: исправлен импорт `LoggingHandler`, добавлен `greenlet`; пустой `PAYMENTS_FAKE=` трактуется как `false`. ([#39](https://github.com/Olzhas-KHusain/kezekAI/issues/39), [PR #40](https://github.com/Olzhas-KHusain/kezekAI/pull/40))
-- Публичный каталог сбрасывает несуществующий сохранённый город вместо запроса с `city_id`, который возвращал 422. ([#43](https://github.com/Olzhas-KHusain/kezekAI/issues/43))
-- Ссылка «Добавить бизнес» показывается только гостям; вошедшему пользователю каталог показывает ссылку в личный кабинет. ([#43](https://github.com/Olzhas-KHusain/kezekAI/issues/43))
+- Публичный каталог сбрасывает несуществующий сохранённый город вместо запроса с `city_id`, который возвращал 422. ([#43](https://github.com/Olzhas-KHusain/kezekAI/issues/43), [PR #44](https://github.com/Olzhas-KHusain/kezekAI/pull/44))
+- Ссылка «Добавить бизнес» показывается только гостям; вошедшему пользователю каталог показывает ссылку в личный кабинет. ([#43](https://github.com/Olzhas-KHusain/kezekAI/issues/43), [PR #44](https://github.com/Olzhas-KHusain/kezekAI/pull/44))
 
 ## 2.0.0 — 14.12.2026
 

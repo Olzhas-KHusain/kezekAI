@@ -254,26 +254,12 @@ header .row a {
 .brand span {
   color: #3a876c;
 }
-.brand i {
-  display: flex;
-  gap: 3px;
-  margin-right: 10px;
-  background: var(--ink);
-  align-items: center;
-  justify-content: center;
+.brand-mark {
   width: 36px;
   height: 36px;
-  border-radius: 11px;
-}
-.brand b {
-  background: var(--lime);
-  width: 4px;
-  height: 18px;
-  border-radius: 4px;
-  transform: skew(-16deg);
-}
-.brand b:nth-child(2) {
-  height: 11px;
+  margin-right: 10px;
+  flex-shrink: 0;
+  display: block;
 }
 main {
   max-width: 1120px;
@@ -610,12 +596,6 @@ nav button[aria-pressed='true'] {
   align-items: start;
   min-height: 670px;
 }
-.welcome .brand i {
-  background: var(--lime);
-}
-.welcome .brand b {
-  background: var(--ink);
-}
 .welcome-copy {
   margin-top: clamp(48px, 8vh, 110px);
 }
@@ -827,10 +807,9 @@ nav button[aria-pressed='true'] {
   .brand {
     font-size: 23px;
   }
-  .brand i {
+  .brand-mark {
     width: 30px;
     height: 30px;
-    gap: 2px;
     margin-right: 6px;
   }
   .row,

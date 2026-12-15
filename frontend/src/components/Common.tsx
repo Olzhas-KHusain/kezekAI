@@ -3,11 +3,7 @@ import type { ReactNode } from 'react'
 export function Brand() {
   return (
     <a className="brand" href="/" aria-label="KezekAI — главная">
-      <i>
-        <b />
-        <b />
-        <b />
-      </i>
+      <img className="brand-mark" src="/logo.png" alt="" width={36} height={36} />
       kezek<span>AI</span>
     </a>
   )

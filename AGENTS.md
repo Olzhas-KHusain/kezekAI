@@ -40,5 +40,7 @@ KezekAI is a universal, configurable scheduling and operations platform for diff
 
 ## Skills
 
-- Keep project-specific skills in .agents/skills/<skill-name>/SKILL.md and load only the skill relevant to the current task.
-- Preserve upstream source and revision data for installed open-source skills in skills-lock.json; record concrete usage evidence in PROGRESS.md and linked issues/PRs.
+- Before starting any task, list .agents/skills/ and read in full every .agents/skills/<skill-name>/SKILL.md that matches the work. Use the matching skill for each task; do not skip it because the task looks small.
+- Examples: writing-plans for plans, tdd for behavior changes, systematic-debugging for defects, verification-before-completion before reporting done, code-review for reviews, brainstorming for design choices, and booking-rules, role-access, status-flow for the booking flow.
+- Keep project-specific skills in .agents/skills/<skill-name>/SKILL.md and load only the skills relevant to the current task.
+- Preserve upstream source and revision data for installed open-source skills in skills-lock.json; record concrete usage evidence (skill names and how they were applied) in PROGRESS.md and linked issues/PRs.

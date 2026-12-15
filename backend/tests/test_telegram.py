@@ -245,6 +245,23 @@ def test_poll_once_handles_update(monkeypatch):
         )
 
 
+def test_poll_once_reports_conflict(monkeypatch, capsys):
+    enable(monkeypatch)
+
+    def conflict(request):
+        return httpx.Response(
+            409,
+            json={
+                "ok": False,
+                "description": "Conflict: terminated by other getUpdates request",
+            },
+        )
+
+    with httpx.Client(transport=httpx.MockTransport(conflict)) as client:
+        assert poll_once(client) == 0
+    assert "409 Conflict" in capsys.readouterr().out
+
+
 @pytest.mark.parametrize("cancel_before_reminder", [False, True])
 def test_delivery_and_reminder(client, monkeypatch, cancel_before_reminder):
     enable(monkeypatch)

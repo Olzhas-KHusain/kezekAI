@@ -1,30 +1,38 @@
 import { useState, type FormEvent } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { api, issue, type Session, type User } from '../../api'
-import { Brand, ErrorBox } from '../../components/Common'
+import { Brand, ErrorBox, LangSwitch } from '../../components/Common'
+import { useI18n } from '../../i18n'
 
 export function Credentials({ register }: { register: boolean }) {
+  const { t } = useI18n()
   return (
     <>
       {register && (
         <label>
-          Имя
-          <input required name="name" autoComplete="name" maxLength={160} placeholder="Имя и фамилия" />
+          {t('auth.name')}
+          <input
+            required
+            name="name"
+            autoComplete="name"
+            maxLength={160}
+            placeholder={t('auth.namePlaceholder')}
+          />
         </label>
       )}
       <label>
-        Электронная почта
+        {t('auth.email')}
         <input type="email" name="email" required autoComplete="email" placeholder="name@example.com" />
       </label>
       <label>
-        Пароль
+        {t('auth.password')}
         <input
           type="password"
           name="password"
           required
           minLength={register ? 8 : 1}
           maxLength={256}
-          placeholder={register ? 'Не менее 8 символов' : 'Введите пароль'}
+          placeholder={t(register ? 'auth.passwordNew' : 'auth.passwordEnter')}
           autoComplete={register ? 'new-password' : 'current-password'}
         />
       </label>
@@ -33,6 +41,7 @@ export function Credentials({ register }: { register: boolean }) {
 }
 
 export function AuthForm({ done, compact = false }: { done: (u: User) => void; compact?: boolean }) {
+  const { t } = useI18n()
   const [register, setRegister] = useState(false),
     [pending, setPending] = useState(false),
     [error, setError] = useState('')
@@ -59,12 +68,18 @@ export function AuthForm({ done, compact = false }: { done: (u: User) => void; c
   }
   return (
     <form className="stack" onSubmit={send}>
-      <h2>{register ? 'Регистрация клиента' : compact ? 'Войти для записи' : 'С возвращением'}</h2>
-      {!compact && <p>Войдите в свой кабинет KezekAI</p>}
+      <h2>
+        {register
+          ? t('auth.registerTitle')
+          : compact
+            ? t('auth.loginCompact')
+            : t('auth.welcomeBack')}
+      </h2>
+      {!compact && <p>{t('auth.subtitle')}</p>}
       <Credentials register={register} />
       <ErrorBox error={error} />
       <button disabled={pending}>
-        {pending ? 'Подождите…' : register ? 'Создать аккаунт' : 'Войти'}
+        {pending ? t('auth.waiting') : register ? t('auth.createAccount') : t('auth.login')}
         <ArrowRight size={17} />
       </button>
       <button
@@ -75,23 +90,24 @@ export function AuthForm({ done, compact = false }: { done: (u: User) => void; c
           setError('')
         }}
       >
-        {register ? 'Уже есть аккаунт? Войти' : 'Зарегистрироваться как клиент'}
+        {register ? t('auth.haveAccount') : t('auth.registerAsCustomer')}
       </button>
     </form>
   )
 }
 export function AuthScreen({ done }: { done: (u: User) => void }) {
+  const { t } = useI18n()
   return (
     <main className="welcome">
       <section>
         <Brand />
         <div className="welcome-copy">
           <h1>
-            Всё в своё
+            {t('welcome.line1')}
             <br />
-            время.
+            {t('welcome.line2')}
           </h1>
-          <p>Онлайн-запись и расписание команды в одном месте.</p>
+          <p>{t('welcome.subtitle')}</p>
         </div>
         <div className="illustration" aria-hidden>
           <div className="sheet">
@@ -112,11 +128,14 @@ export function AuthScreen({ done }: { done: (u: User) => void }) {
       </section>
       <div className="auth-pane">
         <div>
+          <div className="auth-lang">
+            <LangSwitch />
+          </div>
           <AuthForm done={done} />
           <hr />
-          <p>Принимаете клиентов?</p>
+          <p>{t('welcome.provider')}</p>
           <a className="button soft" href="/setup">
-            Создать бизнес <ArrowRight size={16} />
+            {t('welcome.createBusiness')} <ArrowRight size={16} />
           </a>
         </div>
       </div>

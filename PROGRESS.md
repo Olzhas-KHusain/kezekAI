@@ -1,9 +1,44 @@
 # Project Progress
 
-- **Last updated:** 2026-12-15 (Asia/Almaty)
+- **Last updated:** 2026-12-16 (Asia/Almaty)
 - **Active issue:** [#52 — отчёт о кластере без Grafana](https://github.com/Olzhas-KHusain/kezekAI/issues/52)
 - **Working branch:** `main`
 - **Deadline:** 2026-12-17 23:59 Asia/Almaty (UTC+5)
+
+## 16 декабря 2026 — три языка интерфейса ([Issue #84](https://github.com/Olzhas-KHusain/kezekAI/issues/84))
+
+Сайт теперь работает на русском, казахском и английском языках. Добавлен `frontend/src/i18n.tsx`: словарь `ru/kk/en`, контекст `I18nProvider` и хук `useI18n`, выбор языка хранится в `localStorage` (`kezekai-lang`), по умолчанию русский. Переключатель `LangSwitch` стоит в шапке сайта, на экране входа и в шапке мастера настройки бизнеса. Переведены все экраны: вход и регистрация, мастер настройки, кабинет владельца (календарь, записи, услуги, команда, оплата, бизнес), каталог, публичная запись, «Мои записи», задания сотрудника, уведомления и симулятор оплаты. Даты, суммы и подписи статусов форматируются по выбранному языку, атрибут `lang` и заголовок страницы меняются вместе с языком. Вкладки кабинета переведены на ключи вместо русских строк. Ошибки, которые приходят с API, по-прежнему показываются на языке сервера (русский).
+
+Скиллы: `writing-plans` применён для структуры файлов перевода и порядка правок; `frontend-design` — для компактного переключателя языка, который помещается в шапку на мобильном. Проверка: `npm --prefix frontend run typecheck`, `npm --prefix frontend run build` и `git diff --check` прошли. Playwright с подставным API проверил переключение ru → kk → en, атрибут `lang` и сохранение языка после перезагрузки; снимки экрана входа и шапки каталога на 1280 и 390 px осмотрены. Вход в реальный кабинет и формы с живым API не проверялись.
+
+## 16 декабря 2026 — новый логотип сайта ([Issue #82](https://github.com/Olzhas-KHusain/kezekAI/issues/82))
+
+Владелец предложил свой вариант знака: буква «K» из стрелок часов с циферблатом. Старый знак заменён везде на сайте. Присланное изображение приведено к палитре сайта (`#103c34` фон, `#d7f889` знак), обрезано по знаку и получило скруглённые углы. Добавлены `frontend/public/logo.png` (512×512) и `frontend/public/favicon.png` (64×64); удалены старые `logo.svg` и `favicon.svg`. `Brand` в `Common.tsx` теперь показывает `<img src="/logo.png">`, стили старого знака (`.mark-tile`, `.mark-k`, `.mark-arm` и их переопределения в `.welcome`) удалены из `styles.css`. В `index.html` обновлены favicon и apple-touch-icon. Скилл `frontend-design` применён для проверки вида знака в размере логотипа и favicon. Проверка: `npm --prefix frontend run typecheck`, `npm --prefix frontend run build` и `git diff --check` прошли; готовые `logo.png` и `favicon.png` осмотрены.
+
+## 16 декабря 2026 — AI-Assisted Idea Validation (gstack) · Issue #10
+
+- Подготовлен итоговый документ [Idea Validation](docs/product/idea-validation.md) в рамках требования курса 1.2 AI-Assisted Product Validation (gstack).
+- Объединены доказательства установки gstack v1.110.3.0 и выполнения четырёх обзоров через Codex CLI: office-hours, CEO review, design review и engineering review. История запуска — в [gstack-run.md](docs/product/gstack-run.md), актуальные отчёты — в [gstack-v2](docs/product/gstack-v2/).
+- Зафиксированы продуктовая гипотеза, предполагаемый ICP, основной пользовательский сценарий, ограничения MVP и решения по сокращению scope.
+- Добавлены ссылки на [анализ конкурентов](docs/product/competitor-analysis.md), [unit economics](docs/product/unit-economics.md), [Mom Test](docs/product/cusdev-script.md), [журнал интервью](docs/product/cusdev-log.md) и [четыре цикла итераций](docs/product/iterations.md).
+- Технические доказательства самостоятельной продуктовой логики: серверная валидация бронирований, PostgreSQL, RBAC, управление статусами, расчёт стоимости и предотвращение конфликтов. См. [QA V2](docs/qa/v2.md).
+- Зафиксированы критерии Kill/Pivot и ограничения имеющихся доказательств. Обратная связь владельца продукта не считается внешней валидацией спроса.
+- Ограничения: 15 интервью, подтверждение спроса и willingness to pay не доказаны. Полное соблюдение формального протокола gstack и требования о валидации до разработки не подтверждено.
+- Документация подготовлена в ветке `10-idea-validation-gstack`, коммит `8ad032b`. Изменения не затрагивают backend, frontend и инфраструктуру.
+- Статус: обзоры и итоговая документация подготовлены; рыночная валидация остаётся открытой. [Issue #10](https://github.com/Olzhas-KHusain/kezekAI/issues/10) остаётся открытым до выполнения оставшихся критериев.
+  
+
+## 15 декабря 2026 — логотип сайта
+
+Владелец попросил придумать нормальный логотип для сайта. Сделан знак: тёмно-зелёная плитка `#103c34` с лаймовым знаком «K», у которого верхний и нижний лучи расходятся как стрелки часов; знак отсылает к букве названия и ко времени записи. Знак работает в шапке, на экране входа, в мобильной версии и как `favicon.svg`. Добавлены `frontend/public/logo.svg` и `frontend/public/favicon.svg`, `Brand` в `Common.tsx` переведён на встроенный SVG, стили в `styles.css` обновлены. Скилл `frontend-design` применён для выбора знака и проверки вида; `web-design-guidelines` прочитан, аудит UI не требовался. Проверка: `npm --prefix frontend run typecheck` и `build` прошли; знак осмотрен на скриншоте в размерах 160 и 32 px.
+
+## 15 декабря 2026 — Telegram как основной канал уведомлений (#70)
+
+Владелец согласовал 15.12.2026: Telegram становится основным каналом уведомлений, адаптер WhatsApp остаётся необязательным. Причина: одобрение шаблонов и бизнес-проверка Meta могут занять дни. План: `docs/plans/telegram-notifications.md`.
+
+Реализовано: миграция `012_telegram_notifications` (таблицы `telegram_contacts`, `telegram_deliveries`, `telegram_bot_state`), API `GET/POST /api/v1/notifications/telegram`, `/link`, `/unsubscribe`, постановка доставок в очередь в `notices.py`, worker `backend/app/integrations/telegram_worker.py` на long polling `getUpdates` с командами `/start <код>` и `/stop`, повторами и обработкой 429/403/сетевых ошибок, блок «Уведомления Telegram» в кабинете, worker в Compose и k3s (0 реплик), секреты `TELEGRAM_BOT_TOKEN` и `TELEGRAM_BOT_USERNAME` в workflow интеграций. Шаблоны не требуются, публичный webhook не нужен.
+
+Проверка: `npm --prefix frontend run typegen`, `typecheck`, `build` прошли; backend pytest — 78 passed; `bash -n scripts/sync-integrations.sh`, `docker compose config --quiet`, `git diff --check` прошли. Живая проверка с ботом @kezekAI_bot на локальном стенде прошла: владелец подключил Telegram, нажал «Старт» и подтвердил доставку.
 
 ## 15 декабря 2026 — вход на главной и навигация
 

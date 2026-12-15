@@ -1,36 +1,54 @@
 import { AlertCircle, CalendarDays, LoaderCircle, Check } from 'lucide-react'
 import type { ReactNode } from 'react'
-export function Brand() {
+import { langOptions, useI18n, type Key } from '../i18n'
+export function LangSwitch() {
+  const { lang, setLang, t } = useI18n()
   return (
-    <a className="brand" href="/" aria-label="KezekAI — главная">
-      <i>
-        <b />
-        <b />
-        <b />
-      </i>
+    <div className="lang-switch" role="group" aria-label={t('lang.label')}>
+      {langOptions.map((o) => (
+        <button
+          key={o.code}
+          type="button"
+          aria-pressed={lang === o.code}
+          title={o.name}
+          onClick={() => setLang(o.code)}
+        >
+          {o.short}
+        </button>
+      ))}
+    </div>
+  )
+}
+export function Brand() {
+  const { t } = useI18n()
+  return (
+    <a className="brand" href="/" aria-label={t('meta.title')}>
+      <img className="brand-mark" src="/logo.png" alt="" width={36} height={36} />
       kezek<span>AI</span>
     </a>
   )
 }
 export function ErrorBox({ error, retry }: { error?: string; retry?: () => void }) {
+  const { t } = useI18n()
   return error ? (
     <div role="alert">
       <AlertCircle size={18} />
       <span>{error}</span>
       {retry && (
         <button type="button" className="link" onClick={retry}>
-          Повторить
+          {t('common.retry')}
         </button>
       )}
     </div>
   ) : null
 }
 export function Wait({ state }: { state: { error?: string; reload: () => void } }) {
+  const { t } = useI18n()
   return state.error ? (
     <ErrorBox error={state.error} retry={state.reload} />
   ) : (
     <p role="status">
-      <LoaderCircle className="spin" size={18} /> Загружаем…
+      <LoaderCircle className="spin" size={18} /> {t('common.loading')}
     </p>
   )
 }
@@ -43,15 +61,10 @@ export function Empty({ children }: { children: ReactNode }) {
   )
 }
 export function Pill({ status }: { status: string }) {
-  const labels: Record<string, string> = {
-    requested: 'Ожидает подтверждения',
-    confirmed: 'Подтверждена',
-    assigned: 'Назначено',
-    in_progress: 'В работе',
-    completed: 'Завершено',
-    cancelled: 'Отменено',
-  }
-  return <span className={'pill ' + status}>{labels[status]}</span>
+  const { t } = useI18n()
+  const known = ['requested', 'confirmed', 'assigned', 'in_progress', 'completed', 'cancelled']
+  const label = known.includes(status) ? t(('status.' + status) as Key) : status
+  return <span className={'pill ' + status}>{label}</span>
 }
 export function Steps({ labels, step }: { labels: string[]; step: number }) {
   return (

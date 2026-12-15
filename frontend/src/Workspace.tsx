@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react'
 import { LogOut } from 'lucide-react'
 import { api, issue, RequestError, type User } from './api'
-import { WhatsAppSettings } from './features/WhatsAppSettings'
-import { Brand, ErrorBox } from './components/Common'
+import { NotificationSettings } from './features/NotificationSettings'
+import { Brand, ErrorBox, LangSwitch } from './components/Common'
+import { useI18n } from './i18n'
 import { AuthScreen } from './features/auth/AuthForm'
 import { AdminPage } from './features/admin/AdminPage'
 import { EmployeePage } from './features/employee/EmployeePage'
@@ -13,6 +14,7 @@ import { PublicBooking } from './features/public/PublicBooking'
 import { PaymentSimulator } from './features/payments/PaymentSimulator'
 
 export function Workspace() {
+  const { t } = useI18n()
   const [user, set] = useState<User | null>(),
     [error, fail] = useState('')
   useEffect(() => {
@@ -33,7 +35,7 @@ export function Workspace() {
         {error ? (
           <ErrorBox error={error} retry={() => location.reload()} />
         ) : (
-          <p>Загружаем…</p>
+          <p>{t('common.loading')}</p>
         )}
       </main>
     )
@@ -56,20 +58,21 @@ export function Workspace() {
       <header>
         <Brand />
         <div className="row">
+          <LangSwitch />
           {user ? (
             <>
-              <a href="/">Каталог</a>
+              <a href="/">{t('nav.catalog')}</a>
               <a href="/account">{user.name}</a>
-              {user.role === 'admin' && <a href="/my-bookings">Мои записи</a>}
+              {user.role === 'admin' && <a href="/my-bookings">{t('nav.myBookings')}</a>}
               <button className="link" onClick={logout}>
                 <LogOut size={16} />
-                Выйти
+                {t('nav.logout')}
               </button>
             </>
           ) : (
             <>
-              <a href="/">Войти</a>
-              <a href="/setup">Добавить бизнес</a>
+              <a href="/">{t('nav.login')}</a>
+              <a href="/setup">{t('nav.addBusiness')}</a>
             </>
           )}
         </div>
@@ -77,7 +80,7 @@ export function Workspace() {
       <main>
         <ErrorBox error={error} />
         {user && user.role !== 'employee' && !slug && !payment && !catalog && (
-          <WhatsAppSettings />
+          <NotificationSettings />
         )}
         {payment ? (
           <PaymentSimulator id={payment} />

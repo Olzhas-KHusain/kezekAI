@@ -14,6 +14,7 @@ import {
 } from '../../api'
 import { Steps, Empty, Wait, ErrorBox, Pill } from '../../components/Common'
 import { AuthForm } from '../auth/AuthForm'
+import { useI18n } from '../../i18n'
 
 export function PublicBooking({
   slug,
@@ -24,6 +25,7 @@ export function PublicBooking({
   user: User | null
   done: (u: User) => void
 }) {
+  const { t } = useI18n()
   const base = '/public/businesses/' + encodeURIComponent(slug)
   const profile = useData<S['PublicBusiness']>(base)
   const b = profile.data
@@ -86,7 +88,7 @@ export function PublicBooking({
         'POST',
       )
       if (payment.redirect_url) location.assign(payment.redirect_url)
-      else fail('Платёжный провайдер не вернул ссылку на оплату')
+      else fail(t('booking.noProviderLink'))
     } catch (e) {
       fail(issue(e))
     } finally {
@@ -100,7 +102,7 @@ export function PublicBooking({
     return (
       <div className="narrow card stack success">
         <Check size={40} />
-        <h1>Заявка отправлена</h1>
+        <h1>{t('booking.sent')}</h1>
         <Pill status={result.status} />
         <h3>
           {result.service_name} · {money(result.total_price_kzt)}
@@ -112,21 +114,22 @@ export function PublicBooking({
         {result.payment_status === 'pending' && result.payment_required_kzt > 0 ? (
           <>
             <p>
-              Нужна оплата {money(result.payment_required_kzt)}
+              {t('booking.payNeeded', { amount: money(result.payment_required_kzt) })}{' '}
               {result.payment_expires_at &&
-                ' до ' + time(result.payment_expires_at) + ' по времени Алматы'}
-              . После этого срока неоплаченная запись отменится сама.
+                t('booking.payBefore', { time: time(result.payment_expires_at) })}
             </p>
             <button disabled={paying} onClick={pay}>
-              {paying ? 'Открываем оплату…' : 'Оплатить ' + money(result.payment_required_kzt)}
+              {paying
+                ? t('customer.payOpening')
+                : t('customer.pay', { amount: money(result.payment_required_kzt) })}
             </button>
           </>
         ) : result.payment_status === 'paid' ? (
-          <p>Оплачено. Администратор подтвердит запись.</p>
+          <p>{t('booking.paidNote')}</p>
         ) : null}
         <ErrorBox error={error} />
         <a className="link" href="/my-bookings">
-          Мои записи
+          {t('nav.myBookings')}
         </a>
       </div>
     )
@@ -138,7 +141,7 @@ export function PublicBooking({
         <div className="row">
           <MapPin size={17} />
           {travel ? (
-            'Выезд к вам'
+            t('booking.travel')
           ) : (
             <a
               target="_blank"
@@ -150,16 +153,33 @@ export function PublicBooking({
               {b.address}
             </a>
           )}
-          <span>· Время Алматы</span>
+          <span>{t('booking.almatyTime')}</span>
         </div>
       </div>
-      <Steps step={step} labels={['Услуга', 'Дополнения', 'Время', 'Подтверждение']} />
+      <Steps
+        step={step}
+        labels={[
+          t('booking.stepService'),
+          t('booking.stepAddons'),
+          t('booking.stepTime'),
+          t('booking.stepConfirm'),
+        ]}
+      />
       <div className="checkout">
         <div className="stack">
-          <h2>{['Выберите услугу', 'Что добавить?', 'Выберите время', 'Проверьте запись'][step]}</h2>
+          <h2>
+            {
+              [
+                t('booking.titleService'),
+                t('booking.titleAddons'),
+                t('booking.titleTime'),
+                t('booking.titleReview'),
+              ][step]
+            }
+          </h2>
           {step === 0 &&
             (!b.services.length ? (
-              <Empty>Нет доступных услуг</Empty>
+              <Empty>{t('booking.noServices')}</Empty>
             ) : (
               b.services.map((s) => (
                 <button
@@ -177,11 +197,11 @@ export function PublicBooking({
                     {s.description && <p>{s.description}</p>}
                     <small>
                       <Clock size={14} />
-                      {s.duration_minutes} мин
+                      {t('common.min', { n: s.duration_minutes })}
                     </small>
-                    {s.payment_mode === 'full' && <small>Оплата онлайн</small>}
+                    {s.payment_mode === 'full' && <small>{t('booking.onlinePay')}</small>}
                     {s.payment_mode === 'deposit' && (
-                      <small>Предоплата {money(s.deposit_kzt || 0)}</small>
+                      <small>{t('services.depositAmount', { amount: money(s.deposit_kzt || 0) })}</small>
                     )}
                   </div>
                   <b>{money(s.price_kzt)}</b>
@@ -192,7 +212,7 @@ export function PublicBooking({
           {step === 1 &&
             (service?.addons.length ? (
               <>
-                <p>Выберите дополнения или перейдите к выбору времени.</p>
+                <p>{t('booking.addonsHint')}</p>
                 {service.addons.map((a) => (
                   <button
                     key={a.id}
@@ -205,7 +225,11 @@ export function PublicBooking({
                   >
                     <div>
                       <strong>{a.name}</strong>
-                      <small>{a.duration_minutes ? '+' + a.duration_minutes + ' мин' : 'Без увеличения времени'}</small>
+                      <small>
+                        {a.duration_minutes
+                          ? t('booking.plusMin', { n: a.duration_minutes })
+                          : t('booking.noTimeIncrease')}
+                      </small>
                     </div>
                     <b>+{money(a.price_kzt)}</b>
                     <i>{extras.includes(a.id) && <Check size={14} />}</i>
@@ -213,12 +237,12 @@ export function PublicBooking({
                 ))}
               </>
             ) : (
-              <Empty>У этой услуги нет дополнений. Выберите время.</Empty>
+              <Empty>{t('booking.noAddons')}</Empty>
             ))}
           {step === 2 && (
             <>
               <label>
-                Дата визита
+                {t('booking.dateLabel')}
                 <input
                   type="date"
                   value={day}
@@ -247,7 +271,7 @@ export function PublicBooking({
                     ))}
                   </div>
                 ) : (
-                  <Empty>На этот день свободного времени нет. Выберите другую дату.</Empty>
+                  <Empty>{t('booking.noSlots')}</Empty>
                 ))}
             </>
           )}
@@ -259,7 +283,7 @@ export function PublicBooking({
                 </h3>
                 {travel ? (
                   <label>
-                    Адрес выезда
+                    {t('booking.addressLabel')}
                     <input
                       value={address}
                       onChange={(e) => {
@@ -268,29 +292,29 @@ export function PublicBooking({
                       }}
                       required
                       maxLength={500}
-                      placeholder="Город, улица, дом и квартира"
+                      placeholder={t('booking.addressPlaceholder')}
                     />
                   </label>
                 ) : (
                   <p>{b.address}</p>
                 )}
-                <p>После отправки администратор должен подтвердить запись.</p>
+                <p>{t('booking.adminConfirms')}</p>
               </div>
               {!user ? (
                 <div className="card">
                   <AuthForm compact done={done} />
                 </div>
               ) : !canBook ? (
-                <p>Выйдите из рабочего кабинета и войдите как клиент.</p>
+                <p>{t('booking.logoutHint')}</p>
               ) : (
-                <p>Клиент · {user.name}</p>
+                <p>{t('booking.customer', { name: user.name })}</p>
               )}
             </>
           )}
         </div>
         <aside className="summary stack">
           <CalendarDays size={26} />
-          <h3>Ваша запись</h3>
+          <h3>{t('booking.summary')}</h3>
           {id && !q ? (
             <Wait state={state} />
           ) : q ? (
@@ -307,11 +331,11 @@ export function PublicBooking({
               ))}
               <hr />
               <div className="spread">
-                <strong>Итого</strong>
+                <strong>{t('booking.total')}</strong>
                 <h3>{money(q.total_price_kzt)}</h3>
               </div>
               <p>
-                {q.duration_minutes} мин{' '}
+                {t('common.min', { n: q.duration_minutes })}{' '}
                 {slot &&
                   ' · ' +
                     dateText(day) +
@@ -322,26 +346,27 @@ export function PublicBooking({
               </p>
             </>
           ) : (
-            <p>Выберите услугу, чтобы увидеть стоимость и длительность.</p>
+            <p>{t('booking.chooseServiceHint')}</p>
           )}
           {service && service.payment_mode !== 'none' && (
             <p>
-              После отправки потребуется онлайн-оплата{' '}
-              {service.payment_mode === 'deposit'
-                ? money(service.deposit_kzt || 0)
-                : money(q?.total_price_kzt || service.price_kzt)}
-              . Слот удерживается 15 минут.
+              {t('booking.paymentNote', {
+                amount:
+                  service.payment_mode === 'deposit'
+                    ? money(service.deposit_kzt || 0)
+                    : money(q?.total_price_kzt || service.price_kzt),
+              })}
             </p>
           )}
           <ErrorBox error={error} />
           {step < 3 ? (
             <button disabled={!next} onClick={() => go(step + 1)}>
-              Продолжить <ArrowRight size={16} />
+              {t('booking.continue')} <ArrowRight size={16} />
             </button>
           ) : (
             canBook && (
               <button disabled={busy || (travel && !address.trim())} onClick={submit}>
-                {busy ? 'Отправляем…' : 'Отправить заявку'}
+                {busy ? t('booking.sending') : t('booking.submit')}
               </button>
             )
           )}
@@ -354,7 +379,7 @@ export function PublicBooking({
                 fail('')
               }}
             >
-              Назад
+              {t('common.back')}
             </button>
           )}
         </aside>

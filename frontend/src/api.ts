@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import type { components } from './api/generated'
+import { locale, translate } from './i18n'
 export type S = components['schemas']
 export type User = S['CurrentUser']
 export type Service = S['Service']
@@ -15,9 +16,7 @@ export class RequestError extends Error {
   }
 }
 export const issue = (e: unknown) =>
-  e instanceof RequestError
-    ? e.message
-    : 'Нет связи с сервером. Проверьте подключение и повторите попытку.'
+  e instanceof RequestError ? e.message : translate('error.network')
 export async function api<T>(path: string, method = 'GET', body?: unknown, key?: string): Promise<T> {
   const r = await fetch((import.meta.env.VITE_API_BASE_URL || (import.meta.env.DEV ? 'http://localhost:8000/api/v1' : '/api/v1')) + path, {
     credentials: 'include',
@@ -32,7 +31,7 @@ export async function api<T>(path: string, method = 'GET', body?: unknown, key?:
   if (!r.ok)
     throw new RequestError(
       r.status,
-      typeof d?.detail === 'string' ? d.detail : 'Ошибка запроса. Повторите попытку.',
+      typeof d?.detail === 'string' ? d.detail : translate('error.request'),
     )
   return d
 }
@@ -60,9 +59,9 @@ export function useData<T>(path: string | null) {
     reload: () => reload((i) => i + 1),
   }
 }
-export const money = (n: number) => n.toLocaleString('ru-RU') + '\u00a0₸'
+export const money = (n: number) => n.toLocaleString(locale()) + '\u00a0₸'
 export const format = (iso: string, opts: Intl.DateTimeFormatOptions) =>
-  new Date(iso).toLocaleString('ru-RU', { timeZone: 'Asia/Almaty', ...opts })
+  new Date(iso).toLocaleString(locale(), { timeZone: 'Asia/Almaty', ...opts })
 export const time = (s: string) => format(s, { hour: '2-digit', minute: '2-digit' })
 export const dateText = (s: string) => format(s, { day: 'numeric', month: 'long', weekday: 'short' })
 export const localDay = (d = new Date()) =>

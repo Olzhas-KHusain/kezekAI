@@ -2,8 +2,10 @@ import { useState, type FormEvent } from 'react'
 import { CreditCard, ShieldCheck, TriangleAlert } from 'lucide-react'
 import { api, issue, useData, type S } from '../../api'
 import { ErrorBox, Wait } from '../../components/Common'
+import { useI18n } from '../../i18n'
 
 export function PaymentSettings() {
+  const { t } = useI18n()
   const state = useData<S['PaymentSettings']>('/admin/business/payments')
   const [busy, pending] = useState(false),
     [error, fail] = useState(''),
@@ -27,7 +29,7 @@ export function PaymentSettings() {
       state.reload()
       // The secret is write-only; never leave it visible in the form.
       formElement.querySelector<HTMLInputElement>('[name=secret]')!.value = ''
-      done('Настройки оплаты сохранены')
+      done(t('paySettings.saved'))
     } catch (e) {
       fail(issue(e))
     } finally {
@@ -39,14 +41,10 @@ export function PaymentSettings() {
       <h2>
         <CreditCard size={20} /> Freedom Pay
       </h2>
-      <p>
-        Клиент платит на странице Freedom Pay. Карточные данные на наш сервер не попадают. Секрет
-        хранится в базе в зашифрованном виде и никогда не возвращается в интерфейс.
-      </p>
+      <p>{t('paySettings.intro')}</p>
       {!p.encryption_ready && (
         <p className="danger">
-          <TriangleAlert size={16} /> На сервере не задан ключ шифрования платёжных секретов.
-          Сохранение секрета недоступно.
+          <TriangleAlert size={16} /> {t('paySettings.noKey')}
         </p>
       )}
       <label>
@@ -58,39 +56,36 @@ export function PaymentSettings() {
           pattern="[0-9]+"
           maxLength={64}
           defaultValue={p.merchant_id || ''}
-          placeholder="Например, 12345"
+          placeholder={t('paySettings.merchantPlaceholder')}
         />
       </label>
       <label>
-        Секретный ключ
+        {t('paySettings.secret')}
         <input
           name="secret"
           type="password"
           autoComplete="new-password"
           maxLength={512}
-          placeholder={p.secret_set ? 'Секрет уже сохранён — оставьте пустым' : 'Вставьте секрет из кабинета'}
+          placeholder={t(p.secret_set ? 'paySettings.secretSet' : 'paySettings.secretPlaceholder')}
         />
       </label>
       <label>
         <input name="test_mode" type="checkbox" defaultChecked={p.test_mode} />
-        Тестовый режим Freedom Pay
+        {t('paySettings.testMode')}
       </label>
       <div className="row">
         {p.configured ? (
           <span>
-            <ShieldCheck size={16} /> Подключение настроено
+            <ShieldCheck size={16} /> {t('paySettings.configured')}
           </span>
         ) : (
-          <span>Подключение ещё не настроено</span>
+          <span>{t('paySettings.notConfigured')}</span>
         )}
       </div>
       <ErrorBox error={error} />
-      <button disabled={busy}>Сохранить оплату</button>
+      <button disabled={busy}>{t('paySettings.save')}</button>
       <span role="status">{message}</span>
-      <small>
-        Без Merchant ID и секрета услуги с онлайн-оплатой нельзя записать: сервер честно вернёт
-        ошибку вместо неоплаченной брони.
-      </small>
+      <small>{t('paySettings.note')}</small>
     </form>
   )
 }

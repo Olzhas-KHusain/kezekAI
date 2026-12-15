@@ -3,7 +3,10 @@
 # Idempotent: the same key is never written twice. Prints fingerprints only.
 set -euo pipefail
 
-key=${1:?usage: grant-key.sh "<ssh-ed25519 key>"}
+key=$(printf '%s' "${1:?usage: grant-key.sh <base64 key>}" | base64 -d 2>/dev/null) || {
+  echo "Refusing: key is not valid base64" >&2
+  exit 1
+}
 [[ $key =~ ^ssh-ed25519\ [A-Za-z0-9+/]{40,}={0,2}( [^[:cntrl:]]{1,80})?$ ]] || {
   echo "Refusing: unexpected key format" >&2
   exit 1

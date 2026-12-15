@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { api, useData, money, issue, type User } from '../../api'
-import { Brand, Wait, ErrorBox, Empty } from '../../components/Common'
+import { api, useData, money, issue } from '../../api'
+import { Wait, ErrorBox, Empty } from '../../components/Common'
+import { useI18n } from '../../i18n'
 
 type City = {
   id: number
@@ -30,6 +31,7 @@ export function CitySelect({
   value: string
   onChange: (v: string) => void
 }) {
+  const { t } = useI18n()
   const [query, setQuery] = useState('')
   const matches = cities
     .filter((c) =>
@@ -42,17 +44,17 @@ export function CitySelect({
   return (
     <div className="stack">
       <label>
-        Поиск города
+        {t('catalog.citySearch')}
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Название города или населённого пункта"
+          placeholder={t('catalog.cityPlaceholder')}
         />
       </label>
       <label>
-        Город
+        {t('catalog.city')}
         <select value={value} onChange={(e) => onChange(e.target.value)}>
-          <option value="">Весь Казахстан</option>
+          <option value="">{t('catalog.allKz')}</option>
           {selected && !matches.includes(selected) && (
             <option value={selected.id}>{selected.name}</option>
           )}
@@ -66,7 +68,8 @@ export function CitySelect({
     </div>
   )
 }
-export function Catalog({ user }: { user?: User | null }) {
+export function Catalog() {
+  const { t } = useI18n()
   const directory = useData<Directory>('/public/directory')
   const [city, setCity] = useState(
     () => localStorage.getItem('kezek-city-csv-v1') || '',
@@ -107,7 +110,7 @@ export function Catalog({ user }: { user?: User | null }) {
   function locate() {
     fail('')
     if (!navigator.geolocation) {
-      fail('Геолокация недоступна. Выберите город вручную.')
+      fail(t('catalog.geoUnavailable'))
       return
     }
     setBusy(true)
@@ -142,37 +145,21 @@ export function Catalog({ user }: { user?: User | null }) {
         )
         if (nearest && distance(nearest) < 30) setSuggest(nearest)
         else
-          fail(
-            'Рядом не найден населённый пункт Казахстана. Выберите город вручную.',
-          )
+          fail(t('catalog.geoNotFound'))
       },
       () => {
         setBusy(false)
-        fail('Не удалось определить город. Выберите его вручную.')
+        fail(t('catalog.geoFailed'))
       },
       { timeout: 10000, maximumAge: 300000 },
     )
   }
   return (
-    <>
-      <header>
-        <Brand />
-        <nav className="row">
-          {user ? (
-            <a href="/account">{user.name}</a>
-          ) : (
-            <>
-              <a href="/account">Личный кабинет</a>
-              <a href="/setup">Добавить бизнес</a>
-            </>
-          )}
-        </nav>
-      </header>
-      <main className="stack">
-        <h1>Найдите услугу рядом</h1>
-        <p>Выберите услугу и удобное время в заведениях KezekAI.</p>
+    <div className="stack">
+        <h1>{t('catalog.title')}</h1>
+        <p>{t('catalog.subtitle')}</p>
         <form
-          className="row"
+          className="row search-row"
           onSubmit={(e) => {
             e.preventDefault()
             setQ(search)
@@ -180,15 +167,15 @@ export function Catalog({ user }: { user?: User | null }) {
           }}
         >
           <label style={{ flex: 1 }}>
-            Услуга или заведение
+            {t('catalog.query')}
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               maxLength={160}
-              placeholder="Что вы ищете?"
+              placeholder={t('catalog.queryPlaceholder')}
             />
           </label>
-          <button>Найти</button>
+          <button>{t('catalog.search')}</button>
         </form>
         {directory.data ? (
           <section className="card stack">
@@ -198,19 +185,17 @@ export function Catalog({ user }: { user?: User | null }) {
               onChange={choose}
             />
             <button className="soft" disabled={busy} onClick={locate}>
-              {busy ? 'Определяем…' : 'Определить мой город'}
+              {busy ? t('catalog.locating') : t('catalog.locate')}
             </button>
             {suggest && (
               <p>
-                Ближайший населённый пункт: {suggest.name}.{' '}
-                <button onClick={() => choose(String(suggest.id))}>
-                  Выбрать
-                </button>
+                {t('catalog.nearest', { city: suggest.name })}{' '}
+                <button onClick={() => choose(String(suggest.id))}>{t('catalog.choose')}</button>
               </p>
             )}
             <ErrorBox error={error} />
             <label>
-              Категория
+              {t('catalog.category')}
               <select
                 value={category}
                 onChange={(e) => {
@@ -218,7 +203,7 @@ export function Catalog({ user }: { user?: User | null }) {
                   setPage(1)
                 }}
               >
-                <option value="">Все категории</option>
+                <option value="">{t('catalog.allCategories')}</option>
                 {directory.data.categories.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
@@ -230,36 +215,31 @@ export function Catalog({ user }: { user?: User | null }) {
         ) : (
           <Wait state={directory} />
         )}
-        {!filterCity && !waitForDirectory && (
-          <p>
-            Показаны услуги по всему Казахстану. Выберите город, чтобы искать
-            поблизости.
-          </p>
-        )}
+        {!filterCity && !waitForDirectory && <p>{t('catalog.allKzNote')}</p>}
         {!state.data ? (
           <Wait state={state} />
         ) : !state.data.items.length ? (
-          <Empty>Услуги не найдены. Измените запрос или фильтры.</Empty>
+          <Empty>{t('catalog.notFound')}</Empty>
         ) : (
           <>
-            <p>Найдено услуг: {state.data.total}</p>
+            <p>{t('catalog.found', { n: state.data.total })}</p>
             <div className="catalog-grid">
               {state.data.items.map((s) => (
                 <article className="card stack" key={s.id}>
                   <h2>{s.name}</h2>
                   <p>{s.business_name}</p>
                   <p>
-                    {directory.data?.cities.find((c) => c.id === s.city_id)
-                      ?.name || 'Город не указан'}
+                    {directory.data?.cities.find((c) => c.id === s.city_id)?.name ||
+                      t('catalog.cityUnknown')}
                   </p>
                   <strong>
-                    {money(s.price_kzt)} · {s.duration_minutes} мин
+                    {money(s.price_kzt)} · {t('common.min', { n: s.duration_minutes })}
                   </strong>
                   <a
                     className="button"
                     href={'/book/' + s.slug + '?service=' + s.id}
                   >
-                    Выбрать время
+                    {t('catalog.selectTime')}
                   </a>
                 </article>
               ))}
@@ -268,29 +248,22 @@ export function Catalog({ user }: { user?: User | null }) {
         )}
         <div className="row">
           <button disabled={page === 1} onClick={() => setPage(page - 1)}>
-            Назад
+            {t('common.back')}
           </button>
-          <span>Страница {page}</span>
+          <span>{t('catalog.page', { n: page })}</span>
           <button
             disabled={!state.data || page * 24 >= state.data.total}
             onClick={() => setPage(page + 1)}
           >
-            Далее
+            {t('catalog.next')}
           </button>
         </div>
-        <small>
-          Города — справочник владельца KezekAI. Координаты сопоставленных городов:{' '}
-          <a href="https://www.geonames.org/" target="_blank" rel="noreferrer">
-            GeoNames
-          </a>
-          , CC BY 4.0. Геолокация предлагает ближайший населённый пункт;
-          подтвердите выбор.
-        </small>
-      </main>
-    </>
+        <small>{t('catalog.credits')}</small>
+    </div>
   )
 }
 export function DiscoverySettings() {
+  const { t } = useI18n()
   const [expanded, setExpanded] = useState(false)
   const directory = useData<Directory>('/public/directory')
   const settings = useData<{
@@ -318,7 +291,7 @@ export function DiscoverySettings() {
         ),
       })
       settings.reload()
-      setMessage('Данные каталога сохранены')
+      setMessage(t('discover.saved'))
     } catch (e) {
       fail(issue(e))
     } finally {
@@ -337,7 +310,7 @@ export function DiscoverySettings() {
         }
       }}
     >
-      <summary>Город и категории в общем каталоге</summary>
+      <summary>{t('discover.title')}</summary>
       {expanded &&
         (directory.data && settings.data && services.data ? (
           <div className="stack">
@@ -371,7 +344,7 @@ export function DiscoverySettings() {
               disabled={busy || !(city ?? settings.data.city_id)}
               onClick={save}
             >
-              Сохранить для каталога
+              {t('discover.save')}
             </button>
             <ErrorBox error={error} />
             <p role="status">{message}</p>

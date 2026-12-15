@@ -1,9 +1,64 @@
 # Project Progress
 
-- **Last updated:** 2026-12-15 (Asia/Almaty)
-- **Active issue:** [#52 — отчёт о кластере без Grafana](https://github.com/Olzhas-KHusain/kezekAI/issues/52)
+- **Last updated:** 2026-12-16 (Asia/Almaty)
+- **Active issue:** [#89 — Telegram-воркер в prod и dev](https://github.com/Olzhas-KHusain/kezekAI/issues/89)
 - **Working branch:** `main`
 - **Deadline:** 2026-12-17 23:59 Asia/Almaty (UTC+5)
+
+## 16 декабря 2026 — Telegram-воркер включён в prod ([Issue #89](https://github.com/Olzhas-KHusain/kezekAI/issues/89))
+
+Воркер уведомлений Telegram в prod был выключен: `replicas: 0` в `k8s/base/app.yaml`, поэтому процесса, который читает бота и отправляет сообщения, на проде не было. В dev воркер работал только благодаря ручному `kubectl scale`; манифест продолжал говорить `0`, а деплой после #63 применяет рендеренный overlay — следующий деплой тихо вернул бы dev в ноль. При этом `telegram_enabled` включён в обоих окружениях, то есть `notices.py` уже ставит доставки в очередь: на проде они копились бы в `pending` без отправки.
+
+Изменено: overlay `k8s/prod` поднимает `telegram-worker` до одной реплики, overlay `k8s/dev` опускает его до нуля явно, с комментарием. Причина: токен бота один на оба окружения, а Telegram разрешает только один `getUpdates` на токен — второй поллер получает `409 Conflict` и обновления случайно распределяются между окружениями. Воркер теперь печатает `409 Conflict` в лог вместо тихого `return 0`, чтобы такая ошибка была видна. `k8s/README.md` больше не предлагает ручной `scale` для Telegram.
+
+Скилл `verification-before-completion` применён для проверок до отчёта. Проверки: `kubectl kustomize k8s/prod` даёт `telegram-worker` с `replicas: 1`, `kubectl kustomize k8s/dev` — с `replicas: 0`; backend pytest — 79 passed; `tests/test_telegram.py` — 9 passed, код возврата 0.
+
+Ограничение: отдельного бота для dev нет, поэтому dev-поллинг выключен намеренно. Для его включения нужен второй токен от @BotFather и отдельное значение `TELEGRAM_BOT_TOKEN` в Secret `integrations` окружения dev.
+
+## 16 декабря 2026 — тёмная тема сайта ([Issue #87](https://github.com/Olzhas-KHusain/kezekAI/issues/87))
+
+Сайт получил тёмную тему. Добавлен `frontend/src/theme.tsx`: `ThemeProvider`, хук `useTheme` и `initTheme`; выбор хранится в `localStorage` (`kezekai-theme`), без сохранённого выбора берётся тема системы (`prefers-color-scheme`). Атрибут `data-theme` на `<html>` включает тёмные значения цветовых переменных в `frontend/src/styles.css`; заодно все жёстко заданные цвета вынесены в переменные, `color-scheme` и `meta theme-color` меняются вместе с темой. Переключатель `ThemeSwitch` (луна/солнце) стоит рядом с переключателем языка в шапке, на экране входа и в мастере настройки; подпись переведена на ru/kk/en (ключ `theme.toggle`).
+
+Скиллы: `frontend-design` — для палитры тёмной темы на основе фирменных цветов `#103c34`/`#d7f889` и компактной кнопки-переключателя; `verification-before-completion` — проверки до отчёта. Проверки: `npm --prefix frontend run typecheck`, `npm --prefix frontend run build`, `git diff --check` прошли. Playwright с подставным API на собранном `dist` проверил переключение темы на экране входа, в каталоге и в кабинете владельца, `data-theme`, `aria-pressed`, `meta theme-color`, сохранение после перезагрузки и тему системы в новом контексте; снимки экрана на 1280 и 390 px в обеих темах осмотрены. Вход в реальный кабинет и формы с живым API не проверялись.
+
+## 16 декабря 2026 — три языка интерфейса ([Issue #84](https://github.com/Olzhas-KHusain/kezekAI/issues/84))
+
+Сайт теперь работает на русском, казахском и английском языках. Добавлен `frontend/src/i18n.tsx`: словарь `ru/kk/en`, контекст `I18nProvider` и хук `useI18n`, выбор языка хранится в `localStorage` (`kezekai-lang`), по умолчанию русский. Переключатель `LangSwitch` стоит в шапке сайта, на экране входа и в шапке мастера настройки бизнеса. Переведены все экраны: вход и регистрация, мастер настройки, кабинет владельца (календарь, записи, услуги, команда, оплата, бизнес), каталог, публичная запись, «Мои записи», задания сотрудника, уведомления и симулятор оплаты. Даты, суммы и подписи статусов форматируются по выбранному языку, атрибут `lang` и заголовок страницы меняются вместе с языком. Вкладки кабинета переведены на ключи вместо русских строк. Ошибки, которые приходят с API, по-прежнему показываются на языке сервера (русский).
+
+Скиллы: `writing-plans` применён для структуры файлов перевода и порядка правок; `frontend-design` — для компактного переключателя языка, который помещается в шапку на мобильном. Проверка: `npm --prefix frontend run typecheck`, `npm --prefix frontend run build` и `git diff --check` прошли. Playwright с подставным API проверил переключение ru → kk → en, атрибут `lang` и сохранение языка после перезагрузки; снимки экрана входа и шапки каталога на 1280 и 390 px осмотрены. Вход в реальный кабинет и формы с живым API не проверялись.
+
+## 16 декабря 2026 — новый логотип сайта ([Issue #82](https://github.com/Olzhas-KHusain/kezekAI/issues/82))
+
+Владелец предложил свой вариант знака: буква «K» из стрелок часов с циферблатом. Старый знак заменён везде на сайте. Присланное изображение приведено к палитре сайта (`#103c34` фон, `#d7f889` знак), обрезано по знаку и получило скруглённые углы. Добавлены `frontend/public/logo.png` (512×512) и `frontend/public/favicon.png` (64×64); удалены старые `logo.svg` и `favicon.svg`. `Brand` в `Common.tsx` теперь показывает `<img src="/logo.png">`, стили старого знака (`.mark-tile`, `.mark-k`, `.mark-arm` и их переопределения в `.welcome`) удалены из `styles.css`. В `index.html` обновлены favicon и apple-touch-icon. Скилл `frontend-design` применён для проверки вида знака в размере логотипа и favicon. Проверка: `npm --prefix frontend run typecheck`, `npm --prefix frontend run build` и `git diff --check` прошли; готовые `logo.png` и `favicon.png` осмотрены.
+
+## 16 декабря 2026 — AI-Assisted Idea Validation (gstack) · Issue #10
+
+- Подготовлен итоговый документ [Idea Validation](docs/product/idea-validation.md) в рамках требования курса 1.2 AI-Assisted Product Validation (gstack).
+- Объединены доказательства установки gstack v1.110.3.0 и выполнения четырёх обзоров через Codex CLI: office-hours, CEO review, design review и engineering review. История запуска — в [gstack-run.md](docs/product/gstack-run.md), актуальные отчёты — в [gstack-v2](docs/product/gstack-v2/).
+- Зафиксированы продуктовая гипотеза, предполагаемый ICP, основной пользовательский сценарий, ограничения MVP и решения по сокращению scope.
+- Добавлены ссылки на [анализ конкурентов](docs/product/competitor-analysis.md), [unit economics](docs/product/unit-economics.md), [Mom Test](docs/product/cusdev-script.md), [журнал интервью](docs/product/cusdev-log.md) и [четыре цикла итераций](docs/product/iterations.md).
+- Технические доказательства самостоятельной продуктовой логики: серверная валидация бронирований, PostgreSQL, RBAC, управление статусами, расчёт стоимости и предотвращение конфликтов. См. [QA V2](docs/qa/v2.md).
+- Зафиксированы критерии Kill/Pivot и ограничения имеющихся доказательств. Обратная связь владельца продукта не считается внешней валидацией спроса.
+- Ограничения: 15 интервью, подтверждение спроса и willingness to pay не доказаны. Полное соблюдение формального протокола gstack и требования о валидации до разработки не подтверждено.
+- Документация подготовлена в ветке `10-idea-validation-gstack`, коммит `8ad032b`. Изменения не затрагивают backend, frontend и инфраструктуру.
+- Статус: обзоры и итоговая документация подготовлены; рыночная валидация остаётся открытой. [Issue #10](https://github.com/Olzhas-KHusain/kezekAI/issues/10) остаётся открытым до выполнения оставшихся критериев.
+  
+
+## 15 декабря 2026 — логотип сайта
+
+Владелец попросил придумать нормальный логотип для сайта. Сделан знак: тёмно-зелёная плитка `#103c34` с лаймовым знаком «K», у которого верхний и нижний лучи расходятся как стрелки часов; знак отсылает к букве названия и ко времени записи. Знак работает в шапке, на экране входа, в мобильной версии и как `favicon.svg`. Добавлены `frontend/public/logo.svg` и `frontend/public/favicon.svg`, `Brand` в `Common.tsx` переведён на встроенный SVG, стили в `styles.css` обновлены. Скилл `frontend-design` применён для выбора знака и проверки вида; `web-design-guidelines` прочитан, аудит UI не требовался. Проверка: `npm --prefix frontend run typecheck` и `build` прошли; знак осмотрен на скриншоте в размерах 160 и 32 px.
+
+## 15 декабря 2026 — Telegram как основной канал уведомлений (#70)
+
+Владелец согласовал 15.12.2026: Telegram становится основным каналом уведомлений, адаптер WhatsApp остаётся необязательным. Причина: одобрение шаблонов и бизнес-проверка Meta могут занять дни. План: `docs/plans/telegram-notifications.md`.
+
+Реализовано: миграция `012_telegram_notifications` (таблицы `telegram_contacts`, `telegram_deliveries`, `telegram_bot_state`), API `GET/POST /api/v1/notifications/telegram`, `/link`, `/unsubscribe`, постановка доставок в очередь в `notices.py`, worker `backend/app/integrations/telegram_worker.py` на long polling `getUpdates` с командами `/start <код>` и `/stop`, повторами и обработкой 429/403/сетевых ошибок, блок «Уведомления Telegram» в кабинете, worker в Compose и k3s (0 реплик), секреты `TELEGRAM_BOT_TOKEN` и `TELEGRAM_BOT_USERNAME` в workflow интеграций. Шаблоны не требуются, публичный webhook не нужен.
+
+Проверка: `npm --prefix frontend run typegen`, `typecheck`, `build` прошли; backend pytest — 78 passed; `bash -n scripts/sync-integrations.sh`, `docker compose config --quiet`, `git diff --check` прошли. Живая проверка с ботом @kezekAI_bot на локальном стенде прошла: владелец подключил Telegram, нажал «Старт» и подтвердил доставку.
+
+## 15 декабря 2026 — вход на главной и навигация
+
+Владелец попросил вернуть вход на главной странице, как в первой версии, и проверить навигацию. Главная `/` теперь показывает форму входа для гостя; после входа там открывается каталог. Публичный каталог доступен по `/catalog`. Шапка собрана в одном месте (`Workspace.tsx`): для гостя — «Войти» и «Добавить бизнес», для пользователя — «Каталог», имя, «Мои записи» у владельца и «Выйти». У каталога больше нет отдельной шапки без выхода из аккаунта. Кнопка «Найти» выровнена по нижнему краю строки поиска (`.search-row`). Обновлены `SPEC.md`, `README.md`, `docs/deployment/catalog.md` и e2e-тест каталога. Проверка: `npm --prefix frontend run typecheck` и `npm --prefix frontend run build` прошли. Ветка `fix/login-first-navigation`, на сервер не выложено, e2e не запускался.
 
 ## 15 декабря 2026 — живой 2GIS и выкладка манифестов
 
@@ -16,75 +71,6 @@
 3. `deploy-k3s.sh` патчил только образ, поэтому манифесты не применялись: у `api` не было `secretRef integrations`, а `whatsapp-worker` отсутствовал. Теперь CI рендерит overlay, подставляет digest, применяет манифесты после бэкапа и до патча образа. [#62](https://github.com/Olzhas-KHusain/kezekAI/issues/62), PR #63.
 
 Живая проверка после выкладки: `https://api.kezekai.kz/api/v1/public/geocode` и `https://dev.kezekai.kz/api/v1/public/geocode` дают `configured=true`; Алматы → `city_id=2`, Астана → `1`, Шымкент → `3`. В обоих namespace `envFrom` содержит `integrations`, `whatsapp-worker` существует с 0 реплик. Тесты backend: 70 passed.
-
-## 15 декабря 2026 — аудит и применение Agent Skills (#1)
-
-Ветка: `feature/1-agent-skills`.
-
-### Provenance and licenses
-
-- Проверены 15 external skills из 20 установленных.
-- Подтверждено соответствие 47 файлов upstream Git revisions.
-- В `skills-lock.json` добавлены источники, matching revisions, лицензии и upstream paths.
-- Сохранены оригинальные тексты лицензий Agent Browser, Superpowers и Matt Pocock Skills.
-- Восстановлены executable permissions четырёх upstream-скриптов.
-- Обновлён `docs/agents/SKILLS_INVENTORY.md`.
-
-### Actual skill usage
-
-Задокументировано применение 10 external skills:
-7 исторических записей проекта и 3 новых практических применения.
-
-- `code-review`: независимые Standards и Spec reviews двумя параллельными Codex sub-agents.
-- `codebase-design`: архитектурный анализ и сравнение трёх вариантов интерфейса независимыми агентами.
-- `agent-browser`: smoke testing публичного интерфейса production-сайта KezekAI.
-
-Дополнительно проведён анализ с помощью `domain-modeling`.
-Подготовлен черновик glossary из 15 терминов.
-Окончательные доменные решения остаются открытыми.
-
-### Browser QA
-
-Agent Browser CLI 0.45.1, Chrome 159.0.8154.59.
-
-- 15 scoped smoke checks — PASS.
-- Проверены поиск, выбор города и категории, пустой результат и навигация.
-- Проверено мобильное отображение в эмуляции iPhone 14.
-- Viewport: 390 px; document width: 390 px.
-- Horizontal overflow: false.
-- Сохранены три QA-скриншота.
-
-Авторизация, реальные бронирования и платежи не выполнялись.
-Поиск с непустыми результатами не подтверждён.
-
-### Verification
-
-Команда: `python3 docs/agents/evidence/verify-skills.py`
-
-Результат:
-
-- Verified external skills: 15
-- Verified files: 47
-- ALL CHECKS PASSED
-
-### Evidence
-
-- [Skills Inventory](docs/agents/SKILLS_INVENTORY.md)
-- [Code Review Report](docs/agents/evidence/issue-1-code-review.md)
-- [Codebase Design Report](docs/agents/evidence/issue-1-codebase-design.md)
-- [Domain Modeling Report](docs/agents/evidence/issue-1-domain-modeling.md)
-- [Proposed Glossary](docs/agents/evidence/proposed-glossary.md)
-- [Agent Browser QA Report](docs/agents/evidence/issue-1-agent-browser.md)
-- [Reproducible Verification](docs/agents/evidence/VERIFICATION.md)
-
-### Remaining limitations
-
-- Provenance verification пяти остальных external skills не завершена.
-- Семь исторических применений не воспроизводились повторно.
-- Отсутствует зависимость `grilling`.
-- Некоторые категории skills из первоначального Issue #1 отсутствуют.
-- Полное соответствие лицензионным требованиям отдельно не подтверждено.
-- Issue #1 остаётся открытым до выполнения оставшихся критериев.
 
 ## 15 декабря 2026 — доступ владельца к серверу
 
@@ -387,6 +373,77 @@ Telegram заменён записью событий и адаптером What
 - `kubectl kustomize` для observability, prod, dev и обоих edge overlays. `kubeconform -strict -summary -kubernetes-version 1.32.0` со схемами Traefik и cert-manager и ручными RoleBinding — 100 ресурсов валидны, 0 ошибок и пропусков. Конфиги Collector, Loki, Tempo, Promtail, Prometheus и Alertmanager проверены инструментами соответствующих образов. Сбор диагностических данных responder и ответ AI проверены на синтетических ответах без внешних запросов.
 - Навыки brainstorming и writing-plans использованы для [плана](docs/superpowers/plans/2026-12-14-observability.md), build-check и verification-before-completion для сборки и проверок. Systematic-debugging помог воспроизвести несовместимость определения маршрута при ленивом включении роутеров FastAPI и добавить регрессионный тест для безопасного шаблона.
 - Выкладка на CX23, выдача сертификата для Grafana, метрики живого Traefik/k3s и реальная доставка Telegram с AI остаются критериями проверки [Issue #30](https://github.com/Olzhas-KHusain/kezekAI/issues/30). Порядок применения, smoke-проверки и откат описаны в [инструкции](k8s/observability/README.md).
+
+
+## 15 декабря 2026 — аудит и применение Agent Skills (#1)
+
+Ветка: `feature/1-agent-skills`.
+
+### Provenance and licenses
+
+- Проверены 15 external skills из 20 установленных.
+- Подтверждено соответствие 47 файлов upstream Git revisions.
+- В `skills-lock.json` добавлены источники, matching revisions, лицензии и upstream paths.
+- Сохранены оригинальные тексты лицензий Agent Browser, Superpowers и Matt Pocock Skills.
+- Восстановлены executable permissions четырёх upstream-скриптов.
+- Обновлён `docs/agents/SKILLS_INVENTORY.md`.
+
+### Actual skill usage
+
+Задокументировано применение 10 external skills:
+7 исторических записей проекта и 3 новых практических применения.
+
+- `code-review`: независимые Standards и Spec reviews двумя параллельными Codex sub-agents.
+- `codebase-design`: архитектурный анализ и сравнение трёх вариантов интерфейса независимыми агентами.
+- `agent-browser`: smoke testing публичного интерфейса production-сайта KezekAI.
+
+Дополнительно проведён анализ с помощью `domain-modeling`.
+Подготовлен черновик glossary из 15 терминов.
+Окончательные доменные решения остаются открытыми.
+
+### Browser QA
+
+Agent Browser CLI 0.45.1, Chrome 159.0.8154.59.
+
+- 15 scoped smoke checks — PASS.
+- Проверены поиск, выбор города и категории, пустой результат и навигация.
+- Проверено мобильное отображение в эмуляции iPhone 14.
+- Viewport: 390 px; document width: 390 px.
+- Horizontal overflow: false.
+- Сохранены три QA-скриншота.
+
+Авторизация, реальные бронирования и платежи не выполнялись.
+Поиск с непустыми результатами не подтверждён.
+
+### Verification
+
+Команда: `python3 docs/agents/evidence/verify-skills.py`
+
+Результат:
+
+- Verified external skills: 15
+- Verified files: 47
+- ALL CHECKS PASSED
+
+### Evidence
+
+- [Skills Inventory](docs/agents/SKILLS_INVENTORY.md)
+- [Code Review Report](docs/agents/evidence/issue-1-code-review.md)
+- [Codebase Design Report](docs/agents/evidence/issue-1-codebase-design.md)
+- [Domain Modeling Report](docs/agents/evidence/issue-1-domain-modeling.md)
+- [Proposed Glossary](docs/agents/evidence/proposed-glossary.md)
+- [Agent Browser QA Report](docs/agents/evidence/issue-1-agent-browser.md)
+- [Reproducible Verification](docs/agents/evidence/VERIFICATION.md)
+
+### Remaining limitations
+
+- Provenance verification пяти остальных external skills не завершена.
+- Семь исторических применений не воспроизводились повторно.
+- Отсутствует зависимость `grilling`.
+- Некоторые категории skills из первоначального Issue #1 отсутствуют.
+- Полное соответствие лицензионным требованиям отдельно не подтверждено.
+- Issue #1 остаётся открытым до выполнения оставшихся критериев.
+
 
 
 ## 16 декабря 2026 — расширенная проверка Agent Skills (#1)

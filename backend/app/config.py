@@ -28,6 +28,19 @@ class Settings(BaseSettings):
     whatsapp_template: str = ""
     whatsapp_language: str = "ru"
     whatsapp_reminder_minutes: int = Field(default=1440, gt=0, le=10080)
+    telegram_bot_token: str = ""
+    telegram_bot_username: str = ""
+    telegram_api_base: str = "https://api.telegram.org"
+    telegram_reminder_minutes: int = Field(default=1440, gt=0, le=10080)
+
+    @property
+    def telegram_enabled(self) -> bool:
+        import re
+
+        return bool(
+            re.fullmatch(r"\d+:[A-Za-z0-9_-]{30,}", self.telegram_bot_token)
+            and re.fullmatch(r"[A-Za-z0-9_]{5,32}", self.telegram_bot_username)
+        )
 
     @property
     def whatsapp_enabled(self):

@@ -93,6 +93,47 @@ spec:
             requests: {cpu: 25m, memory: 64Mi}
             limits: {cpu: 100m, memory: 128Mi}
 ---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: telegram-worker}
+spec:
+  replicas: 0
+  selector:
+    matchLabels: {app: telegram-worker}
+  template:
+    metadata:
+      labels: {app: telegram-worker}
+    spec:
+      automountServiceAccountToken: false
+      initContainers:
+        - name: wait-postgres
+          image: postgres:17-alpine
+          command: [sh, -ec, "for attempt in $(seq 1 40); do pg_isready -h postgres -U kezekai -d kezekai && exit 0; sleep 3; done; exit 1"]
+          resources:
+            requests: {cpu: 10m, memory: 16Mi}
+            limits: {cpu: 50m, memory: 32Mi}
+      containers:
+        - name: worker
+          image: kezekai/api
+          imagePullPolicy: Never
+          command: [python, -m, app.integrations.telegram_worker]
+          envFrom:
+            - configMapRef: {name: settings}
+            - secretRef: {name: integrations, optional: true}
+          env:
+            - name: APP_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: runtime, key: APP_PASSWORD}
+            - name: DATABASE_URL
+              value: postgresql+psycopg://kezekai:$(APP_PASSWORD)@postgres:5432/kezekai
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef: {name: runtime, key: JWT_SECRET}
+          resources:
+            requests: {cpu: 25m, memory: 64Mi}
+            limits: {cpu: 100m, memory: 128Mi}
+---
+---
 apiVersion: v1
 kind: Service
 metadata: {name: web}

@@ -10,7 +10,7 @@ spec:
     - from:
         - podSelector:
             matchExpressions:
-              - {key: app, operator: In, values: [api, whatsapp-worker]}
+              - {key: app, operator: In, values: [api, whatsapp-worker, telegram-worker]}
       ports:
         - {protocol: TCP, port: 5432}
 ---

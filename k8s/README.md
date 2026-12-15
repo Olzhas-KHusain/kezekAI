@@ -70,13 +70,18 @@ kubectl -n kezekai-prod create secret generic integrations \
   --from-literal=PAYMENTS_ENCRYPTION_KEY=... \
   --from-literal=PUBLIC_API_URL=https://kezekai.kz/api/v1 \
   --from-literal=TWOGIS_API_KEY=...
+# Telegram — основной канал уведомлений: число реплик задано в overlays
+# (prod — 1, dev — 0), вручную масштабировать не нужно, см. ниже.
+# WhatsApp — только после утверждения шаблона Meta:
 kubectl -n kezekai-prod scale deployment/whatsapp-worker --replicas=1
 kubectl -n kezekai-prod rollout status deployment/whatsapp-worker --timeout=120s
 ```
 
 Worker не стартует без полного набора WhatsApp-настроек. Масштабируйте его только после проверки webhook и утверждённого шаблона Meta.
 
-Вместо ручного `kubectl` можно запустить `Actions → Integrations secret`: workflow возьмёт непустые значения из Environment secrets (`prod` или `dev`), передаст их на ноду отдельным файлом `0600` и применит Secret `integrations`. Флаг `restart_api` перезапускает API, `start_whatsapp_worker` поднимает worker. Workflow не проверен с реальными ключами; при пустом наборе он завершается ошибкой до подключения к серверу.
+`telegram-worker` в prod держит одну реплику из `k8s/prod`, в dev — ноль из `k8s/dev`. Оба окружения используют один токен бота, а Telegram разрешает только один `getUpdates` на токен: второй процесс получает `409 Conflict`, поэтому поллинг оставлен проду. Для dev понадобится отдельный бот и отдельное значение `TELEGRAM_BOT_TOKEN` в Secret `integrations`; после этого реплику в `k8s/dev` можно поднять до одной.
+
+Вместо ручного `kubectl` можно запустить `Actions → Integrations secret`: workflow возьмёт непустые значения из Environment secrets (`prod` или `dev`), передаст их на ноду отдельным файлом `0600` и применит Secret `integrations`. Флаг `restart_api` перезапускает API, `start_telegram_worker` поднимает telegram-worker, `start_whatsapp_worker` поднимает whatsapp-worker. Следующий деплой вернёт число реплик к значению из overlay. Workflow не проверен с реальными ключами; при пустом наборе он завершается ошибкой до подключения к серверу.
 
 Диагностика без SSH-ключа и без Grafana: `Actions → Cluster report`. Workflow выполняет read-only команды на ноде (`kubectl get`, `kubectl top`, `promtool query`) и сохраняет отчёт артефактом: поды, CPU, память, доля throttling для `kezekai-dev`, наличие Secret `integrations` по имени. Значения секретов не читаются.
 

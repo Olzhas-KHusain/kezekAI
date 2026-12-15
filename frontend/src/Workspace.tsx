@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react'
 import { LogOut } from 'lucide-react'
 import { api, issue, RequestError, type User } from './api'
-import { WhatsAppSettings } from './features/WhatsAppSettings'
-import { Brand, ErrorBox } from './components/Common'
+import { NotificationSettings } from './features/NotificationSettings'
+import { Brand, ErrorBox, LangSwitch, ThemeSwitch } from './components/Common'
+import { useI18n } from './i18n'
 import { AuthScreen } from './features/auth/AuthForm'
 import { AdminPage } from './features/admin/AdminPage'
 import { EmployeePage } from './features/employee/EmployeePage'
@@ -13,6 +14,7 @@ import { PublicBooking } from './features/public/PublicBooking'
 import { PaymentSimulator } from './features/payments/PaymentSimulator'
 
 export function Workspace() {
+  const { t } = useI18n()
   const [user, set] = useState<User | null>(),
     [error, fail] = useState('')
   useEffect(() => {
@@ -23,21 +25,22 @@ export function Workspace() {
         else fail(issue(e))
       })
   }, [])
-  const slug = location.pathname.match(/^\/book\/([\w-]+)/)?.[1]
-  const payment = location.pathname.match(/^\/pay\/([\w-]+)/)?.[1]
+  const path = location.pathname
+  const slug = path.match(/^\/book\/([\w-]+)/)?.[1]
+  const payment = path.match(/^\/pay\/([\w-]+)/)?.[1]
+  const catalog = path === '/' || path === '/catalog'
   if (user === undefined)
     return (
       <main>
         {error ? (
           <ErrorBox error={error} retry={() => location.reload()} />
         ) : (
-          <p>Загружаем…</p>
+          <p>{t('common.loading')}</p>
         )}
       </main>
     )
-  if (location.pathname === '/') return <Catalog user={user} />
-  if (!user && !slug && !payment)
-    return location.pathname === '/setup' ? (
+  if (!user && !slug && !payment && path !== '/catalog')
+    return path === '/setup' ? (
       <Setup />
     ) : (
       <AuthScreen done={set} />
@@ -55,27 +58,38 @@ export function Workspace() {
       <header>
         <Brand />
         <div className="row">
-          {user && (
+          <LangSwitch />
+          <ThemeSwitch />
+          {user ? (
             <>
-              <a href="/">Каталог</a>
+              <a href="/">{t('nav.catalog')}</a>
               <a href="/account">{user.name}</a>
-              {user.role === "admin" && <a href="/my-bookings">Мои записи</a>}
+              {user.role === 'admin' && <a href="/my-bookings">{t('nav.myBookings')}</a>}
               <button className="link" onClick={logout}>
                 <LogOut size={16} />
-                Выйти
+                {t('nav.logout')}
               </button>
+            </>
+          ) : (
+            <>
+              <a href="/">{t('nav.login')}</a>
+              <a href="/setup">{t('nav.addBusiness')}</a>
             </>
           )}
         </div>
       </header>
       <main>
         <ErrorBox error={error} />
-        {user && user.role !== 'employee' && !slug && !payment && <WhatsAppSettings />}
+        {user && user.role !== 'employee' && !slug && !payment && !catalog && (
+          <NotificationSettings />
+        )}
         {payment ? (
           <PaymentSimulator id={payment} />
         ) : slug ? (
           <PublicBooking slug={slug} user={user} done={set} />
-        ) : location.pathname === '/my-bookings' && user?.role !== 'employee' ? (
+        ) : catalog ? (
+          <Catalog />
+        ) : path === '/my-bookings' && user?.role !== 'employee' ? (
           <CustomerPage />
         ) : user?.role === 'admin' ? (
           <AdminPage />

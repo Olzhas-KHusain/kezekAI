@@ -38,3 +38,7 @@ Test the server/API seam; frontend-only tests do not verify authorization. If th
 ## Ready when
 
 All protected operations derive tenant and record scope from trusted identity, all three roles match their approved scope, and applicable foreign-access tests cover reads and mutations.
+
+## Уточнение владельца · #19 · 14.12.2026
+
+Админ может создавать личную запись только в собственном бизнесе, используя существующий аккаунт. /bookings/mine и личная отмена показывают/изменяют только записи с customer_user_id текущего пользователя. Чужие бизнесы не доступны админу для личного бронирования; сотрудники не получают дополнительных прав. Отдельный экран /my-bookings не меняет рабочий кабинет.

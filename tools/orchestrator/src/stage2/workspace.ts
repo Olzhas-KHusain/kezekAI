@@ -1,18 +1,82 @@
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { constants } from 'node:fs';
 import { lstat, mkdir, mkdtemp, open, readdir, realpath, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
+import { Transform } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import { demoPath, shaSchema } from './contracts.js';
 
 const gitEnvironment = { PATH: '/usr/bin:/bin', GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null',
   GIT_TERMINAL_PROMPT: '0', LC_ALL: 'C' };
 const maxFileBytes = 4096;
+const maxArchiveBytes = 128 * 1024 * 1024;
+const archiveTimeoutMs = 15_000;
 
-function execute(binary: string, args: string[], cwd: string, input?: Buffer) {
-  const result = spawnSync(binary, args, { cwd, input, env: gitEnvironment, timeout: 5000, maxBuffer: 4 * 1024 * 1024 });
+function execute(binary: string, args: string[], cwd: string) {
+  const result = spawnSync(binary, args, { cwd, env: gitEnvironment, timeout: 5000, maxBuffer: 4 * 1024 * 1024 });
   if (result.error || result.status !== 0) throw new Error('Trusted snapshot operation failed.');
   return result.stdout;
+}
+
+async function extractArchive(source: string, path: string, base: string, deadline?: AbortSignal) {
+  const sha = shaSchema.parse(base);
+  const abort = new AbortController();
+  const signal = deadline ? AbortSignal.any([deadline, abort.signal]) : abort.signal;
+  signal.throwIfAborted();
+  const expired = new Error('Fixture archive transfer timed out.');
+  const end = performance.now() + archiveTimeoutMs;
+  const timer = setTimeout(() => abort.abort(expired), archiveTimeoutMs);
+  const children: ChildProcess[] = [];
+  const closed: Promise<void>[] = [];
+  function watch(child: ChildProcess, operation: string) {
+    children.push(child);
+    const failure = new Error('Trusted fixture archive ' + operation + ' failed.');
+    child.on('error', () => abort.abort(failure));
+    closed.push(new Promise<void>((resolve) => {
+      child.once('close', (code) => {
+        if (code !== 0) abort.abort(failure);
+        resolve();
+      });
+    }));
+  }
+  signal.addEventListener('abort', () => {
+    for (const child of children) child.kill('SIGKILL');
+  }, { once: true });
+
+  try {
+    // Discard subprocess diagnostics. Only fixed error messages leave the workspace.
+    const archive = spawn('/usr/bin/git', ['archive', '--format=tar', sha], {
+      cwd: source, env: gitEnvironment, stdio: ['ignore', 'pipe', 'ignore'],
+    });
+    watch(archive, 'export');
+    const tar = spawn('/usr/bin/tar', ['-xf', '-'], {
+      cwd: path, env: gitEnvironment, stdio: ['pipe', 'ignore', 'ignore'],
+    });
+    watch(tar, 'extraction');
+    let bytes = 0;
+    const limit = new Transform({
+      transform(chunk: Buffer, _encoding, callback) {
+        bytes += chunk.length;
+        if (bytes <= maxArchiveBytes) {
+          callback(null, chunk);
+        } else {
+          const error = new Error('Fixture archive exceeded its byte limit.');
+          abort.abort(error);
+          callback(error);
+        }
+      },
+    });
+    await Promise.all([pipeline(archive.stdout, limit, tar.stdin, { signal }), ...closed]);
+    signal.throwIfAborted();
+    if (performance.now() >= end) throw expired;
+  } catch {
+    abort.abort(new Error('Trusted fixture archive transfer failed.'));
+    throw signal.reason;
+  } finally {
+    clearTimeout(timer);
+    await Promise.all(closed);
+  }
 }
 
 async function workspaceManifest(root: string) {
@@ -86,14 +150,14 @@ export class FixtureWorkspace {
     return shaSchema.parse(execute('/usr/bin/git', ['rev-parse', '--verify', 'HEAD'], this.source).toString().trim());
   }
 
-  private async snapshot<T>(base: string, operation: (path: string, tree: () => string, changed: (from: string, to: string) => string[]) => Promise<T>) {
+  private async snapshot<T>(base: string, deadline: AbortSignal | undefined,
+    operation: (path: string, tree: () => string, changed: (from: string, to: string) => string[]) => Promise<T>) {
     const area = await mkdtemp(join(this.root, 'attempt-'));
     try {
       const path = join(area, 'snapshot');
       const metadata = join(area, 'index');
       await mkdir(path);
-      const archive = execute('/usr/bin/git', ['archive', '--format=tar', shaSchema.parse(base)], this.source);
-      execute('/usr/bin/tar', ['-xf', '-'], path, archive);
+      await extractArchive(this.source, path, base, deadline);
       await workspaceManifest(path);
       execute('/usr/bin/git', ['init', '--bare', '--template=', metadata], area);
       const git = (...args: string[]) => execute('/usr/bin/git', ['--git-dir=' + metadata,
@@ -109,8 +173,8 @@ export class FixtureWorkspace {
     }
   }
 
-  async candidate(base: string, previous: string | undefined, edit: (path: string) => Promise<void>) {
-    return this.snapshot(base, async (path, tree, changed) => {
+  async candidate(base: string, previous: string | undefined, edit: (path: string) => Promise<void>, deadline?: AbortSignal) {
+    return this.snapshot(base, deadline, async (path, tree, changed) => {
       const initial = tree();
       if (previous) await this.restore(path, tree, previous);
       const beforeEdit = tree();
@@ -142,8 +206,8 @@ export class FixtureWorkspace {
     return target;
   }
 
-  async verify(base: string, candidateId: string) {
-    return this.snapshot(base, async (path, tree) => {
+  async verify(base: string, candidateId: string, deadline?: AbortSignal) {
+    return this.snapshot(base, deadline, async (path, tree) => {
       const start = performance.now();
       const target = await this.restore(path, tree, candidateId);
       const content = await readArtifact(target);

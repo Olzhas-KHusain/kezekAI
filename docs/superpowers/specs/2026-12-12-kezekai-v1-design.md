@@ -1,5 +1,7 @@
 # KezekAI V1 Design Proposal
 
+> Архив первой редакции. Прежние решения о составе V1, рекомендациях, офлайн-режиме и роли Telegram заменены [редакцией 2](../../../SPEC.md). История проверок сохранена.
+
 **Status:** Draft for owner review. No application code, scaffolding, or dependencies are approved by this document until the owner approves the design and the product-validation gate passes.
 
 **Issue:** [#10 — Plan and validate the KezekAI V1 before implementation](https://github.com/Olzhas-KHusain/kezekAI/issues/10)

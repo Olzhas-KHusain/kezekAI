@@ -1,0 +1,31 @@
+groups:
+  - name: kezekai
+    rules:
+      - alert: KubePodCrashLooping
+        expr: max by (namespace, pod, container) (kube_pod_container_status_waiting_reason{reason="CrashLoopBackOff",namespace=~"kezekai-(dev|prod)"}) == 1
+        for: 3m
+        labels: {severity: critical}
+        annotations: {summary: Pod is in CrashLoopBackOff}
+      - alert: ReplicasMismatch
+        expr: |
+          (max by (namespace, deployment) (kube_deployment_spec_replicas{namespace=~"kezekai-(dev|prod)"})
+            > max by (namespace, deployment) (kube_deployment_status_replicas_available{namespace=~"kezekai-(dev|prod)"}))
+          and on (namespace, deployment)
+          (changes(kube_deployment_status_replicas_updated{namespace=~"kezekai-(dev|prod)"}[10m]) == 0)
+        for: 10m
+        labels: {severity: critical}
+        annotations: {summary: Deployment has fewer available replicas than desired}
+      - alert: FastAPIHigh5xx
+        expr: |
+          sum by (job, endpoint) (rate(kezekai_http_duration_seconds_count{status_code=~"5..",endpoint!="/health"}[5m]))
+          / sum by (job, endpoint) (rate(kezekai_http_duration_seconds_count{endpoint!="/health"}[5m])) > 0.05
+        for: 5m
+        labels: {severity: critical}
+        annotations: {summary: FastAPI 5xx ratio above 5 percent}
+      - alert: FastAPIHighP95
+        expr: |
+          histogram_quantile(0.95, sum by (job, endpoint, le)
+            (rate(kezekai_http_duration_seconds_bucket{endpoint!="/health"}[5m]))) > 1.5
+        for: 5m
+        labels: {severity: warning}
+        annotations: {summary: FastAPI p95 latency above 1.5 seconds}

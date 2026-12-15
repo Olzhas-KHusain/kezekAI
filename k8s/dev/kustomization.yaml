@@ -1,0 +1,49 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: kezekai-dev
+resources:
+  - namespace.yaml
+  - ../base
+images:
+  - name: kezekai/api
+    newTag: dev
+  - name: kezekai/web
+    newTag: dev
+patches:
+  - target: {kind: Deployment, name: web}
+    patch: |-
+      - op: add
+        path: /spec/template/spec/securityContext
+        value:
+          sysctls:
+            - name: net.ipv4.ip_unprivileged_port_start
+              value: "80"
+  - target: {kind: ConfigMap, name: settings}
+    patch: |
+      - op: add
+        path: /data/WEB_ORIGIN
+        value: https://dev.kezekai.kz
+  - target: {kind: PersistentVolumeClaim, name: pgdata}
+    patch: |
+      - op: replace
+        path: /spec/resources/requests/storage
+        value: 2Gi
+  - target: {kind: Deployment, name: api}
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value: {name: OTEL_EXPORTER_OTLP_ENDPOINT, value: "http://collector.observability.svc.cluster.local:4318"}
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value: {name: OTEL_SERVICE_NAME, value: kezekai-dev}
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: POD_UID
+          valueFrom:
+            fieldRef: {fieldPath: metadata.uid}
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: OTEL_RESOURCE_ATTRIBUTES
+          value: "service.instance.id=$(POD_UID)"

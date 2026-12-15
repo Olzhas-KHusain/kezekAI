@@ -1,0 +1,97 @@
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: settings}
+data:
+  APP_ENV: production
+  COOKIE_SECURE: "true"
+  ACCESS_TOKEN_MINUTES: "60"
+  POSTGRES_DB: kezekai
+  POSTGRES_USER: postgres
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: db-init}
+data:
+  init.sh: |
+    #!/bin/sh
+    set -eu
+    psql -v ON_ERROR_STOP=1 --username postgres --dbname kezekai <<'SQL'
+    \getenv app_password APP_PASSWORD
+    CREATE ROLE kezekai LOGIN PASSWORD :'app_password';
+    ALTER DATABASE kezekai OWNER TO kezekai;
+    CREATE EXTENSION IF NOT EXISTS btree_gist;
+    SQL
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: pgdata}
+spec:
+  storageClassName: local-path
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests: {storage: 10Gi}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: postgres}
+spec:
+  selector: {app: postgres}
+  ports: [{port: 5432}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: postgres}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: postgres}
+  template:
+    metadata:
+      labels: {app: postgres}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        fsGroup: 70
+        fsGroupChangePolicy: OnRootMismatch
+      containers:
+        - name: postgres
+          image: postgres:17-alpine
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 70
+            runAsGroup: 70
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+            seccompProfile:
+              type: RuntimeDefault
+            appArmorProfile:
+              type: Localhost
+              localhostProfile: kezekai-postgres
+          envFrom:
+            - configMapRef: {name: settings}
+          env:
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: runtime, key: POSTGRES_PASSWORD}
+            - name: APP_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: runtime, key: APP_PASSWORD}
+          resources:
+            requests: {cpu: 100m, memory: 192Mi}
+            limits: {cpu: 400m, memory: 512Mi}
+          readinessProbe:
+            exec:
+              command: [pg_isready, -h, 127.0.0.1, -U, postgres, -d, kezekai]
+            periodSeconds: 5
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/postgresql/data}
+            - {name: init, mountPath: /docker-entrypoint-initdb.d}
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: pgdata}
+        - name: init
+          configMap: {name: db-init, defaultMode: 0555}

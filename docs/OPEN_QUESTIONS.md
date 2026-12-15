@@ -1,40 +1,63 @@
 # Open Questions and Owner Decisions
 
-This is the project-wide log for decisions, clarifications, evidence requests, and points that need the owner's or team's intervention. Do not silently turn an open item into a product fact. Close an item only after recording the answer and updating the affected spec or issue.
+This log records decisions, evidence gaps, and interventions. Do not silently turn an unresolved item into a product fact. Each resolved answer below is recorded with the date and affected project documents.
 
-## Needs owner or team input
+## Open questions
 
-| ID | Question / decision | Why it matters | Proposed default | Blocks | Status |
-|---|---|---|---|---|---|
-| Q-01 | Which one service-business segment and buyer can the team reach for the first release? What evidence already exists? | The course forbids starting product code before validating a specific target user and workflow. A universal first release would spread the team across unproven needs. | Pick the segment with direct access to real operators and a frequent, costly workflow; use evidence from the existing [ConvertLabs research issue #4](https://github.com/Olzhas-KHusain/kezekAI/issues/4) and interviews. | Product spec and all product UI/code | Open — owner/team |
-| Q-02 | Has the team already conducted any genuine target-user interviews, complaint analysis, pilots, or payment-intent experiments? Where are the raw, anonymized notes? | Existing evidence can change the scope and avoid repeating work. The course requires at least 15 interviews and at least three demand/WTP methods. | Treat all evidence as absent until linked artifacts are provided. | Validation gate | Open — owner/team |
-| Q-03 | What is the team size and who owns product research, agent systems, full-stack/API, and platform/SRE? | The course expects distributed ownership and individual contribution evidence; the user has identified as full-stack developer. | Keep the user as full-stack/API owner; assign other roles only after the team confirms members. | Validation schedule and delivery ownership | Open — owner/team |
-| Q-04 | Does the stated 17 December 23:59 deadline apply to 17 December 2026, and which timezone does the instructor use? | With the current date of 12 December 2026, the five-day window conflicts with the required seven-day walking skeleton and the discovery quotas unless work/evidence began earlier. | Plan against the stated cutoff, use an earlier internal freeze, and ask the instructor/team to resolve the conflict immediately. | Calendar and scope feasibility | Open — owner/team |
-| Q-05 | Is the proposed implementation direction acceptable: TypeScript web app/PWA, REST backend with OpenAPI 3.1 as contract, and PostgreSQL as the relational data store? | The repository has no application stack yet; typed contracts, booking consistency, and available developer skills depend on this choice. | Use a modular monolith to keep one deployable product while separating web, domain, persistence, and external adapters. Exact frameworks and versions remain to be selected after review. | Implementation-ready spec and code | Open — owner |
-| Q-06 | For local development while the hosted DB provider is pending, may the team run PostgreSQL locally with Docker Compose? | Booking overlap and tenant access need realistic persistence; production domain and hosted DB credentials are not needed to build locally. | Local-only PostgreSQL with sanitized `.env.example`; use no production credentials or customer data. | Persistence implementation | Open — owner |
-| Q-07 | Which languages should V1 support in user-facing screens: Russian, Kazakh, English, or a subset? | Copy, date/number formatting, and accessibility expectations depend on the audience and acquisition market. | Keep interface strings ready for localization; choose initial languages from customer interviews. | UX copy and design | Open — owner/team |
-| Q-08 | Which third-party workflows are essential for the selected segment: identity, payments, calendar, messaging, maps, or another integration? | The course requires at least three meaningful external APIs, but choosing integrations before the ICP is known risks building irrelevant flows. | Select three only after interviews; wrap each behind an adapter with timeouts, bounded retries, graceful degradation, and deterministic tests. | Integration design | Open — owner/team |
-| Q-09 | Does the owner approve the proposed visual direction and the modular-monolith architecture in the V1 design proposal? | The design skill requires a review gate before product code, and the brainstorming skill requires written-design approval before implementation. | Approve the proposal, request revisions, or provide another direction. | UI design and all application code | Open — owner |
-| Q-10 | When available, what production domain, hosting account, and managed database endpoint/provider should be used? | Needed for deployment and production integrations only. | Defer; local development and CI must work without them. Never commit secrets. | Production deployment only |
-| Q-11 | Can a customer make or cancel a booking without creating an account, or is sign-in required first? | The public booking proposal and customer-only booking access need one consistent identity and recovery model. | Decide from interview evidence; if guest booking is needed, use a secure, expiring management link rather than weakening server authorization. | Customer flow, authentication, and personal-data design | Open — owner/team |
-| Q-12 | Must employee workflows work offline or through unreliable mobile connections? | Offline writes can conflict with assignment and status changes, requiring an explicit sync/conflict policy. | Assume online-first with clear retry behavior unless field research shows offline use is essential. | Employee mobile UX and synchronization architecture | Open — owner/team |
-| Q-13 | Which installed upstream skills and versions should be tracked in GitHub? The original OneDrive checkout has 20 upstream skill directories and `skills-lock.json`, but GitHub `main` currently contains only the three custom project skills. | The assignment requires 10+ GitHub-sourced skills and usage evidence; future clean worktrees otherwise cannot load the user's installed upstream skill files. | Bring the owner-approved installed skills and lock file into the repository under the existing skills issue, after confirming licensing/source metadata. | Reproducible skill use and skills issue #1 | Open — owner/repository hygiene |
+| ID | Question / intervention | Why it matters | Owner / status |
+|---|---|---|---|
+| Q-01 | Which buyer and segment has validated demand for V1? | The product is universal by owner choice, but the course requires an evidence-backed segment before code. | Product & Growth; no segment validated; continue discovery |
+| Q-02 | Complete the 15 interviews and three demand/WTP methods required by the assignment. | At implementation start the count was 0. The owner directed the team to proceed without them; this is a course-compliance gap. | Product & Growth; ongoing; never fabricate |
+| Q-03 | What are teammates 2–4's GitHub handles and names for issue assignment? | Needed to assign issues to the correct accounts. | Team; unassigned until provided |
+| Q-04 | Ask the instructor how to handle the course validation gate and seven-day walking-skeleton requirement given the confirmed 17 Dec 2026 deadline. | Starting implementation 12 Dec leaves less than seven days and no time for the required pre-code interview gate. | Owner/team; urgent external clarification |
+| Q-05 | Which external calendar, maps, and optional Telegram bot providers should be enabled, and how should account recovery/verification work? | Needed to move optional provider integrations and account recovery from local/unconfigured to connected. | Owner/team; providers and secrets pending; local email/password sign-in is selected |
+| Q-06 | Домен и сервер приобретены. Команда развернула kezekai.kz на Hetzner, k3s и PostgreSQL. | [PR №15](https://github.com/Olzhas-KHusain/kezekAI/pull/15) содержит манифесты и отчёт. | Решено для первой установки. Версия образов привязана к отдельному развёртыванию. |
+| Q-07 | How should signup verification and account recovery work? | Account security and user recovery; email/SMS provider has not been selected. | Owner/team; keep local development provider-neutral |
+| Q-08 | What product pricing/buyer model is supported by evidence? | No interviews or willingness-to-pay tests yet. | Product & Growth; evidence pending |
 
-## Confirmed project decisions
+## Confirmed decisions (owner, 2026-12-12)
 
-These were explicitly confirmed earlier and should not be reopened unless new evidence requires a change:
+## Каталог услуг · Issue #18 (2026-12-14)
 
-- Use exactly three roles: `customer`, `employee`, and `admin`; enforce access on the server and scope admin access to one business.
-- Interpret business-local dates in `Asia/Almaty` (UTC+5).
-- Booking duration comes from the selected service; the per-service post-booking buffer defaults to 0 minutes.
-- Keep the three booking/job status skills' approved transition table as the source for allowed status changes.
-- The product direction is a configurable service-business operations platform, but V1 is limited to one evidence-backed segment.
-- The user is the full-stack developer. Domain and hosted database details will arrive later and should not block local development after the product gate.
+- Подтверждено: общий каталог опубликованных бизнесов, поиск, фиксированные категории, город из справочника, ручной выбор и геолокация, до выбора показывать весь Казахстан, существующий поток записи сохраняется.
+- Подтверждены все 10 предложенных категорий и открытый источник городов. Реализован GeoNames snapshot; геолокация вычисляет ближайший пункт локально с подтверждением. Детали в `docs/plans/public-marketplace.md`.
 
-## How to update this log
+- Product is universal across service and appointment-based businesses. This is not proof of shared needs or a validated market.
+- Work proceeds without waiting for interviews; none have been conducted yet (count 0).
+- Team size is four. Workstream assignments and responsibilities are in `PLAN.md`.
+- Deadline: 17 December 2026, 23:59, `Asia/Almaty` (UTC+5).
+- Stack: FastAPI, PostgreSQL, React/TypeScript, OpenAPI 3.1. Use Docker Compose for a local PostgreSQL database.
+- UI language: Russian. Customer login is required; guest booking is not allowed.
+- V1 includes sign-in, the internal calendar and a public business directions link. Telegram is optional. Integration providers/configuration are not yet known. Account login may be first-party and does not by itself satisfy the course requirement for three external APIs.
+- Visual direction and modular monolith in the V1 proposal are approved.
+- Superseded in revision 2. Remove offline snapshots and recommendations. Require a live connection.
+- Owner registration creates a separate business. Templates supply configuration only. Server totals include add-ons. The full buffer must fit both schedules.
+- Admin may change the reserved employee at confirmation and while assigned. Customer or admin cancellation of a confirmed booking must also cancel the assigned job. Starting work blocks both actions.
+- Hosted domain/server/database information will arrive later and does not block local development.
+- Existing role, booking, timezone, buffer, and status-transition decisions remain as defined by `.agents/skills/role-access/SKILL.md`, `.agents/skills/booking-rules/SKILL.md`, and `.agents/skills/status-flow/SKILL.md`.
 
-For each answer, record the date, decision, owner, evidence/link, and affected docs/issues. Move resolved items to `Resolved decisions` below rather than deleting the history.
+## Решения из согласованного плана
 
-### Resolved decisions
+| ID | Предложение для V1 | Статус |
+|---|---|---|
+| Q-09 | Цена услуги в целых ₸ от нуля. Дополнение добавляет положительные цену и минуты, выбирается один раз. Никакого списания денег. | Включено в согласованный план |
+| Q-10 | При изменении суммы, длительности, адреса или буфера после показа клиенту вернуть 409 и заново показать условия. | Включено в согласованный план |
 
-_No new decisions from this planning pass have been approved yet._
+## Evidence and course constraints
+
+The assignment calls for 15 real target-user interviews before application coding, three demand/WTP methods, a seven-day walking skeleton, three meaningful external API integrations, later production/load evidence, and a final defense. The owner authorized work before interviews, with interview count 0. Mark the discovery gate as not met until actual records are present. The confirmed deadline is only five calendar days after work begins, so the seven-day requirement cannot fit absent an earlier approved start. Report this to the instructor/team and document any response; do not claim an exception until one is received.
+
+## Decision history
+
+| Date | Decision | Owner | Updated references |
+|---|---|---|---|
+| 2026-12-12 | Universal product direction; proceed without interviews; four-person team; deadline 17 Dec 2026 Asia/Almaty; stack, language and auth confirmed. Initial offline and recommendation decisions superseded below. | Product owner | `SPEC.md`, `PLAN.md`, `README.md`, `docs/specs/`, Issue #12 |
+| 2026-12-12 | Revision 2. Online-only booking through completion, one qualified employee, cancellation and reassignment only before work starts, buffer inside both shifts, optional Telegram. | Product owner | `SPEC.md`, `docs/specs/PRD.md`, project skills, #12 |
+
+
+## Подключения для рабочего запуска · #16
+
+- Оплата — решения записаны в [плане платежей](plans/payments.md), работа приостановлена по просьбе владельца 14.12.2026 до завершения WhatsApp. Ранее согласованы 15 минут удержания, без автоматического возврата, фиксация поздней оплаты, депозит до базовой цены услуги. Freedom Pay merchant credentials потребуются при возобновлении. Kaspi отложен до API.
+- WhatsApp — подтвердить единый номер KezekAI или номера заведений, предоставить конфигурацию приложения через секреты окружения, согласовать шаблон и интервал напоминания.
+- Демоданные — определить ID существующих тестовых бизнесов и аккаунтов перед изменением рабочей базы.
+- Развёртывание — сверить и перенести прежнюю базу PR №15 после резервного копирования. Публикация ветки не обновляет сервер.

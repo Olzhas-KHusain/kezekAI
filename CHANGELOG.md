@@ -1,0 +1,70 @@
+# Changelog
+
+Все даты — по Алматы (UTC+5). Записи описывают только то, что действительно влито в `main`. Ссылки ведут на Issues и коммиты GitHub.
+
+## 2.1.0 — 15.12.2026
+
+Оплата записи через Freedom Pay и исправление CORS preflight после включения OpenTelemetry.
+
+### Добавлено
+
+- Оплата до подтверждения: режимы «без онлайн-оплаты», полная оплата и предоплата не выше базовой цены; удержание слота 15 минут; запрет подтверждения неоплаченной заявки; отсутствие автоматических возвратов. ([#24](https://github.com/Olzhas-KHusain/kezekAI/issues/24), [PR #35](https://github.com/Olzhas-KHusain/kezekAI/pull/35))
+- Merchant ID и секрет Freedom Pay хранятся для каждого заведения; секрет шифруется `PAYMENTS_ENCRYPTION_KEY`, не возвращается и не логируется. Результат приходит подписанным form POST. ([#24](https://github.com/Olzhas-KHusain/kezekAI/issues/24))
+- Тестовый симулятор оплаты включается только при `APP_ENV=test` и `PAYMENTS_FAKE=1`; живой провайдер не проверялся. ([#24](https://github.com/Olzhas-KHusain/kezekAI/issues/24))
+- Определение города в публичном каталоге через 2GIS Catalog API (`GET /api/v1/public/geocode`) с прежним локальным fallback; без ключа и при ошибке провайдера возвращается `city_id: null`. Живой 2GIS не проверялся. ([#36](https://github.com/Olzhas-KHusain/kezekAI/issues/36), [PR #38](https://github.com/Olzhas-KHusain/kezekAI/pull/38))
+- В k3s добавлены Deployment `whatsapp-worker` (по умолчанию 0 реплик), необязательный Secret `integrations` и сетевое правило для PostgreSQL. Живая доставка WhatsApp не проверялась. ([#37](https://github.com/Olzhas-KHusain/kezekAI/issues/37), [PR #38](https://github.com/Olzhas-KHusain/kezekAI/pull/38))
+- Перед выкладкой `scripts/deploy-k3s.sh` снимает и проверяет `pg_dump -Fc`; дамп с контрольной суммой хранится на сервере в `/var/backups/kezekai`. ([#41](https://github.com/Olzhas-KHusain/kezekAI/issues/41), [PR #42](https://github.com/Olzhas-KHusain/kezekAI/pull/42))
+
+### Исправлено
+
+- CORS preflight `OPTIONS` больше не возвращает 500: OpenTelemetry обновлён до `0.67b1` / `1.46.1`, добавлен регрессионный тест. ([#33](https://github.com/Olzhas-KHusain/kezekAI/issues/33), [PR #34](https://github.com/Olzhas-KHusain/kezekAI/pull/34))
+- API снова запускается при заданном `OTEL_EXPORTER_OTLP_ENDPOINT`: исправлен импорт `LoggingHandler`, добавлен `greenlet`; пустой `PAYMENTS_FAKE=` трактуется как `false`. ([#39](https://github.com/Olzhas-KHusain/kezekAI/issues/39), [PR #40](https://github.com/Olzhas-KHusain/kezekAI/pull/40))
+- Публичный каталог сбрасывает несуществующий сохранённый город вместо запроса с `city_id`, который возвращал 422. ([#43](https://github.com/Olzhas-KHusain/kezekAI/issues/43), [PR #44](https://github.com/Olzhas-KHusain/kezekAI/pull/44))
+- Ссылка «Добавить бизнес» показывается только гостям; вошедшему пользователю каталог показывает ссылку в личный кабинет. ([#43](https://github.com/Olzhas-KHusain/kezekAI/issues/43), [PR #44](https://github.com/Olzhas-KHusain/kezekAI/pull/44))
+
+## 2.0.0 — 14.12.2026
+
+Публичный каталог, подготовка к рабочему домену, WhatsApp и справочник городов владельца.
+
+### Добавлено
+
+- Публичный каталог `/`: поиск по услуге и заведению, 10 фиксированных категорий, фильтр города, пагинация по 24 услуги. Кабинет перенесён на `/account`. ([#18](https://github.com/Olzhas-KHusain/kezekAI/issues/18), [046d8ff](https://github.com/Olzhas-KHusain/kezekAI/commit/046d8ff))
+- Справочник 90 городов из CSV владельца с ID и регионом; координаты только для однозначных совпадений, геолокация — предложение с подтверждением. ([#21](https://github.com/Olzhas-KHusain/kezekAI/issues/21), [30b2ada](https://github.com/Olzhas-KHusain/kezekAI/commit/30b2ada))
+- Адаптер WhatsApp Cloud API: подписка по одноразовому коду, проверка подписи webhook, очередь событий и напоминаний, отписка, отдельный worker. ([#16](https://github.com/Olzhas-KHusain/kezekAI/issues/16), [4d54300](https://github.com/Olzhas-KHusain/kezekAI/commit/4d54300))
+- Production-конфигурация: проверка HTTPS, cookie, ключа сессии и PostgreSQL, запрет seed вне тестов, read-only аудит развёртывания. ([#16](https://github.com/Olzhas-KHusain/kezekAI/issues/16))
+
+### Изменено
+
+- Владелец может создать личную запись в своём бизнесе и отменить её по общим правилам. ([#19](https://github.com/Olzhas-KHusain/kezekAI/issues/19), [21f20ff](https://github.com/Olzhas-KHusain/kezekAI/commit/21f20ff))
+- Дополнение имеет независимые цену и прибавку времени, включая 0 минут и 0 тенге. ([#19](https://github.com/Olzhas-KHusain/kezekAI/issues/19))
+- Минимальная длина пароля снижена до 8 символов для клиента, владельца и временного пароля сотрудника; обновлены контракт и UI. ([#21](https://github.com/Olzhas-KHusain/kezekAI/issues/21))
+
+### Исправлено
+
+- Демонстрационные каталоги больше не появляются при обычной регистрации; фикстуры разрешены только при `APP_ENV=test`. ([#20](https://github.com/Olzhas-KHusain/kezekAI/issues/20), [10e94d5](https://github.com/Olzhas-KHusain/kezekAI/commit/10e94d5))
+- Миграция `010_owner_cities` сохраняет прежний выбор города и имеет рабочий `downgrade`.
+
+### Инфраструктура
+
+- Манифесты k3s влиты в `main`: PostgreSQL с AppArmor-профилем, FastAPI и web за Traefik, Let's Encrypt. ([#13](https://github.com/Olzhas-KHusain/kezekAI/issues/13), [PR #15](https://github.com/Olzhas-KHusain/kezekAI/pull/15))
+
+## 1.0.0 — 13.12.2026
+
+Первая рабочая версия онлайн-записи.
+
+- Самостоятельная регистрация владельца, три шага настройки, три шаблона.
+- Каталог услуг с ценами и дополнениями, недельные графики и квалификации сотрудников.
+- Серверный расчёт, резерв одного сотрудника, подтверждение, переназначение, отмена и завершение задания.
+- Внутренний календарь, роли `admin`/`customer`/`employee`, приватность адреса клиента.
+- Alembic-миграции 001–007, OpenAPI 3.1, автогенерация типов, контрактные и браузерные тесты.
+- Публикация предыдущей сборки на `kezekai.kz` (Hetzner + k3s).
+
+## 0.1.0 — 12.12.2026
+
+- Каркас репозитория: README, SPEC, PLAN, PROGRESS, AGENTS.
+- 20 внешних скиллов и три проекта-специфичных скилла (`booking-rules`, `role-access`, `status-flow`).
+- PRD, архитектура, модель данных и контракт до начала кода.
+
+## Как читать этот файл
+
+Каждый выпуск соответствует Issue и PR. Если изменение не влито в `main`, оно здесь не появляется. Отсутствие записи о нагрузочных тестах, оплате или внешних пользователях означает, что этого ещё нет, а не что это забыли упомянуть. Журнал циклов обратной связи — в [docs/product/iterations.md](docs/product/iterations.md).

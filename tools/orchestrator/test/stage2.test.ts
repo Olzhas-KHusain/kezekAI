@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import childProcess, { execFileSync, type SpawnOptions } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, rm, symlink, truncate, writeFile } from 'node:fs/promises';
+import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { test } from 'node:test';
+import { dirname, join } from 'node:path';
+import { test, type TestContext } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { runnable, transition } from '../src/graph.js';
 import { requireFixture } from '../src/stage2/adapters.js';
@@ -121,3 +122,98 @@ test('an approved edit cannot hide out-of-scope files ignored by Git', async (t)
     await writeFile(join(path, 'tools/orchestrator/.env'), 'test-only ignored content\n');
   }), /out-of-scope filesystem change/);
 });
+
+async function archiveFixture(t: TestContext, fileBytes: number) {
+  const area = await mkdtemp(join(tmpdir(), 'kezekai-stage2-archive-'));
+  t.after(() => rm(area, { recursive: true, force: true }));
+  const source = join(area, 'source');
+  const scratch = join(area, 'scratch');
+  await mkdir(source);
+  await mkdir(scratch, { mode: 0o700 });
+  await mkdir(join(source, 'tools', 'orchestrator'), { recursive: true });
+  await writeFile(join(source, 'tools', 'orchestrator', 'README.md'), 'Fixture archive\n');
+  await mkdir(dirname(join(source, demoPath)), { recursive: true });
+  await writeFile(join(dirname(join(source, demoPath)), 'README.md'), 'Fixture archive\n');
+  await writeFile(join(source, '.gitignore'), 'tools/orchestrator/.env\n');
+  const payload = join(source, 'payload.bin');
+  await writeFile(payload, '');
+  await truncate(payload, fileBytes);
+  const git = (...args: string[]) => execFileSync('/usr/bin/git', args, { cwd: source, stdio: 'pipe',
+    env: { PATH: '/usr/bin:/bin', GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null' } });
+  git('init', '--template=');
+  git('add', '--all');
+  git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-qm', 'Archive fixture');
+  return { scratch, workspace: await FixtureWorkspace.open(source, scratch) };
+}
+
+test('a large archive supports candidate creation and independent verification without relaxing scope checks', async (t) => {
+  const { workspace, scratch } = await archiveFixture(t, 5 * 1024 * 1024);
+  const base = workspace.baseSha();
+  const edit = (path: string) => writeFile(join(path, demoPath), '# Stage 2 fixture\n\nVerified by the independent check.\n');
+  const candidate = await workspace.candidate(base, undefined, edit);
+  assert.equal((await workspace.verify(base, candidate)).passed, true);
+  await assert.rejects(workspace.candidate(base, undefined, async (path) => {
+    await edit(path);
+    await writeFile(join(path, 'tools/orchestrator/.env'), 'Ignored fixture change');
+  }), /out-of-scope filesystem change/);
+  await assert.rejects(workspace.candidate(base, undefined, async (path) => {
+    await edit(path);
+    await writeFile(join(path, 'payload.bin'), 'Out-of-scope fixture change');
+  }), /out-of-scope filesystem change/);
+  assert.deepEqual(await readdir(scratch), [candidate]);
+});
+
+test('archive byte overflow removes the partial snapshot before the edit can run', async (t) => {
+  const { workspace, scratch } = await archiveFixture(t, 128 * 1024 * 1024);
+  await assert.rejects(workspace.candidate(workspace.baseSha(), undefined, async () => {
+    assert.fail('Edit must not run after archive overflow');
+  }), /archive exceeded its byte limit/);
+  assert.deepEqual(await readdir(scratch), []);
+});
+
+test('an export failure removes the snapshot without running the edit', async (t) => {
+  const { workspace, scratch } = await archiveFixture(t, 1);
+  await assert.rejects(workspace.candidate('0'.repeat(40), undefined, async () => {
+    assert.fail('Edit must not run after export failure');
+  }), /archive (export|transfer) failed/);
+  assert.deepEqual(await readdir(scratch), []);
+});
+
+for (const reason of ['extraction failure', 'transfer timeout', 'fixture cancellation'] as const) {
+  test(`archive ${reason} stops both children and removes scratch data`, async (t) => {
+    const { workspace, scratch } = await archiveFixture(t, 5 * 1024 * 1024);
+    const deadline = new AbortController();
+    const cancelled = new Error('Fixture deadline expired');
+    const children: ReturnType<typeof childProcess.spawn>[] = [];
+    const spawn = childProcess.spawn;
+    if (reason === 'transfer timeout') t.mock.timers.enable({ apis: ['setTimeout'] });
+    const hook = t.mock.method(childProcess, 'spawn', (command: string, args: string[], options: SpawnOptions) => {
+      const child = command === '/usr/bin/tar'
+        ? reason === 'extraction failure' ? spawn('/usr/bin/false', [], options) : spawn('/bin/sleep', ['60'], options)
+        : spawn(command, args, options);
+      children.push(child);
+      if (command === '/usr/bin/tar') queueMicrotask(() => {
+        if (reason === 'transfer timeout') t.mock.timers.tick(15_000);
+        if (reason === 'fixture cancellation') deadline.abort(cancelled);
+      });
+      return child;
+    });
+    syncBuiltinESMExports();
+    try {
+      const base = workspace.baseSha();
+      if (reason === 'fixture cancellation') {
+        await assert.rejects(workspace.verify(base, '1'.repeat(40), deadline.signal), cancelled);
+      } else {
+        await assert.rejects(workspace.candidate(base, undefined, async () => {
+          assert.fail('Edit must not run after a failed archive transfer');
+        }), reason === 'transfer timeout' ? /archive transfer timed out/ : /archive (extraction|transfer) failed/);
+      }
+      assert.equal(children.length, 2);
+      assert.ok(children.every((child) => child.exitCode !== null || child.signalCode !== null));
+      assert.deepEqual(await readdir(scratch), []);
+    } finally {
+      hook.mock.restore();
+      syncBuiltinESMExports();
+    }
+  });
+}

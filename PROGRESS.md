@@ -1,12 +1,280 @@
 # Project Progress
 
+- **Last updated:** 2026-12-15 (Asia/Almaty)
+- **Active issue:** [#43 — аудит каталога](https://github.com/Olzhas-KHusain/kezekAI/issues/43)
+- **Working branch:** `fix/catalog-audit-43`
+- **Deadline:** 2026-12-17 23:59 Asia/Almaty (UTC+5)
+
+## 15 декабря 2026 — аудит каталога (#43)
+
+Аудит локального e2e-стека (5181/8021/55436) нашёл две воспроизводимые проблемы. Первая: сохранённый в localStorage несуществующий `city_id` отправлялся в `/public/catalog`, API отвечал 422, а селект показывал «Весь Казахстан». Теперь каталог не запрашивает город, пока справочник не подтвердит его; неизвестный ID сбрасывается вместе с localStorage. Вторая: ссылка «Добавить бизнес» показывалась вошедшему владельцу или клиенту и вела в `/setup`, который для них открывает кабинет. Теперь гостю показываются «Личный кабинет» и «Добавить бизнес», вошедшему — ссылка с его именем в кабинет.
+
+Проверки: `npm --prefix frontend run build`; полный Playwright e2e на 5181/8021/55436 — 10 passed, включая два новых регрессионных сценария. Production не менялся. Изменения — в [PR #44](https://github.com/Olzhas-KHusain/kezekAI/pull/44).
+
+## 15 декабря 2026 — бэкап БД перед выкладкой (#41)
+
+`scripts/deploy-k3s.sh` теперь перед патчем Deployment снимает `pg_dump -Fc` с PostgreSQL целевого namespace в `/var/backups/kezekai/<namespace>-<UTC>.dump`, проверяет дамп через `pg_restore -l`, пишет `.sha256` и печатает размер и контрольную сумму в лог. Пустой или нечитаемый дамп останавливает выкладку до изменения API. Каталог переопределяется `BACKUP_DIR`, порядок хранения описан в `k8s/README.md`. Проверка синтаксиса: `bash -n scripts/deploy-k3s.sh`. Выкладка [run 49375469910](https://github.com/Olzhas-KHusain/kezekAI/actions/runs/49375469910) создала дамп `/var/backups/kezekai/kezekai-prod-20261214T194226Z.dump` (56K, sha256 `63a0656c…ca29`) до патча API и завершилась успешно.
+
+## 15 декабря 2026 — запуск API с OTLP (#39)
+
+Деплой `main` после слияния Freedom Pay ([PR #35](https://github.com/Olzhas-KHusain/kezekAI/pull/35)) завершился ошибкой и откатился: новые поды API падали до `/health`, БД осталась на `010_owner_cities`. Причина: после обновления OpenTelemetry до `1.46.1` импорт `LoggingHandler` из `opentelemetry.sdk._logs` перестал работать, а этот код выполняется только при заданном `OTEL_EXPORTER_OTLP_ENDPOINT` (в тестах переменная не задана). Следующая ошибка в том же пути — отсутствие `greenlet`, необходимого инструментации SQLAlchemy. Импорты переведены на `opentelemetry.instrumentation.logging.handler` и `opentelemetry.sdk.logs`, добавлена зависимость `greenlet`.
+
+Также исправлен разбор пустого `PAYMENTS_FAKE=`: пустая строка теперь трактуется как `false`, а не роняет `Settings()`.
+
+Проверки на ветке `fix/api-startup`: backend pytest — 67 passed (новый тест запускает импорт `app.main` с `OTEL_EXPORTER_OTLP_ENDPOINT`; тест пустого boolean); импорт приложения в контейнере с production-переменными и OTLP-эндпоинтом — `import ok`; миграция отдельной БД с `010_owner_cities` до `011_payments` — успешно. После слияния workflow деплоя включён и [run 49375469910](https://github.com/Olzhas-KHusain/kezekAI/actions/runs/49375469910) успешно раскатал API и web в production; миграция `011_payments` применилась на старте API. Проверка после выкладки: `https://api.kezekai.kz/health` — 200, каталог — 200, `/api/v1/public/geocode` — 200 `{configured:false,city_id:null}` (ключа 2GIS нет). Живые Freedom Pay, WhatsApp и 2GIS не проверены без ключей.
+
+## 15 декабря 2026 — 2GIS и WhatsApp worker в k3s (#36, #37)
+
+В публичный каталог добавлено определение города через 2GIS Catalog API. Браузер отправляет координаты один раз на `GET /api/v1/public/geocode`; сервер вызывает провайдера с ключом `TWOGIS_API_KEY`, сопоставляет город со справочником и возвращает `city_id`. Координаты и ключ не сохраняются и не логируются. Без ключа, при ошибке провайдера или без совпадения ответ содержит `city_id: null`, и браузер использует прежний локальный поиск по GeoNames. Живой 2GIS не проверялся: ключа нет, тесты подменяют HTTP-ответ.
+
+В `k8s/base/app.yaml` добавлен Deployment `whatsapp-worker` с нулём реплик и необязательный Secret `integrations` в `envFrom` у API и worker. Политика сети для PostgreSQL разрешает подключение worker. Инструкция по созданию Secret и масштабированию описана в `k8s/README.md` и `docs/deployment/integrations.md`.
+
+Проверки на ветке `feat/site-integrations`: backend pytest — 68 passed (3 новых теста геокодера), `npm run typegen` и `npm run build`, Playwright e2e на стеке 5181/8021/55436 — 8 passed. `kubectl kustomize k8s/prod` и `k8s/dev` собираются, worker и `integrations` присутствуют в выводе. Живые 2GIS и WhatsApp не проверялись, production не разворачивался.
+
+## 15 декабря 2026 — Freedom Pay (#24)
+
+Реализована оплата до подтверждения администратором. Владелец задаёт режим для каждой услуги: без онлайн-оплаты, полная оплата или предоплата не выше базовой цены. Заявка удерживает слот 15 минут (`PAYMENT_HOLD_MINUTES`), затем просроченная оплата освобождает место. Подтверждение неоплаченной заявки для услуги с онлайн-оплатой запрещено. Автоматических возвратов нет, деньги идут напрямую заведению, Kaspi отложен.
+
+Merchant ID и секрет хранятся для каждого заведения; секрет шифруется `PAYMENTS_ENCRYPTION_KEY` и никогда не возвращается и не логируется. Результат Freedom Pay приходит form POST на `/api/v1/payments/freedompay/result` с проверкой `pg_sig`. Добавлены админский экран «Оплата», выбор режима в услугах, шаг оплаты у клиента, миграция `011_payments`, контракт OpenAPI и страница симулятора `/pay/{id}`. Симулятор работает только при `APP_ENV=test` и `PAYMENTS_FAKE=1`.
+
+Проверки на ветке `feature/freedompay-payments`: backend pytest — 65 passed; frontend `npm run typegen` и `npm run build`; Playwright e2e на отдельном стеке (5181/8021/55436) — 8 passed, включая полный сценарий оплаты через тестовый провайдер. Живой Freedom Pay не проверялся: нет Merchant ID и секрета. Production не разворачивался.
+
+## 15 декабря 2026 — CORS preflight и OpenTelemetry (#33)
+
+После слияния observability-ветки в `main` браузерные запросы с другого origin (локальный e2e: web 5181 → api 8021) перестали проходить: `OPTIONS`-preflight возвращал `500`, потому что `opentelemetry-instrumentation-fastapi==0.59b0` читал `.path` у `_IncludedRouter` из ленивых роутеров FastAPI 0.141.1. Пакеты OpenTelemetry обновлены до `0.67b1` / `1.46.1`, добавлен регрессионный тест preflight. [PR #34](https://github.com/Olzhas-KHusain/kezekAI/pull/34) влит в `main`: backend pytest — 54 passed, живой preflight в e2e-стеке — 200. Production на том же origin не затронут.
+
+## KezekAI V2
+
+Подведены итоги этапов 1–4 для PR №14. [Приёмка разработки](docs/qa/v2.md) · [Четыре обзора gstack](docs/product/gstack-run.md). Команда развернула предыдущую сборку на домене kezekai.kz. В [PR №15](https://github.com/Olzhas-KHusain/kezekAI/pull/15) записаны версии образов и проверка k3s.
+
+## Архив локальной V1 на 13 декабря
+
+Локальная V1 запущена через Docker Compose. [Отчёт с командами и снимками](docs/qa/v1.md) · [Запуск](README.md) · [PR #14](https://github.com/Olzhas-KHusain/kezekAI/pull/14). Ограничения ниже до этапа 3 отражают состояние предыдущих сборок. Блокировки Docker Desktop и отправки в GitHub сняты. Производственного запуска нет.
+
+## Этап 0 — редакция 2, план одобрен владельцем
+
+| Шаг #12 | Результат |
+|---|---|
+| `f78dc01` | [PRD](docs/specs/PRD.md), [SPEC](SPEC.md), документы и скиллы. Архивные требования помечены. Уточнения владельца внесены в [журнал](docs/OPEN_QUESTIONS.md). |
+| `beaba8e` | [Архитектура](docs/specs/ARCHITECTURE.md) и [модель данных](docs/specs/DATA_MODEL.md). |
+| `c8e13c6` | [Целевой OpenAPI 0.2.0](openapi.yaml). Временные типы созданы вне репозитория. |
+| План | [Этапы 1–4](docs/superpowers/plans/2026-12-12-kezekai-booking-v1.md) и [распределение работы](PLAN.md). |
+
+Использованы writing-plans для порядка и критериев, booking-rules для слотов, role-access для доступа, status-flow для атомарной отмены и verification-before-completion для проверки. Владелец подтвердил смену сотрудника вплоть до начала работы, отмену assigned вместе с записью, полный буфер в обеих сменах и опциональный Telegram. Суммы и правила повторного подтверждения вынесены в Q-09 и Q-10.
+
+### Что проверялось в этапе 0
+
+- `git status --short --branch`, `git ls-remote origin refs/heads/feature/v1-scope-gstack-spec`. Исходная точка `ed3896a`. Прочитаны правила, предыдущие обзоры, спецификации, Compose и реализации API и UI. Issue #12 открыт с меткой enhancement.
+- `frontend/node_modules/.bin/openapi-typescript.cmd openapi.yaml -o ../kezek-preview/stage0.d.ts` и `frontend/node_modules/.bin/tsc.cmd --strict --noEmit --skipLibCheck false --lib ES2022,DOM ../kezek-preview/stage0.d.ts` завершились успешно.
+- Локальная проверка `node` с js-yaml и node:assert/strict подтвердила уникальность 30 operationId, корректность 153 внутренних ссылок, 35 схем, параметры путей, наличие авторизации и ожидаемых ролей на защищённых группах, отсутствие рекомендаций и входных полей employee_user_id и total_price_kzt у клиента при создании. Проверка `git diff --cached --check` перед коммитами.
+- Проверка Markdown через `node` подтвердила 50 локальных ссылок, 10 критериев PRD, 16 задач с номерами Issue и отсутствие правок backend/frontend.
+- В этом этапе не запускались Compose, приложение, регрессионные или браузерные тесты. Типы приложения пока от предыдущего контракта. Изменения приложения начнутся только после одобрения.
+
+### Ограничения на момент этапа 0
+
+В более раннем локальном просмотре без Docker работали PostgreSQL 18, Vite и API с FastAPI 0.128.0. Проверялись /health, три входа и загрузка каталога и слотов. В том окружении FastAPI 0.168.0 отклонял openapi_version в конструкторе. Проверить воспроизводимость в Compose. Подтверждение выбирает первого сотрудника, нет цен, квалификаций и самостоятельной регистрации владельца. Отмена не закрывает связанное задание. До этапа 3 сохраняются рекомендации и локальный кэш. Без подключения провайдеров реальная доставка не проверялась.
+
+## Архив первого каркаса
+
+Ниже факты и ограничения на момент предыдущих коммитов. Решения о рекомендациях, офлайн-кэше и обязательности Telegram заменены редакцией 2.
+
+## Owner decisions recorded
+
+- Product direction is universal, not tied to cleaning or another one industry.
+- No interviews have been conducted. Owner instructed work to proceed without waiting; count remains 0 and is not presented as demand evidence.
+- Team size four with owners/tasks in `PLAN.md`.
+- Stack: FastAPI, PostgreSQL, React/TypeScript, OpenAPI 3.1; local database through Docker Compose.
+- Russian UI, required login, no guest booking.
+- Calendar, maps, Telegram notifications are initial needs; providers and credentials pending.
+- Visual + modular-monolith proposal approved.
+- `Asia/Almaty` (UTC+5), three roles, service duration/buffer defaults, and status transitions follow the three custom project skills.
+- Employee offline mode is a potentially stale read-only cache.
+- Hosted domain/database details later.
+
+## Completed in this branch
+
+- Published the initial scaffold in [commit e2e148a](https://github.com/Olzhas-KHusain/kezekAI/commit/e2e148a22f258e6098940dab2e739211405c81bc) and opened [draft PR #14](https://github.com/Olzhas-KHusain/kezekAI/pull/14) for #12.
+- Aligned weekly schedule labels with Python weekday numbers (Monday = 0, Sunday = 6). The frontend production build passed again with `npm --prefix frontend run build`.
+- Updated the PostgreSQL exclusion expression to use UTC timestamps before buffer arithmetic. Creation on a fresh database and concurrent requests remain unverified.
+- The login page rendered in the local Vite preview. Sign-in and booking against a running API remain unverified.
+
+- Created GitHub Issue #12 with scope, owner decisions, execution acceptance criteria, and course deviations.
+- Created GitHub Issue #13 for the Platform/SRE/Load workstream; purchase tasks remain assigned to the teammate, with no guessed GitHub handle.
+- Updated README, SPEC, PLAN, AGENTS, and open-question log to the owner decisions.
+- Added PRD, architecture, data model, OpenAPI 3.1 contract, Mom Test script and empty interview-log template.
+- Added FastAPI/PostgreSQL backend structure for signup/login cookie, public business/catalog, slot listing and deterministic fallback recommendations, booking requests, admin service/team/hours, confirmation/cancellation, employee job status, notification outbox and integration-state endpoint.
+- Added React/TypeScript responsive interface for sign-in, public booking, admin overview/records/calendar/business and employee hours/services/team/integrations, customer bookings, and employee tasks.
+- Added admin weekly-hours editor for the business and each employee, and external map directions links from saved business addresses.
+- Added local PostgreSQL/API/web Docker Compose shape, synthetic demo seeding, service-worker shell cache, and per-employee read-only cached job snapshot.
+- Read and applied the project skills for booking rules, role access, and status flow. Implementation covers basic boundaries, but tests and review are outstanding.
+- Copied the 20 owner-approved upstream skill directories and three custom project skills into `.agents/skills/`; `docs/agents/SKILLS_INVENTORY.md` records unresolved upstream provenance. Vendored the complete gstack source snapshot.
+- Installed frontend dependencies, produced a successful production build (`npm run build`), and generated `frontend/src/api/generated.d.ts` from `openapi.yaml` (`npm run typegen`). No backend runtime or automated acceptance tests were run.
+
+## Not yet verified or complete
+
+- Automated acceptance tests, backend execution, local Docker run, and end-to-end browser flow have not been executed in this branch. Docker Desktop's Linux engine is unavailable (`docker ps` cannot connect to `dockerDesktopLinuxEngine`); the frontend production build and type generation did pass.
+- No Alembic migration history yet; current startup table creation is for the early local scaffold only.
+- No actual AI provider; recommendations are explicitly labeled deterministic fallback.
+- Telegram sends only when bot/chat credentials are configured; otherwise outbox remains pending. No delivery worker/retry UI yet.
+- Internal seven-day booking calendar and address-to-Google-Maps directions link exist in the UI. Google Calendar sync and Maps APIs remain unchosen and unconnected.
+- No real customer interviews, demand tests, pilot, real API account, production deployment, or load/security evidence.
+- gstack source is present as a complete checkout snapshot at v1.110.3.0 / commit `dcd1627d952db2312b8102c971fa62ad8815a705`. Official setup failed because Git Bash could not initialize its private named object (`NtCreateDirectoryObject(...): 0xC0000022`); Bun is also unavailable. No slash command is claimed as executed. See `docs/product/gstack-run.md`.
+- 20 owner-approved upstream skills and three custom project skills have been copied. Source URL/revision/license verification is still pending for most upstream copies; keep Issue #1 open.
+- Teammate workstreams reference existing research Issue #4, skills Issue #1, and platform Issue #13.
+
+## Evidence policy
+
+Progress describes files/code actually present, not acceptance. Record exact commands and outcomes when checks are run. Never invent interview, API connection, deployment, load, security, or revenue evidence. Do not close #10 or #12 until each relevant acceptance criterion is evidenced.
+
+
+## Этап 1.1 • #12
+
+План согласован. docker compose config --quiet прошёл. docker compose -p kezekai-v1 up --build -d остановился до сборки из-за недоступного dockerDesktopLinuxEngine. docker desktop start --detach не нашёл ключ реестра, wsl --status вернул E_ACCESSDENIED. Локально воспроизведён TypeError при импорте app.main с FastAPI 0.168.0. После удаления лишнего параметра python -c "from app.main import app; print(app.openapi()['openapi'])" вернул 3.1.0. Контекст web исключает локальные node_modules, сборка использует lockfile. Для независимого прогона заданы переменные портов. Проверка на PostgreSQL вне Docker будет отмечена отдельно.
+
+### 1.2 • Проверка исходной цепочки
+
+Вне Docker на локальной PostgreSQL 18 созданы отдельные kezek_test и kezek_browser. Тестовый API запускался командой python -m uvicorn app.main:app --host 127.0.0.1 --port 8012 без reload, Vite на 5175. python -m app.seed_demo создал baseline. python -m pytest -q — 1 passed. npm --prefix frontend run build — успех. npm --prefix frontend run e2e -- baseline — 1 passed, Chromium, три сессии, заявка → подтверждение → начало → завершение. Первый селектор «Записи» не совпал с кнопкой из-за статической тройки. Прогон прошёл через «Все записи». Удалить ложный счётчик на этапе UI. Compose заблокирован на уровне Docker Engine. Владелец в текущем каркасе создаётся seed-скриптом. Авторизация GitHub не подтверждена.
+
+## Этап 2 • #12
+
+FastAPI разнесён по роутерам и адаптеру, React по экранам и компонентам. Сравнение app.openapi() с сохранённым до переноса JSON — совпадение. Первый pytest нашёл потерянную функцию каталога, после исправления python -m pytest -q — 1 passed. npm --prefix frontend run e2e -- baseline на 5176/8013 — 1 passed. npm --prefix frontend run build после удаления лишнего импорта прошёл. Проверено локально без Docker. Код входа GitHub истёк.
+
+
+## Этап 3 • #12
+
+- `e3d86f8`…`5edffca`. Alembic, регистрация владельца, профиль, три шаблона, каталог с ценой и дополнениями, часы и квалификации, публикация. `c94f00b` проверяет обновление синтетического каталога.
+- `b7b4816`…`bc90b04`. Серверный расчёт, снимки, резерв одного сотрудника, подтверждение, переназначение, отмена и исполнение. В применении booking-rules, role-access, status-flow и tdd участвовали проверки на независимых соединениях с PostgreSQL. Отправка Telegram возможна только при настройке конкретного бизнеса. Реальной доставки не проверяли.
+- `8d2c794`, `308d486`. Тесты контракта, типов и GitHub Actions. Первый Linux-прогон показал разные строки времени одного и того же заказа при повторе. Ошибка воспроизведена на базе в UTC. `2c0c8c8` приводит время к Asia/Almaty у всех ролей. [Проверка после исправления](https://github.com/Olzhas-KHusain/kezekAI/actions/runs/49024891549) прошла.
+- `f36920e`, `b146a8d`. Проверены изменения каталога между расчётом и оформлением, отказ в недопустимое время, конфликт смены исполнителя с началом работы и отсутствие повторных событий. Итоговый pytest в Docker на PostgreSQL 17.12 — 23 passed, 1 предупреждение Starlette. Проверка не включает импорт базы без версии Alembic.
+
+## Этап 4 • #12
+
+- [Решения по интерфейсу](docs/product/v1-ui.md), frontend-design, webapp-testing. `947996c`, `8cee65f`, `477ebda`, `9d5accd`. Настройка за три шага, клиентская форма, календарь, записи, команда и задания. В `1e72c78` сервер и клиент согласуют доступность отмены.
+- `9d6ec62`, `b8491ef`. В Chromium по реальному API пройдены клининг и барбершоп при 360 и 1280 px, автомойка с переназначением. Шестой тест с управляемыми сетевыми ответами проверил загрузку, ошибку, повтор и смену дня. 6 passed. Typegen без расхождений, typecheck и build прошли.
+- Повтор этапа 1 после разрешения доступа к Docker. При загрузке зависимостей оборвались ответы pip и npm. В `945484f` включены кэш и повторные попытки. Новая сборка и перезапуск через Compose прошли на 5180/8020/55435. В `ccf463a` обновлён запуск FastAPI. Проверки и ограничения по verification-before-completion записаны в [отчёте](docs/qa/v1.md).
+- Внешняя проверка спроса, командные задачи, формальный запуск gstack, продакшен и внешние интеграции остаются открытыми. См. [журнал вопросов](docs/OPEN_QUESTIONS.md).
+
+
+## Подготовка рабочего запуска и WhatsApp · #16
+
+Работа в feature/production-booking-integrations поверх V2. Клиентский production-код использует /api/v1 своего домена. Рабочая конфигурация проверяет HTTPS, cookie, ключ сессии и PostgreSQL. В production шаблоны оставляют ввод услуг, цен и времени владельцу, а seed запрещён. Добавлена команда audit_deployment с транзакцией только для чтения.
+
+Telegram заменён записью событий и адаптером WhatsApp Cloud API. Согласие и номер подтверждаются одноразовым кодом через подписанный webhook. Доступна отписка. Отдельный обработчик доставляет события и напоминания из очереди. Конкретное подключение Meta и реальная доставка ожидают бизнес-номер, секреты и утверждённый шаблон. Предварительно выбраны общий номер и напоминание за 24 часа, интервал настраивается.
+
+Владелец согласовал Freedom Pay для каждого заведения, поступление денег заведению, оплату до подтверждения, режимы без онлайн-оплаты / полная стоимость / фиксированная предоплата для каждой услуги. Автоматического возврата нет. Kaspi отложен до API. Платёжный код ещё не написан. Существующие данные сервера требуют отдельной инвентаризации и согласованной миграции. [Настройка и ограничения](docs/deployment/integrations.md).
+
+
+### Проверки и сохранение перед паузой · 13.12.2026
+
+- docker compose -p kezekai-v1 build api — успешно.
+- docker compose -p kezekai-v1 run --rm --no-deps -T api sh -c 'TEST_DATABASE_URL="${DATABASE_URL}_test" python -m pytest -q --tb=short' — 43 passed, одно предупреждение Starlette, 68.71 секунды.
+- npm --prefix frontend run e2e — 6 passed в Chromium на локальном API. Реальная доставка WhatsApp не проверялась.
+- Сборка frontend через Docker прошла, npm --prefix frontend run typegen не дал расхождений с закоммиченными типами.
+- audit_deployment на локальной базе — 007_booking_notices, 19 таблиц. Команда только читала данные. Рабочая база kezekai.kz не мигрировалась.
+- Код опубликован в 4d54300 и 3201d44. Текущий коммит сохраняет документацию и [план платежей](docs/plans/payments.md). Issue #16 остаётся открытой, готовность оплаты или production-запуска не заявляется.
+
+### Приостановка оплаты и возврат к WhatsApp · 14.12.2026
+
+- По решению владельца продолжение оплаты отложено. Незавершённые локальные черновики платёжной интеграции удалены, миграция 008 не добавлялась, в API/БД/интерфейс не вносились изменения оплаты. Уточнённые платёжные решения сохранены для следующего этапа в `docs/plans/payments.md`.
+- Текущая ветка уже содержит первоначальную реализацию WhatsApp и её 43 серверных / 6 браузерных проверок (см. предыдущую запись). Живая отправка требует Meta Business Platform app, утверждённого шаблона и секретов; доставка реальным номером здесь не проверена. Продолжаем работу в рамках #16.
+
+### Общий публичный каталог · Issue #18
+
+- Владелец выбрал каталог всех опубликованных заведений, поиск и фиксированные категории/города, ручной выбор города и предложение геолокации. До выбора города показываем весь Казахстан; при выборе ограничиваем выдачу городом. Категории утверждены: красота и уход, здоровье, дом и уборка, авто, обучение, ремонт, фото и видео, мероприятия, животные, прочее. Открытый источник городов одобрен; GeoNames KZ требует проверки локализации и атрибуции.
+- Созданы Issue #18 и план `docs/plans/public-marketplace.md`; решения добавлены в SPEC и PRD. Кодовая реализация ещё не началась. Геокодер и процедура загрузки/обновления справочника городов остаются открыты.
+
+### Реализация каталога · #18 · 14.12.2026
+
+Добавлены публичный каталог /, поиск и фильтры города/категории, пагинация 24 услуги, общий GeoNames справочник 13 382 пунктов и 10 согласованных категорий. Ручной выбор города сохраняется; геолокация предлагает ближайший пункт в браузере с подтверждением. Кабинет перенесён на /account. Владелец назначает город/категории в кабинете. Карточка выбирает услугу на существующей странице записи.
+
+Миграция 008_discovery сохраняет старые данные. API валидирует справочники и принадлежность услуг бизнесу. Обновлены OpenAPI и generated types. Использован frontend-design.
+
+Проверки: npm --prefix frontend run build и typegen прошли. Docker Compose обновил локальные API/web на 8020/5180. Полный pytest в отдельной PostgreSQL — 44 passed, одно предупреждение Starlette (78.43 сек). Первый прогон выявил пропущенное security в контракте; исправлено. Браузерный прогон записывается ниже после завершения. Production не обновлялся.
+
+Браузер: 6 прежних сценариев прошли в повторном прогоне; сценарий каталога отдельно прошёл после исправления локатора native select (1 passed, 8 сек). Проверены ширина 360px, поиск города/услуги, пустая выдача, сохранение города после обновления. Общая геолокация на реальном устройстве и внешний production не проверялись. Нормализовано имя Алматы; поля свёрнутой панели владельца монтируются при открытии, данные обновляются при раскрытии. Полный выпуск публикуется без merge.
+
+### Исправления владельца и дополнений · #19 · 14.12.2026
+
+Владелец может создать личную запись в собственном бизнесе, открыть /my-bookings и отменить свою запись по прежним правилам. Сервер проверяет бизнес по membership, список/отмена ограничены customer_user_id. Чужое бронирование и права сотрудника не расширены. Обновлён role-access.
+
+Цена и прибавка времени дополнения независимы и допускают ноль. Отрицательные значения запрещены. Миграция 009_flexible_addons меняет CHECK-ограничения; старые снимки сохранены. Интерфейс объясняет 0 минут как отсутствие увеличения времени. Контракт OpenAPI согласован.
+
+Проверено: docker compose -p kezekai-v1 build api; полный pytest в отдельной PostgreSQL — 45 passed (79.54 сек), одно предупреждение Starlette. npm --prefix frontend run typegen и build прошли. Compose обновил локальный сайт на 5180. WEB_URL=http://localhost:5180 npm --prefix frontend run e2e -- baseline — 1 passed (14.6 сек), включая создание владельцем и личную отмену. git diff --check прошёл. Production не обновлялся, merge не выполняется.
+
+### Очистка вымышленных услуг · #20
+
+Причина: браузерные fixture-прогоны ранее запускались на локальной демонстрационной базе, а development-регистрация подставляла выдуманные цены/услуги. Теперь фиктивные шаблоны и seed разрешены только в APP_ENV=test. Обычная регистрация всегда начинает с пустого каталога. Playwright требует явного E2E_ALLOW_FIXTURES=1 и документированного отдельного окружения.
+
+В локальной базе сняты с публикации и деактивированы 37 подтверждённых демонстрационных бизнесов (сочетание известных slug и тестовых владельцев). Оставлен один пользовательский бизнес. Техническая история сохранена, демобизнесы недоступны по публичным ссылкам. См. docs/deployment/clean-data.md. Production не изменялся.
+
+Проверки #20: полный pytest — 45 passed и один сбой только из-за ожидаемого текста ошибки seed; сообщение уточнено, повтор tests/test_production.py + tests/test_clean_registration.py — 3 passed. API локального сайта после перезапуска возвращает одну сохранённую пользовательскую услугу, 0 услуг во всех шаблонах, demo отдаёт 404. Добавлен compose.e2e.yaml для отдельного тестового проекта и портов. Сборка API и локальное обновление прошли.
+
+### Города владельца и пароли от 8 символов · #21 · 14.12.2026
+
+- Справочник населённых пунктов заменён файлом владельца `backend/app/data/kz_cities.csv`: 90 городов с ID и регионом, `cities.json` пересобран из него. У 34 городов нет однозначного совпадения названия, поэтому координаты `null`: геолокация их пропускает, ручной выбор сохраняется. Прежний GeoNames остаётся источником координат только для совпавших названий (атрибуция в `backend/app/data/README.md`).
+- Миграция `010_owner_cities` сохраняет прежний выбор в `legacy_city_id` и переводит 56 однозначных старых ID в новые. Добавлен `downgrade`, возвращающий прежние ID и удаляющий служебную колонку.
+- Минимальная длина пароля снижена с 12 до 8 для клиента, владельца и временного пароля сотрудника. Обновлены `openapi.yaml`, `docs/specs/discovery-api.yaml`, generated-типы и подсказки форм.
+- Проверки: `docker compose -p kezekai-v1 build api` — успешно. Полный `pytest` в отдельной PostgreSQL — 48 passed, одно предупреждение Starlette (77,09 с). `npm --prefix frontend run typegen` без расхождений с закоммиченными типами, `npm --prefix frontend run build` — успешно.
+- Браузерные сценарии на отдельном стенде `kezekai-e2e` (5181/8021/55436, `APP_ENV=test`, `E2E_ALLOW_FIXTURES=1`) — 7 passed (57,1 с).
+- Миграция проверена в обе стороны на отдельной базе: `upgrade head` → `downgrade -1` → `upgrade head`, `city_id` 2 → 1526384 → 2. Живой API локального сайта отдаёт 90 городов, 10 категорий, ID 2 — Алматы. Перед миграцией сделан дамп локальной базы.
+- Ограничения: production не обновлялся, миграция 010 на рабочей базе kezekai.kz не выполнялась.
+
+### Развёртывание k3s · #13 · 12.12.2026
+
+- Манифесты и порядок выкладки — в [k8s/README.md](k8s/README.md). Ветка `infra/k3s-deploy` влита в `main` после слияния V2.
+- `sh k8s/bootstrap.sh`, `kubectl apply --dry-run=server -f k8s/` и `kubectl apply -f k8s/` выполнены на узле k3s. Существующий Secret переиспользован, том `pgdata` остался на прежнем 10 GiB volume.
+- `kubectl -n kezekai rollout status deploy/postgres --timeout=110s` прошёл после подключения AppArmor-профиля только для PostgreSQL (правило из [containerd PR #14487](https://github.com/containerd/containerd/pull/14487)). Каталог PostgreSQL подтвердил `btree_gist` и отсутствие superuser у роли приложения.
+- Собраны образы `kezekai/web:ed3896a` и `kezekai/api:ed3896a-k8s1` под `linux/amd64`, импортированы через `k3s ctr images import`. `kubectl -n kezekai get deploy,pods,pvc,certificate` — три пода `Running`, `1/1`, без рестартов; сертификат Let's Encrypt `Ready`.
+- `curl` по HTTPS: корень 200, `/api/v1/auth/me` без сессии 401, публичный бизнес с неизвестным slug 404; порт 80 отдаёт 301 на HTTPS.
+- Ограничение: эта ревизия создаёт схему через SQLAlchemy `create_all` при старте, а не через Alembic. Миграция существующей рабочей базы требует отдельного согласованного шага.
+
+### Документация для защиты · #22 · 14.12.2026
+
+- `README.md` переписан под фактическое состояние: живые адреса (`kezekai.kz`), что работает, чего нет, архитектурная схема, честный quickstart с портами из `.env.example`, команды проверок и карта документации.
+- `CHANGELOG.md` — три выпуска (`0.1.0`, `1.0.0`, `2.0.0`) со ссылками на Issues и коммиты. Записей о том, чего не было, нет.
+- `docs/product/iterations.md` — четыре цикла «обратная связь → выпуск» по реальной истории #18 → #19 → #20 → #21, с временем, коммитами и тем, что изменилось после проверки. Источник обратной связи — владелец продукта; это указано явно.
+- `docs/product/unit-economics.md` — расчёт для 1K / 10K / 100K бизнесов. Все входные данные помечены как допущения: ARPU, курс, стоимость сообщения WhatsApp, RPS на под. Реальной выручки и нагрузочных прогонов нет.
+- `presentation/`: `final_presentation.pdf` (10 слайдов 1280×720), `deck.html` — исходник, `build-pdf.mjs` — сборка PDF через Playwright, и три сводки не длиннее трёх страниц: `product-info.md`, `dev-info.md`, `infra-info.md`.
+- Проверка колоды: все 10 слайдов укладываются в 720 px без обрезки, PDF — 10 страниц 960×540 pt (1280×720 px при 96 dpi).
+- Ограничения: интервью и внешних пользователей по-прежнему 0, нагрузочных тестов нет, production не обновлялся. Эти пробелы перечислены и в README, и в презентации.
+
+## 14.12.2026 — разделение k3s и TLS ([Issue #25](https://github.com/Olzhas-KHusain/kezekAI/issues/25))
+
+- Подготовлены Kustomize overlays для `kezekai-prod` и `kezekai-dev` с отдельными PostgreSQL, PVC и Secret. Добавлены сетевые ограничения для приложений и PostgreSQL, probes, requests/limits, prod HPA и PDB.
+- Настроены Traefik и cert-manager для четырёх доменов. Маршруты включают HTTPS-редирект с доступным HTTP-01, HSTS/CSP, ограничение запросов, Brotli/Gzip и TLS 1.2–1.3. `obs.kezekai.kz/health` отдаёт статус процесса API. В [инструкции](k8s/README.md) описаны подготовка сертификатов до переключения, перенос данных с сохранением образов и возврат маршрута до возобновления записей.
+- Проверки: `kubectl kustomize` для `k8s/prod`, `k8s/dev`, `k8s/edge/prod` и `k8s/edge/dev`; `kubeconform -strict -summary -kubernetes-version 1.32.0` со схемами Traefik 3.5.0 и cert-manager 1.19.4 — 48 валидных ресурсов, 0 пропусков. `sh -n k8s/bootstrap.sh`, `bash -n` для команд инструкции и `git diff --check` — успешно.
+- `npm --prefix frontend ci --no-audit --no-fund` и `npm --prefix frontend run build` — успешно. Playwright с локальным Chromium и перехватом HTTP-ответов подтвердил загрузку JS/CSS, запрос к same-origin API, 0 нарушений новой CSP и 0 ошибок JavaScript.
+- `dig +short <хост> A` вернул `5.222.95.115` для всех четырёх доменов. `curl -sSI https://kezekai.kz/` перед выкладкой вернул HTTP 200. Server-side dry run в Hetzner, перенос данных, проверка сертификатов и SSL Labs остаются открыты в #25. Скриншот `docs/infra/tls-proof.png` появится после живого A/A+.
+
+## 14.12.2026 — безопасность контейнеров, CI/CD и Terraform ([Issue #28](https://github.com/Olzhas-KHusain/kezekAI/issues/28))
+
+- Part 3.4: API и web собираются в несколько стадий, запускаются с UID 10001 и 101 соответственно и имеют `.dockerignore`. Образ API для CI не включает pytest, тесты и зависимости тестирования. Для локального Compose сохранена цель `test`.
+- Part 3.6: [workflow](.github/workflows/deploy.yml) проверяет оба образа Trivy на `CRITICAL` перед публикацией в GHCR, выкладывает digest по SSH и возвращает изменённые Deployment к предыдущим ревизиям при ошибке. Prod overlay использует `db4d3cf` для ручного bootstrap. [Terraform](infra/README.md) описывает принятие существующего сервера, firewall, DNS-инвентарь, неймспейсы, cert-manager и RBAC.
+- Локальная проверка: `terraform -chdir=infra fmt -check`, `terraform -chdir=infra init -backend=false`, `terraform -chdir=infra validate`, `actionlint`, `bash -n scripts/deploy-k3s.sh`, `docker compose config --quiet`, `kubectl kustomize` для четырёх overlays и `git diff --check` прошли. `tofu validate` прошёл в отдельной копии с локальным зеркалом ранее проверенных провайдеров.
+- `docker build --platform linux/amd64 -t kezek28-api backend` и `docker build --platform linux/amd64 -t kezek28-web frontend` прошли. Изолированный `docker compose -p kezek28-verify up -d --build --wait` подтвердил непривилегированные UID, API `/health` и web-маршрут. `python -m pytest -q` с отдельной PostgreSQL test DB — 48 passed, 1 предупреждение Starlette о deprecated httpx integration. Локальная проверка скрипта с подставным `kubectl` покрыла успешную выкладку, таймаут web с откатом обоих Deployment и отказ patch web с откатом API.
+- Trivy 0.70.0 (`trivy image --input <архив> --scanners vuln --severity CRITICAL --exit-code 1`) вернул 0 для обоих финальных amd64-образов. Первый скан web заблокировал пять критических уязвимостей в nginx и brotli-libs. Минимальный Alpine runtime установил nginx 1.30.9-r0. `nginx -e stderr -t` прошёл от UID 101, вложенный SPA-маршрут и `/sw.js` вернули HTTP 200, для `/sw.js` сохранился `Cache-Control: no-cache`.
+- `dig +short NS kezekai.kz` подтвердил PS.kz, а запросы A четырёх хостов вернули `5.222.95.115`. Живое управление записями требует доступного DNS API или RFC 2136. Остаются открыты в #28 импорт, план с действующими учётными данными, GitHub Actions run и проверка rollback в dev. Инфраструктура и рабочие среды в этой ветке локально не менялись.
+
+## 2026-12-14 · OpenTelemetry и наблюдаемость · Issue #30
+
+- В ветке [feat/observability-otel-lgtm](https://github.com/Olzhas-KHusain/kezekAI/tree/feat/observability-otel-lgtm) реализованы W3C-пропагация, заголовок `X-Trace-Id`, безопасные JSON-логи FastAPI, RED-метрики и spans SQLAlchemy/psycopg. Добавлены Collector, LGTM, Promtail, kube-state-metrics и node-exporter. RED и USE провижинятся автоматически. Alertmanager передаёт четыре правила в responder с read-only RBAC на прикладные неймспейсы. Telegram и AI используют отдельные значения из `alert-secrets`. [Issue #30](https://github.com/Olzhas-KHusain/kezekAI/issues/30)
+- `docker build --target test -t kezekai-api-obs-test backend` и `docker build -t kezekai-api-obs backend` прошли. `python -m pytest -q --tb=short` в тестовом контейнере с PostgreSQL 17 — 53 passed. Одно предупреждение о депрекации HTTPX в Starlette TestClient. Локальный smoke на точных версиях образов подтвердил один `trace_id` в ответе, FastAPI и PostgreSQL spans в Tempo, выборку записи Promtail по структурированному `trace_id` в Loki и RED-метрику в Prometheus через Collector.
+- `kubectl kustomize` для observability, prod, dev и обоих edge overlays. `kubeconform -strict -summary -kubernetes-version 1.32.0` со схемами Traefik и cert-manager и ручными RoleBinding — 100 ресурсов валидны, 0 ошибок и пропусков. Конфиги Collector, Loki, Tempo, Promtail, Prometheus и Alertmanager проверены инструментами соответствующих образов. Сбор диагностических данных responder и ответ AI проверены на синтетических ответах без внешних запросов.
+- Навыки brainstorming и writing-plans использованы для [плана](docs/superpowers/plans/2026-12-14-observability.md), build-check и verification-before-completion для сборки и проверок. Systematic-debugging помог воспроизвести несовместимость определения маршрута при ленивом включении роутеров FastAPI и добавить регрессионный тест для безопасного шаблона.
+- Выкладка на CX23, выдача сертификата для Grafana, метрики живого Traefik/k3s и реальная доставка Telegram с AI остаются критериями проверки [Issue #30](https://github.com/Olzhas-KHusain/kezekAI/issues/30). Порядок применения, smoke-проверки и откат описаны в [инструкции](k8s/observability/README.md).
+
+
+## Early feature-branch planning archive
+
+These entries describe the initial planning checkout before application work. The current project status and teammates’ subsequent records appear above.
+
 **Last updated:** 2026-12-15
 
-## Current phase
+### Current phase
 
 V1 planning and product discovery. The web application has not started because the course requires customer validation and an approved design before product code.
 
-## Completed
+### Completed
 
 - Created the public GitHub repository `Olzhas-KHusain/kezekAI`.
 - Added initial repository documentation: README.md, SPEC.md, PROGRESS.md, PLAN.md, and AGENTS.md.
@@ -18,13 +286,13 @@ V1 planning and product discovery. The web application has not started because t
 - Created [Issue #10](https://github.com/Olzhas-KHusain/kezekAI/issues/10) to track the V1 roadmap, owner-intervention log, and design/validation gates.
 - Drafted the V1 design and roadmap and created equivalent office-hours, CEO, design, and engineering reviews using installed project skills; these remain unapproved and make no claim of market validation.
 
-## In progress
+### In progress
 
 - Review the V1 roadmap and respond to the blockers in `docs/OPEN_QUESTIONS.md`.
 - Confirm the first segment and collect genuine customer evidence before product coding.
 - Approve/revise the V1 design and select the stack before implementation.
 
-## Not started
+### Not started
 
 - No application features or production infrastructure have been implemented.
 - No customer interviews, demand experiments, or pilot results are recorded yet.
@@ -89,6 +357,12 @@ V1 planning and product discovery. The web application has not started because t
 - **Independent QA.** The latest recovery fix was reviewed. The focused code review identified no new confirmed blockers. Final independent test execution remains incomplete, so the independent QA verdict is pending.
 - Live execution remains disabled. The Stage 2 changes await approval on `feature/9-orchestrator`, and Issue #9 remains open.
 
-## Evidence policy
+## Issue #9 evidence policy
 
 Update this file when work is actually completed. Add links to issues, pull requests, commits, reports, and demos where available. Never mark planned work as completed or enter fabricated metrics.
+
+### Stage 2 local archive compatibility
+
+- Resolved the fixture workspace integration blocker for [Draft PR #46](https://github.com/Olzhas-KHusain/kezekAI/pull/46). The pinned archive now streams with a 128 MiB limit and a 15-second transfer deadline, shortened by the attempt deadline. Failed or cancelled transfers stop both children before scratch cleanup. Existing path, manifest, and candidate verification rules still apply. The old 4 MiB buffer failure was reproduced with the new large-archive test before the fix. [Archive compatibility and regression evidence](docs/agents/issue-9-stage-2-archive-compatibility.md)
+- On Node.js 24.24.0 and disposable PostgreSQL 17.12 with SCRAM, migrations 001 and 002 applied to both local databases. All five suites passed against a disposable Git snapshot of the integrated tree: `npm test` (10), `npm run test:bootstrap` (4), `npm run test:integration` (18), `npm run test:stage2` (14), and `npm run test:stage2:integration` (13). Total: 59 passed, zero failed, zero skipped. The full 32-test Stage 1 baseline passed, including killed-worker recovery and QA repair.
+- The integrated test archive was 116,992,000 bytes. Stage 2 fixture run `2da967ea-6822-4121-82e2-3463ac9d8926` completed after one QA repair and recorded 480 simulated tokens and $0.001620 simulated cost. Live execution stayed disabled. Tests used fake agent and GitHub responses with no real API credentials or billable requests. Independent QA remains pending.

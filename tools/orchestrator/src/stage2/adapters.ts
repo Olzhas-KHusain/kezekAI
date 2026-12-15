@@ -48,13 +48,13 @@ async function executeFixture(store: Store, claim: Claim, workspace: FixtureWork
         await writeFile(join(path, demoPath), claim.repairsUsed
           ? '# Stage 2 fixture\n\nVerified by the independent check.\n' : '# Stage 2 fixture\n',
         { flag: previous ? 'w' : 'wx', mode: 0o644 });
-      });
+      }, signal);
       return { outcome: { kind: 'candidate', id: candidateId, summary: result.summary } };
     }
     case 'QA_SECURITY': {
       const candidateId = state.context.candidateId;
       if (!candidateId) throw new Error('Candidate is missing from the checkpoint.');
-      const check = await workspace.verify(baseSha, candidateId);
+      const check = await workspace.verify(baseSha, candidateId, signal);
       const proposed = schemas.QA_SECURITY.parse(await fixtureResult(store, claim,
         { kind: 'qa_pass', candidateId }, signal));
       const outcome = !check.passed && proposed.kind === 'qa_pass' && proposed.candidateId === candidateId

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { api, issue, type Session, type User } from '../../api'
-import { Brand, ErrorBox, LangSwitch } from '../../components/Common'
+import { Brand, ErrorBox, LangSwitch, ThemeSwitch } from '../../components/Common'
 import { useI18n } from '../../i18n'
 
 export function Credentials({ register }: { register: boolean }) {
@@ -130,6 +130,7 @@ export function AuthScreen({ done }: { done: (u: User) => void }) {
         <div>
           <div className="auth-lang">
             <LangSwitch />
+            <ThemeSwitch />
           </div>
           <AuthForm done={done} />
           <hr />

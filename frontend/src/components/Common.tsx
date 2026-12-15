@@ -1,6 +1,14 @@
-import { AlertCircle, CalendarDays, LoaderCircle, Check } from 'lucide-react'
+import {
+  AlertCircle,
+  CalendarDays,
+  LoaderCircle,
+  Check,
+  Moon,
+  Sun,
+} from 'lucide-react'
 import type { ReactNode } from 'react'
 import { langOptions, useI18n, type Key } from '../i18n'
+import { useTheme } from '../theme'
 export function LangSwitch() {
   const { lang, setLang, t } = useI18n()
   return (
@@ -17,6 +25,23 @@ export function LangSwitch() {
         </button>
       ))}
     </div>
+  )
+}
+export function ThemeSwitch() {
+  const { t } = useI18n()
+  const { theme, setTheme } = useTheme()
+  const dark = theme === 'dark'
+  return (
+    <button
+      type="button"
+      className="theme-switch"
+      aria-pressed={dark}
+      aria-label={t('theme.toggle')}
+      title={t('theme.toggle')}
+      onClick={() => setTheme(dark ? 'light' : 'dark')}
+    >
+      {dark ? <Sun size={16} /> : <Moon size={16} />}
+    </button>
   )
 }
 export function Brand() {

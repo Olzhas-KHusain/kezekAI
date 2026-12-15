@@ -24,6 +24,7 @@ playwright-report/
 *.tsbuildinfo
 
 # Local data/tooling
+load/results/
 *.sqlite3
 .tools/
 .gstack/tmp/

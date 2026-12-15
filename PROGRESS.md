@@ -1,15 +1,21 @@
 # Project Progress
 
 - **Last updated:** 2026-12-15 (Asia/Almaty)
-- **Active issue:** [#43 — аудит каталога](https://github.com/Olzhas-KHusain/kezekAI/issues/43)
-- **Working branch:** `fix/catalog-audit-43`
+- **Active issue:** [#32 — нагрузочные тесты](https://github.com/Olzhas-KHusain/kezekAI/issues/32)
+- **Working branch:** `feat/load-tests-32`
 - **Deadline:** 2026-12-17 23:59 Asia/Almaty (UTC+5)
+
+## 15 декабря 2026 — нагрузочные тесты (#32)
+
+Добавлены k6-сценарии `smoke`, `load`, `stress`, `spike`, `soak` для публичного чтения dev-сайта и workflow `Load tests (dev)` с жёсткой проверкой адреса `https://dev.kezekai.kz`. Сценарии лежат в `load/`, методика и ограничения — в `docs/load-testing/README.md`.
+
+Первый локальный `smoke` с рабочей станции в Алматы: 40 запросов, 1,32 req/s, 0% ошибок, p95 978 мс. Порог p95 < 500 мс не выполнен, но статическая страница через тот же сетевой путь отвечала за 0,35–1,40 с, поэтому замер ограничен сетью, а не обработкой API. Для честной оценки нужен запуск из GitHub Actions рядом с dev; результаты будут добавлены после прогона.
 
 ## 15 декабря 2026 — аудит каталога (#43)
 
 Аудит локального e2e-стека (5181/8021/55436) нашёл две воспроизводимые проблемы. Первая: сохранённый в localStorage несуществующий `city_id` отправлялся в `/public/catalog`, API отвечал 422, а селект показывал «Весь Казахстан». Теперь каталог не запрашивает город, пока справочник не подтвердит его; неизвестный ID сбрасывается вместе с localStorage. Вторая: ссылка «Добавить бизнес» показывалась вошедшему владельцу или клиенту и вела в `/setup`, который для них открывает кабинет. Теперь гостю показываются «Личный кабинет» и «Добавить бизнес», вошедшему — ссылка с его именем в кабинет.
 
-Проверки: `npm --prefix frontend run build`; полный Playwright e2e на 5181/8021/55436 — 10 passed, включая два новых регрессионных сценария. Production не менялся. Изменения — в [PR #44](https://github.com/Olzhas-KHusain/kezekAI/pull/44).
+Проверки: `npm --prefix frontend run build`; полный Playwright e2e на 5181/8021/55436 — 10 passed, включая два новых регрессионных сценария. Изменения влиты в `main` ([PR #44](https://github.com/Olzhas-KHusain/kezekAI/pull/44), merge `b8ac0a1`) и выложены в production ([run 49505321033](https://github.com/Olzhas-KHusain/kezekAI/actions/runs/49505321033)) и dev ([run 49506032785](https://github.com/Olzhas-KHusain/kezekAI/actions/runs/49506032785)) — оба деплоя успешны.
 
 ## 15 декабря 2026 — бэкап БД перед выкладкой (#41)
 

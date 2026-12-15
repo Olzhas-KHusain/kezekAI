@@ -1,4 +1,4 @@
-# Product Research — ConvertLabs & Market Analysis
+# Product Research — ConvertLabs, Calendesk, BookingKoala & Jobber
 
 **Project:** KezekAI | **Issue:** [#4](https://github.com/Olzhas-KHusain/kezekAI/issues/4)  
 **Status:** Desk research consolidated; evidence collected; live validation and repository review pending.
@@ -25,7 +25,7 @@ A separate indexed TrustMRR snapshot retrieved on December 15 displays a Novembe
 | Signup | screenshots/convertlabs-signup.png | Collected; included in evidence bundle |
 | Calendar and scheduler | screenshots/convertlabs-calendar.png; screenshots/convertlabs-scheduler.png | Collected; included in evidence bundle |
 
-Evidence files are included in the companion bundle; repository upload is still pending. Preserve original dates and remove secrets before upload. Public product demonstrations are not live tests.
+Evidence files are included in the companion bundle; competitor screenshot uploads have been reported by the user, but the complete repository evidence inventory has not been independently checked. Preserve original dates and remove secrets before upload. Public product demonstrations are not live tests.
 
 Evidence links: [convertlabs-homepage](screenshots/convertlabs-homepage.png), [convertlabs-pricing](screenshots/convertlabs-pricing.png), [convertlabs-signup](screenshots/convertlabs-signup.png), [convertlabs-calendar](screenshots/convertlabs-calendar.png), [convertlabs-scheduler](screenshots/convertlabs-scheduler.png).
 
@@ -127,7 +127,7 @@ ConvertLabs is the revenue reference. Three additional real alternatives are Cal
 | ConvertLabs | 67 | 197 / 397 | Capability tiers |
 | Calendesk | 97 | 147 / custom | Staff, bookings and messaging limits; annual equivalents 79 / 117 |
 | BookingKoala | 27 | 57 / 197+ | Provider/storage/contact capacity |
-| Jobber | 49 (earlier vendor snapshot; recheck) | 139 / 199 (earlier snapshot) | Features and user count; annual one-user offers 29 / 99 / 149 |
+| Jobber | 29 (annual billing, one user) | 99 / 149 (annual billing, one user) | Features, user count and add-ons; crossed-out reference prices 49 / 139 / 199 |
 | KezekAI | Not established | 15,000 KZT/month target assumption | Proposed business subscription, not observed willingness to pay |
 
 Prices are advertised snapshots, not equivalent packages. Taxes, payment fees, extra users, regional eligibility and promotions can change effective cost.
@@ -138,7 +138,7 @@ Prices are advertised snapshots, not equivalent packages. Taxes, payment fees, e
 | ConvertLabs | Signup and seven-day trial; setup/migration assistance | Customer history, recurring jobs | Configure pricing, staff and payments |
 | Calendesk | 14-day no-card trial; basic registration | Calendar sync, subscriptions, reminders | Configure services, hours and permissions |
 | BookingKoala | Trial and templates; learning resources | Repeat bookings, customer/provider accounts, referral tools | Configure industry-specific forms and capacity |
-| Jobber | No-card trial; assisted setup varies by plan | Quotes, invoices, client history and follow-ups | Configure service workflow and team |
+| Jobber | No-card trial advertised; full setup untested | Quotes, invoices, client history, recurring visits, reviews and follow-ups | Configure service workflow and team |
 | KezekAI | Owner registration and service publication documented | Catalog, booking history and employee tasks | Measure first publication and completed booking |
 
 No measured activation, churn, Day-7 retention or time-to-value is available for these products in this research. Retention hooks are mechanisms, not outcomes.
@@ -148,14 +148,76 @@ No measured activation, churn, Day-7 retention or time-to-value is available for
 |---|---|---|---|---|---|
 | Online booking and staff scheduling | Advertised | Advertised | Advertised | Advertised | Documented implementation |
 | Customer payments | Stripe | Stripe | Card payments | Online payments | Freedom Pay code; live unverified |
-| Recurring workflows | Advertised | Advertised | Not assessed here | Not assessed here | Outside V1 |
+| Recurring workflows | Advertised | Advertised | Not assessed here | Advertised | Outside V1 |
 | AI booking via MCP | Not established | Advertised | Not established | Not established | Not established |
 | Public discovery across businesses | Vendor says not a marketplace | Not established | Marketplace program advertised | Not established | Kazakhstan catalog documented |
 | Local WhatsApp workflow | Not established | Integration advertised | Not established | Not established | Adapter; live unverified |
 
 Unknown does not mean absent. Competitor features are vendor descriptions; KezekAI status is based on supplied project documentation, not independent runtime tests.
 
+### ConvertLabs — detailed teardown
+
+- **Pricing:** Basic $67/month, Professional $197/month, Enterprise $397/month; annual totals $670/$1,970/$3,970. The scheduler is listed for Professional and Enterprise. The entry price therefore does not establish the cost of a full dispatch workflow.
+- **Onboarding friction:** The supplied signup screen shows email/password, Google and Apple options and a seven-day trial. Setup assistance is advertised. Service pricing, staff assignment, payment configuration and migration are potential setup burdens; actual completion time and card requirements are not verified.
+- **Retention hooks:** Recurring jobs, customer records, scheduling, payments and automated communications can make the platform part of daily operations. No measured retention or switching cost is available.
+- **Unit economics:** Subscription tiers and Stripe-verified TrustMRR screenshot metrics provide commercial evidence (see §2). Dividing the same overview's $27,293 MRR by 463 active subscriptions gives approximately $58.95 monthly recurring revenue per active subscription, not customer ARPU or profit. Discounts, subscription mix, CAC, churn, LTV and cost of service remain unknown. Entry annual subscription cost is $670.
+- **Implication for KezekAI:** Validate whether local merchants need the booking-to-payment workflow and will pay for it; do not assume international traction transfers to Kazakhstan.
+
+Evidence: sections 2–6; [homepage](https://convertlabs.io/), [pricing](https://convertlabs.io/pricing), [billing guide](https://help.convertlabs.io/es/account/billing).
+
+### Calendesk — detailed teardown
+
+- **Pricing:** Advertised monthly tiers $97 and $147, plus custom pricing; annual monthly equivalents $79 and $117 (implied annual totals $948 and $1,404). Staff, bookings and messaging allowances affect effective cost; custom and overage costs are not established.
+- **Onboarding friction:** A 14-day no-card trial is advertised. A business must configure services, durations, prices, staff availability, booking pages and optional integrations. These are inferred setup tasks, not measured friction. MCP adds authorization and tenant configuration for technical users; no live setup was performed.
+- **Retention hooks:** Calendar synchronization, recurring appointments, subscriptions, notifications, payment history, customer records and business analytics can support repeat operational use. Group bookings and staff permissions can deepen adoption. Actual churn and retention are unknown.
+- **Unit economics:** Tiered subscriptions monetize business capacity and features; messaging, payment processing and hosted AI/API operations are potential cost drivers, not measured expenses. The $948 annual entry cost is a buyer-side price proxy, not realized ARPU. No comparable verified MRR, CAC, LTV or gross margin is established in this report.
+- **Implication for KezekAI:** Compare reliable appointment creation, cancellation, availability and notifications first. The public MCP adapter is a proxy to a hosted gateway, not the booking engine. AI-assisted booking is an existing competitive capability, not a validated local requirement.
+
+Evidence: [pricing screenshot](screenshots/calendesk-pricing.png), [booking](screenshots/calendesk-online-booking.png), [calendar](screenshots/calendesk-calendar.png), [notifications](screenshots/calendesk-notifications.png), [payments](screenshots/calendesk-payments.png), [MCP overview](screenshots/calendesk-mcp-overview.png), [MCP repository](https://github.com/Calendesk/calendesk-mcp-server), [official pricing](https://calendesk.com/pricing). Screenshot paths match the supplied repository listing; links were not opened in GitHub.
+
+### BookingKoala — detailed teardown
+
+- **Pricing:** Starter $27/month, Growing $57/month, Premium from $197/month. At unchanged monthly rates, twelve months cost $324/$684/$2,364+ respectively; these are arithmetic comparisons, not annual-billing offers. The screenshot lists 5 providers or 5 GB, 15 providers or 15 GB, and 50 providers or 50 GB respectively. Premium includes campaigns for 5,000 contacts; capacity and advanced features drive upgrades.
+- **Onboarding friction:** The homepage shows an industry selector and a 14-day free trial; templates and learning resources are advertised. Configuring booking forms, service rules, providers, a domain and payment settings may increase setup effort. Actual signup, card requirements and time to first booking were not tested.
+- **Retention hooks:** Customer/provider accounts, smart scheduling, saved booking forms, referral/rating tools, gift cards, SMS notifications and campaigns can encourage continued use. Some are tier-specific; actual retention is unknown.
+- **Unit economics:** Subscription revenue scales through capacity and feature upgrades. Storage, messaging, campaign delivery and support are plausible cost drivers, not measured expenses. The $27 entry price is a buyer-side proxy; verified realized ARPU, MRR, CAC, LTV, churn and gross margin are unavailable in the reviewed evidence.
+- **Implication for KezekAI:** A low entry price is a competitive reference, not a local willingness-to-pay result. Prioritize a simple first booking over a complex configurable website builder. The advertised marketplace program also prevents claiming that public discovery is globally unique.
+
+Evidence: supplied homepage, pricing, pricing-comparison and features screenshots; [official website](https://www.bookingkoala.com/), [pricing](https://www.bookingkoala.com/pricing). Repository upload was reported in the conversation; exact live links were not verified.
+
+### Jobber — detailed teardown
+
+**Pricing, onboarding friction, retention hooks and unit economics** are addressed below using the supplied screenshots.
+
+Jobber positions itself as an end-to-end field-service platform, from initial quote to final payment. Its public pages show online service selection and appointment booking, work orders, employee assignment, recurring visits, job tracking, client portal, invoicing, notifications and automated review requests. The advertised no-card trial lowers initial signup friction; configuration and actual time-to-value remain untested.
+
+| One-user plan | Advertised monthly equivalent, billed annually | Annual equivalent total | Crossed-out reference price/month |
+|---|---:|---:|---:|
+| Core | $29 | $348 | $49 |
+| Connect | $99 | $1,188 | $139 |
+| Grow | $149 | $1,788 | $199 |
+
+The crossed-out amounts are reference prices shown in the screenshot, not independently verified monthly-billing quotes. Add-ons advertised: Marketing Suite $99/month, AI Receptionist $99/month, bookkeeping from $149/month (US only). The Receptionist is advertised to answer calls/texts, collect requests and book jobs under configurable permissions. This is evidence of commercial AI positioning, not proof of MCP support or AI effectiveness.
+
+The payment illustration shows card processing at 2.9% + $0.30 per transaction and ACH at 1%; these are illustrated rates, not verified Kazakhstan terms. Integrations shown include QuickBooks, Zapier, FleetSharp, Stripe, CompanyCam and Mailchimp. Quotes, recurring visits, customer records, reviews and payment history are plausible retention hooks. No measured retention or competitor margins are available. The vendor claims over 400,000 home-service professionals across 50+ industries; this is not a count of paying businesses.
+
+For KezekAI, prioritize reliable booking and local merchant workflows before adding AI reception, marketing or accounting features. Test whether missed calls and messages represent a recurring, costly problem before investing in AI reception.
+
+Evidence: supplied Jobber homepage, pricing, Get Noticed, Win Jobs, Work Smarter, Boost Profits, add-ons, integrations, trial and Online Booking screenshots. User reports repository upload completed; exact repository filenames and paths have not been independently verified. Public source: https://www.getjobber.com/ and https://www.getjobber.com/pricing/.
+
 ### Unit economics comparison
+
+| Metric | ConvertLabs | Calendesk | BookingKoala | Jobber |
+|---|---|---|---|---|
+| Revenue model | Tiered subscription | Tiered subscription / capacity | Tiered subscription / capacity | Tiered subscription, add-ons and payment processing |
+| Entry buyer cost over 12 months | $670 annual plan | $948 annual equivalent | $324 at monthly rate | $348 annual one-user offer |
+| Expansion mechanism | Higher capability tiers | Staff, booking and messaging limits | Providers, storage and advanced features | Users, automation and add-ons |
+| Verified revenue evidence in this report | $29,177 rolling 30-day revenue; $27,293 MRR in overview | Not established | Not established | Not established |
+| Realized ARPU / CAC / LTV / gross margin / churn | Not established | Not established | Not established | Not established |
+| Potential cost drivers (inferred) | Hosting, support, integrations | Hosting, messaging, integrations | Storage, campaigns, messaging | Hosting, support, AI, payment operations |
+
+These are commercial-model comparisons, not a calculation of competitors' actual profitability. For KezekAI, the separate [unit economics model](unit-economics.md) uses a target of 15,000 KZT per paying business per month and assumed CAC of 30,000 KZT. It distinguishes business accounts from individual active users and models infrastructure/API costs; actual costs, gross margin and payback must be measured separately as required by §1.5.
+
 Competitor CAC, gross margin, LTV, churn, infrastructure cost and realized ARPU are unavailable from the reviewed sources. ConvertLabs' observed 30-day revenue cannot establish any of them. Use subscription prices as positioning evidence only. The earlier research records KezekAI unit-economics.md as modeling target ARPU of 15,000 KZT and CAC of 30,000 KZT as assumptions, not measured values. Validate actual contribution margin and CAC payback using paid cohorts. Do not divide competitor revenue by advertised customer counts from different periods.
 
 ### Decision
@@ -173,12 +235,12 @@ Test whether a Kazakhstan service-business segment has recurring booking coordin
 | Problem | At least 15 genuine target-user Mom Test interviews; at least 8 describe a recurring problem with a concrete past example | Pivot segment/problem; do not infer demand from compliments |
 | Commitment | At least 3 concrete pilot commitments, LOIs or paid deposits; report type separately | Revisit offer, buyer and pricing; repeat targeted outreach |
 | Activation | At least 4 of 5 pilot businesses publish a service and complete one real booking within seven days | Fix onboarding/core workflow before acquisition |
-| Retention | At least 3 of 5 activated pilot businesses complete another meaningful workflow in days 7–14; report denominator and observation window | Investigate recurring value and workflow fit |
+| Retention | At least 60% of activated pilot businesses complete another meaningful workflow in days 7–14; report denominator and observation window | Investigate recurring value and workflow fit |
 | Reliability | Zero known cross-tenant leaks or duplicate confirmed reservations in acceptance tests; payment/notification outcomes reconciled | Stop affected rollout until corrected |
 | Economics | Positive contribution margin per paying business; proposed CAC payback <= 6 months using observed cohort data | Change pricing, acquisition or cost structure; do not scale on assumptions |
 | AI value | In a later approved test, AI workflow reduces median task time by >= 25% without worse completion or unauthorized actions | Defer MCP/AI expansion; retain conventional UI |
 
-All numerical thresholds except the rubric's 15-interview minimum are proposed team choices. Small pilot samples are directional, not statistically conclusive. Missing data means inconclusive, not pass or fail. The 5-pilot experiment is not automatically evidence of the rubric's acquisition requirement; verify active external teams separately.
+The 15-interview minimum is required by the rubric; three commitments are also required if validation method 6 is selected. Other gate thresholds are proposed team choices. Small pilot samples are directional, not statistically conclusive. Missing data means inconclusive, not pass or fail. The 5-pilot experiment is not automatically evidence of the rubric's acquisition requirement; verify active external teams separately.
 
 ### Measurement protocol
 - Recruit real buyers/operators in the selected segment, not non-target classmates or family. Ask about past booking incidents, current tools, actual spending and time lost before pitching.
@@ -214,19 +276,19 @@ Track A (course §1.1): KezekAI pursues a localized Kazakhstan edition, not a bl
 - [Jobber pricing](https://www.getjobber.com/pricing/).
 - KezekAI SPEC.md and PROGRESS.md screenshots; prior research records referring to openapi.yaml, unit-economics.md and final-project-requirements.md.pdf. The original course rubric and unit-economics.md were reopened for this revision. The OpenAPI findings remain contract-level evidence.
 
-ConvertLabs pricing, Calendesk pricing, BookingKoala pricing, TrustMRR listing and Capterra rating distribution were rechecked on December 15 using indexed public pages. Other details are carried forward from the six earlier reports and are not represented as newly verified. No live onboarding, interviews, paid pilot or production test was conducted for this report.
+ConvertLabs pricing, Calendesk pricing, BookingKoala pricing, TrustMRR listing and Capterra rating distribution were rechecked on December 15 using indexed public pages. Jobber pricing and feature descriptions were additionally checked against the supplied public-page screenshots. Other details are carried forward from the six earlier reports and are not represented as newly verified. No live onboarding, interviews, paid pilot or production test was conducted for this report.
 
 ## 12. Issue #4 acceptance checklist
 
 | Issue task | Report section | Status |
 |---|---|---|
-| Collect TrustMRR revenue evidence | 2 | Verified listing and original screenshots collected; repository upload pending |
-| Collect product and pricing screenshots | 3 | Screenshots collected; repository upload pending |
+| Collect TrustMRR revenue evidence | 2 | Verified listing and original screenshots collected; repository upload reported; exact links unverified |
+| Collect product and pricing screenshots | 3 | Screenshots collected; repository upload reported; exact links unverified |
 | Analyze pricing and positioning | 4 | Desk analysis documented |
 | Analyze onboarding and core features | 5 | Public UI analysis; live onboarding not tested |
 | Research real customer complaints | 6 | Initial research documented; evidence limited |
 | Identify missing workflows | 7 | Hypotheses documented; user validation pending |
-| Benchmark three real competitors | 8 | Desk benchmark documented |
+| Benchmark three real competitors | 8 | Desk benchmark documented; all four criteria documented for all four products; private metrics unavailable |
 | Define Kill/Pivot criteria | 9 | Proposed thresholds; team approval pending |
 | Document findings in docs/product/ | Entire report | File prepared; repository commit and review pending |
 

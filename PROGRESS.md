@@ -5,6 +5,75 @@
 - **Working branch:** `main`
 - **Deadline:** 2026-12-17 23:59 Asia/Almaty (UTC+5)
 
+## 15 декабря 2026 — аудит и применение Agent Skills (#1)
+
+Ветка: `feature/1-agent-skills`.
+
+### Provenance and licenses
+
+- Проверены 15 external skills из 20 установленных.
+- Подтверждено соответствие 47 файлов upstream Git revisions.
+- В `skills-lock.json` добавлены источники, matching revisions, лицензии и upstream paths.
+- Сохранены оригинальные тексты лицензий Agent Browser, Superpowers и Matt Pocock Skills.
+- Восстановлены executable permissions четырёх upstream-скриптов.
+- Обновлён `docs/agents/SKILLS_INVENTORY.md`.
+
+### Actual skill usage
+
+Задокументировано применение 10 external skills:
+7 исторических записей проекта и 3 новых практических применения.
+
+- `code-review`: независимые Standards и Spec reviews двумя параллельными Codex sub-agents.
+- `codebase-design`: архитектурный анализ и сравнение трёх вариантов интерфейса независимыми агентами.
+- `agent-browser`: smoke testing публичного интерфейса production-сайта KezekAI.
+
+Дополнительно проведён анализ с помощью `domain-modeling`.
+Подготовлен черновик glossary из 15 терминов.
+Окончательные доменные решения остаются открытыми.
+
+### Browser QA
+
+Agent Browser CLI 0.45.1, Chrome 159.0.8154.59.
+
+- 15 scoped smoke checks — PASS.
+- Проверены поиск, выбор города и категории, пустой результат и навигация.
+- Проверено мобильное отображение в эмуляции iPhone 14.
+- Viewport: 390 px; document width: 390 px.
+- Horizontal overflow: false.
+- Сохранены три QA-скриншота.
+
+Авторизация, реальные бронирования и платежи не выполнялись.
+Поиск с непустыми результатами не подтверждён.
+
+### Verification
+
+Команда: `python3 docs/agents/evidence/verify-skills.py`
+
+Результат:
+
+- Verified external skills: 15
+- Verified files: 47
+- ALL CHECKS PASSED
+
+### Evidence
+
+- [Skills Inventory](docs/agents/SKILLS_INVENTORY.md)
+- [Code Review Report](docs/agents/evidence/issue-1-code-review.md)
+- [Codebase Design Report](docs/agents/evidence/issue-1-codebase-design.md)
+- [Domain Modeling Report](docs/agents/evidence/issue-1-domain-modeling.md)
+- [Proposed Glossary](docs/agents/evidence/proposed-glossary.md)
+- [Agent Browser QA Report](docs/agents/evidence/issue-1-agent-browser.md)
+- [Reproducible Verification](docs/agents/evidence/VERIFICATION.md)
+
+### Remaining limitations
+
+- Provenance verification пяти остальных external skills не завершена.
+- Семь исторических применений не воспроизводились повторно.
+- Отсутствует зависимость `grilling`.
+- Некоторые категории skills из первоначального Issue #1 отсутствуют.
+- Полное соответствие лицензионным требованиям отдельно не подтверждено.
+- Issue #1 остаётся открытым до выполнения оставшихся критериев.
+
 ## 15 декабря 2026 — доступ владельца к серверу
 
 `sshd` на ноде: `PermitRootLogin prohibit-password`, то есть пароля для `root` нет и вход возможен только по ключу. Владелец не мог войти, потому что его ключа в `/root/.ssh/authorized_keys` не было — рабочий ключ есть только в GitHub Actions.

@@ -11,6 +11,7 @@ import { CustomerPage } from './features/customer/CustomerPage'
 import { Setup } from './features/onboarding/Setup'
 import { Catalog } from './features/public/Catalog'
 import { PublicBooking } from './features/public/PublicBooking'
+import { CompanyProfile } from './features/public/CompanyProfile'
 import { PaymentSimulator } from './features/payments/PaymentSimulator'
 
 export function Workspace() {
@@ -28,6 +29,7 @@ export function Workspace() {
   const path = location.pathname
   const slug = path.match(/^\/book\/([\w-]+)/)?.[1]
   const payment = path.match(/^\/pay\/([\w-]+)/)?.[1]
+  const company = path.match(/^\/company\/([\w-]+)/)?.[1]
   const catalog = path === '/' || path === '/catalog'
   if (user === undefined)
     return (
@@ -39,7 +41,7 @@ export function Workspace() {
         )}
       </main>
     )
-  if (!user && !slug && !payment && path !== '/catalog')
+  if (!user && !slug && !payment && !company && path !== '/catalog')
     return path === '/setup' ? (
       <Setup />
     ) : (
@@ -80,11 +82,13 @@ export function Workspace() {
       </header>
       <main>
         <ErrorBox error={error} />
-        {user && user.role !== 'employee' && !slug && !payment && !catalog && (
+        {user && user.role !== 'employee' && !slug && !payment && !catalog && !company && (
           <NotificationSettings />
         )}
         {payment ? (
           <PaymentSimulator id={payment} />
+        ) : company ? (
+          <CompanyProfile slug={company} />
         ) : slug ? (
           <PublicBooking slug={slug} user={user} done={set} />
         ) : catalog ? (

@@ -5,6 +5,14 @@
 - **Working branch:** `main`
 - **Deadline:** 2026-12-17 23:59 Asia/Almaty (UTC+5)
 
+## 16 декабря 2026 — профиль компании для клиентов ([Issue #92](https://github.com/Olzhas-KHusain/kezekAI/issues/92))
+
+Компания получила публичную страницу `/company/{slug}` без входа: фото профиля, название, описание, адрес (или «Выезд к вам»), телефон, ссылки на Instagram, Telegram, WhatsApp и сайт, часы работы и список услуг с ценой и кнопкой «Записаться». Ссылки на профиль добавлены в карточку каталога и на страницу записи. Владелец заполняет описание, телефон и ссылки в кабинете на вкладке «Бизнес», загружает фото (JPEG, PNG или WebP до 2 МБ) и может его удалить.
+
+Бэкенд: в `businesses` добавлены `description`, `phone`, `instagram`, `telegram`, `whatsapp`, `website`; фото хранится в таблице `business_photos` (bytea, тип и время обновления), миграция `013_company_profile`. Публичный `GET /public/businesses/{slug}` отдаёт новые поля и часы работы; фото отдаётся по `GET /public/businesses/{slug}/photo` (и `/admin/business/photo` для предпросмотра владельца), загрузка — `POST /admin/business/photo` в base64, удаление — `DELETE /admin/business/photo`. Ссылки проверяются на `http(s)://`, телефон — по шаблону, файл — по сигнатуре и размеру; повторная загрузка заменяет фото. Обновлены `openapi.yaml` и типы фронтенда, в CORS добавлен `DELETE`, а middleware не затирает `Cache-Control` фото. Переводы новых строк — ru/kk/en.
+
+Скиллы: `tdd` — сначала тесты API в `backend/tests/test_company_profile.py`, затем реализация; `frontend-design` — вёрстка страницы компании в фирменных цветах и в тёмной теме; `verification-before-completion` — проверки до отчёта. Проверки: `docker compose -p kezekai-cp run --rm --no-deps -T api sh -c 'TEST_DATABASE_URL="${DATABASE_URL}_test" python -m pytest -q'` — 85 passed (2 warnings); `npm --prefix frontend run typecheck`, `npm --prefix frontend run build`, `git diff --check` — успешно. Playwright с подставным API на собранном `dist` проверил страницу компании и форму владельца в светлой и тёмной теме на 1280 и 390 px, загрузку фото и сообщение «Фото сохранено»; снимки осмотрены. На живом API и в реальном кабинете не проверялось.
+
 ## 16 декабря 2026 — Telegram-воркер включён в prod ([Issue #89](https://github.com/Olzhas-KHusain/kezekAI/issues/89))
 
 Воркер уведомлений Telegram в prod был выключен: `replicas: 0` в `k8s/base/app.yaml`, поэтому процесса, который читает бота и отправляет сообщения, на проде не было. В dev воркер работал только благодаря ручному `kubectl scale`; манифест продолжал говорить `0`, а деплой после #63 применяет рендеренный overlay — следующий деплой тихо вернул бы dev в ноль. При этом `telegram_enabled` включён в обоих окружениях, то есть `notices.py` уже ставит доставки в очередь: на проде они копились бы в `pending` без отправки.

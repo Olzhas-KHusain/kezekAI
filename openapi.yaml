@@ -264,6 +264,24 @@ paths:
         '200': {description: Опубликованный каталог без частных адресов, content: {application/json: {schema: {$ref: '#/components/schemas/PublicBusiness'}}}}
         '404': {$ref: '#/components/responses/E404'}
         '422': {$ref: '#/components/responses/E422'}
+  /public/businesses/{slug}/photo:
+    get:
+      operationId: getPublicBusinessPhoto
+      summary: Фото профиля опубликованного бизнеса
+      tags:
+        - public
+      security: []
+      parameters:
+        - {name: slug, in: path, required: true, schema: {type: string, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$'}}
+      responses:
+        '200':
+          description: 'Фото профиля в JPEG, PNG или WebP'
+          content:
+            image/jpeg: {schema: {type: string, format: binary}}
+            image/png: {schema: {type: string, format: binary}}
+            image/webp: {schema: {type: string, format: binary}}
+        '404': {$ref: '#/components/responses/E404'}
+        '422': {$ref: '#/components/responses/E422'}
   /public/businesses/{slug}/availability:
     get:
       operationId: listAvailableSlots
@@ -453,6 +471,56 @@ paths:
         '401': {$ref: '#/components/responses/E401'}
         '403': {$ref: '#/components/responses/E403'}
         '422': {$ref: '#/components/responses/E422'}
+  /admin/business/photo:
+    post:
+      operationId: uploadBusinessPhoto
+      summary: Загрузить фото профиля (JPEG, PNG или WebP до 2 МБ)
+      tags:
+        - admin
+      security:
+        - {SessionCookie: []}
+        - {BearerToken: []}
+      x-role: admin
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/PhotoInput'}}}
+      responses:
+        '200': {description: Фото сохранено, content: {application/json: {schema: {$ref: '#/components/schemas/Business'}}}}
+        '401': {$ref: '#/components/responses/E401'}
+        '403': {$ref: '#/components/responses/E403'}
+        '422': {$ref: '#/components/responses/E422'}
+    get:
+      operationId: getAdminBusinessPhoto
+      summary: Фото профиля своего бизнеса для предпросмотра
+      tags:
+        - admin
+      security:
+        - {SessionCookie: []}
+        - {BearerToken: []}
+      x-role: admin
+      responses:
+        '200':
+          description: 'Фото профиля в JPEG, PNG или WebP'
+          content:
+            image/jpeg: {schema: {type: string, format: binary}}
+            image/png: {schema: {type: string, format: binary}}
+            image/webp: {schema: {type: string, format: binary}}
+        '401': {$ref: '#/components/responses/E401'}
+        '403': {$ref: '#/components/responses/E403'}
+        '404': {$ref: '#/components/responses/E404'}
+    delete:
+      operationId: deleteBusinessPhoto
+      summary: Удалить фото профиля
+      tags:
+        - admin
+      security:
+        - {SessionCookie: []}
+        - {BearerToken: []}
+      x-role: admin
+      responses:
+        '200': {description: Фото удалено, content: {application/json: {schema: {$ref: '#/components/schemas/Business'}}}}
+        '401': {$ref: '#/components/responses/E401'}
+        '403': {$ref: '#/components/responses/E403'}
   /admin/business/publish:
     post:
       operationId: publishBusiness
@@ -900,6 +968,12 @@ components:
         name: {type: string, minLength: 1, pattern: \S, maxLength: 160}
         mode: {type: string, enum: [at_business, at_customer]}
         address: {type: [string, 'null'], maxLength: 500}
+        description: {type: [string, 'null'], maxLength: 2000}
+        phone: {type: [string, 'null'], maxLength: 40, pattern: '^\\+?[0-9][0-9 ()\\-]{4,39}$'}
+        instagram: {type: [string, 'null'], maxLength: 300, pattern: '^https?://\\S+$'}
+        telegram: {type: [string, 'null'], maxLength: 300, pattern: '^https?://\\S+$'}
+        whatsapp: {type: [string, 'null'], maxLength: 300, pattern: '^https?://\\S+$'}
+        website: {type: [string, 'null'], maxLength: 300, pattern: '^https?://\\S+$'}
       if:
         properties: {mode: {const: at_business}}
       then:
@@ -916,6 +990,13 @@ components:
         - timezone
         - published
         - booking_path
+        - description
+        - phone
+        - instagram
+        - telegram
+        - whatsapp
+        - website
+        - photo_url
       properties:
         id: {type: string, format: uuid}
         name: {type: string, minLength: 1, pattern: \S, maxLength: 160}
@@ -925,6 +1006,22 @@ components:
         timezone: {type: string, const: Asia/Almaty}
         published: {type: boolean}
         booking_path: {type: string, pattern: '^/book/[a-z0-9-]+$'}
+        description: {type: [string, 'null'], maxLength: 2000}
+        phone: {type: [string, 'null'], maxLength: 40}
+        instagram: {type: [string, 'null'], maxLength: 300}
+        telegram: {type: [string, 'null'], maxLength: 300}
+        whatsapp: {type: [string, 'null'], maxLength: 300}
+        website: {type: [string, 'null'], maxLength: 300}
+        photo_url: {type: [string, 'null'], maxLength: 300}
+    PhotoInput:
+      type: object
+      additionalProperties: false
+      required:
+        - content_type
+        - data
+      properties:
+        content_type: {type: string, enum: [image/jpeg, image/png, image/webp]}
+        data: {type: string, minLength: 1, maxLength: 4000000}
     AddonInput:
       type: object
       additionalProperties: false
@@ -1011,6 +1108,14 @@ components:
         - address
         - slug
         - timezone
+        - description
+        - phone
+        - instagram
+        - telegram
+        - whatsapp
+        - website
+        - photo_url
+        - hours
         - services
       properties:
         id: {type: string, format: uuid}
@@ -1019,6 +1124,14 @@ components:
         address: {type: [string, 'null'], maxLength: 500}
         slug: {type: string, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$'}
         timezone: {type: string, const: Asia/Almaty}
+        description: {type: [string, 'null'], maxLength: 2000}
+        phone: {type: [string, 'null'], maxLength: 40}
+        instagram: {type: [string, 'null'], maxLength: 300}
+        telegram: {type: [string, 'null'], maxLength: 300}
+        whatsapp: {type: [string, 'null'], maxLength: 300}
+        website: {type: [string, 'null'], maxLength: 300}
+        photo_url: {type: [string, 'null'], maxLength: 300}
+        hours: {type: array, items: {$ref: '#/components/schemas/HoursEntry'}}
         services: {type: array, items: {$ref: '#/components/schemas/Service'}}
     EmployeeInput:
       type: object

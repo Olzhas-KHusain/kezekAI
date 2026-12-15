@@ -235,6 +235,9 @@ export function Catalog() {
                   <strong>
                     {money(s.price_kzt)} · {t('common.min', { n: s.duration_minutes })}
                   </strong>
+                  <a className="link" href={'/company/' + s.slug}>
+                    {t('company.profile')}
+                  </a>
                   <a
                     className="button"
                     href={'/book/' + s.slug + '?service=' + s.id}

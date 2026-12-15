@@ -7,7 +7,7 @@ on:
         required: true
         type: choice
         default: smoke
-        options: [smoke, load, stress, spike, soak]
+        options: [smoke, load, stress, spike, soak, ratelimit]
 
 permissions:
   contents: read
@@ -39,7 +39,7 @@ jobs:
             *) echo "::error::Load tests may target only https://dev.kezekai.kz"; exit 1 ;;
           esac
           case "$SCENARIO" in
-            smoke|load|stress|spike|soak) ;;
+            smoke|load|stress|spike|soak|ratelimit) ;;
             *) echo "::error::Unknown scenario: $SCENARIO"; exit 1 ;;
           esac
       - name: Run ${{ inputs.scenario }}
@@ -48,8 +48,15 @@ jobs:
         run: |
           set -eu
           mkdir -p load/results
+          # These scenarios probe the edge limiter on purpose; 429 is expected there.
+          case "$SCENARIO" in
+            stress|spike|ratelimit) export ALLOW_429=1 ;;
+            *) export ALLOW_429=0 ;;
+          esac
           docker run --rm -i \
+            --user "$(id -u):$(id -g)" \
             -e BASE_URL \
+            -e ALLOW_429 \
             -e SOAK_DURATION=30m \
             -v "$PWD/load:/load" \
             "grafana/k6:${K6_VERSION}" \

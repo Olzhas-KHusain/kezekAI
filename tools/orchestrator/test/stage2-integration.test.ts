@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
+import type { QueryResult } from 'pg';
 import { requestSchema } from '../src/request.js';
 import { readIssue } from '../src/stage2/github.js';
 import { FixtureWorkspace } from '../src/stage2/workspace.js';
@@ -301,4 +302,128 @@ test('finalization that crosses the database deadline rolls back success and rep
   const event = events.findLast(({ type }) => type === 'attempt_finished');
   assert.ok(event?.details.observedElapsedMs >= 650);
   assert.equal(event.details.chargedTimeMs, 500);
+});
+
+test('blocked finalization that crosses the execution deadline rolls back and records one timeout', async () => {
+  const { id } = await start();
+  await tick(id);
+  const attemptMs = 1500;
+  const shortStore = new Store(pool, 'fixture', attemptMs);
+  const before = await store.status(id);
+  const work = await shortStore.claim(randomUUID(), id);
+  if (work.kind !== 'claim') throw new Error('Expected a fixture claim.');
+  const { rows: [attempt] } = await pool.query<{ deadline: string }>(`
+    SELECT (started_at + reserved_time_ms * interval '1 millisecond')::text AS deadline
+    FROM run_attempts WHERE run_id = $1 AND attempt_number = $2`, [id, work.claim.attemptNumber]);
+  assert.ok(attempt);
+  const locker = await pool.connect();
+  let finished: Promise<boolean> | undefined;
+  try {
+    await locker.query('BEGIN');
+    const { rows: [backend] } = await locker.query<{ pid: number }>('SELECT pg_backend_pid() AS pid');
+    assert.ok(backend);
+    await locker.query('SELECT run_id FROM run_budgets WHERE run_id = $1 FOR UPDATE', [id]);
+    finished = shortStore.finish(work.claim, { kind: 'blocked', reason: 'fixture_adapter_error' }, zero);
+
+    for (;;) {
+      const result: QueryResult<{ waiting: boolean; expired: boolean }> = await pool.query(`
+        SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE $1 = ANY(pg_blocking_pids(pid))) AS waiting,
+               clock_timestamp() >= $2::timestamptz AS expired`, [backend.pid, attempt.deadline]);
+      const activity = result.rows[0];
+      assert.ok(activity);
+      assert.equal(activity.expired, false, 'Finalization must reach the budget lock before the execution deadline.');
+      if (activity.waiting) break;
+      await delay(10);
+    }
+    await locker.query('SELECT pg_sleep_until($1::timestamptz)', [attempt.deadline]);
+    const { rows: [lease] } = await locker.query<{ valid: boolean }>(
+      'SELECT lease_until > clock_timestamp() AS valid FROM runs WHERE id = $1', [id]);
+    assert.equal(lease?.valid, true);
+  } finally {
+    await locker.query('ROLLBACK');
+    locker.release();
+  }
+
+  assert.equal(await finished, true);
+  const status = await store.status(id);
+  assert.deepEqual(status.state, { kind: 'escalated', reason: 'fixture_timeout', retryNode: null, context: {} });
+  assert.equal(status.state_version, before.state_version + 1);
+  assert.equal(status.budget.time_reserved_ms, before.budget.time_reserved_ms);
+  assert.equal(status.budget.time_charged_ms, before.budget.time_charged_ms + attemptMs);
+  const events = await store.events(id, 0);
+  assert.deepEqual(events.filter(({ type }) => type === 'escalated').map(({ details }) => details.reason), ['fixture_timeout']);
+  const finishedEvents = events.filter(({ type }) => type === 'attempt_finished');
+  assert.equal(finishedEvents.length, 2, 'Expected one finish each for Intake and PM.');
+  const event = finishedEvents.at(-1);
+  assert.ok(event?.details.observedElapsedMs >= attemptMs);
+  assert.equal(event.details.chargedTimeMs, attemptMs);
+});
+
+test('blocked finalization within the execution deadline keeps its reason', async () => {
+  const { id } = await start();
+  const claim = await claimPm(id);
+  assert.equal(await store.finish(claim, { kind: 'blocked', reason: 'fixture_adapter_error' }, zero), true);
+  assert.deepEqual((await store.status(id)).state,
+    { kind: 'escalated', reason: 'fixture_adapter_error', retryNode: null, context: {} });
+});
+
+test('lease expiry during blocked finalization rolls back and leaves the attempt to recovery', async () => {
+  const { id } = await start();
+  const claim = await claimPm(id);
+  await store.reserveRequest(claim, 1, { input: 60, outputLimit: 40 });
+  const locker = await pool.connect();
+  let finished: Promise<boolean> | undefined;
+  try {
+    const { rows: [lease] } = await pool.query<{ leaseUntil: string }>(`
+      UPDATE runs SET lease_until = clock_timestamp() + interval '3 seconds'
+      WHERE id = $1 RETURNING lease_until::text AS "leaseUntil"`, [id]);
+    assert.ok(lease, 'Expected the fixture run to have a shortened lease.');
+    await locker.query('BEGIN');
+    const { rows: [backend] } = await locker.query<{ pid: number }>('SELECT pg_backend_pid() AS pid');
+    assert.ok(backend, 'Expected the lock holder to have a backend PID.');
+    await locker.query('SELECT run_id FROM run_budgets WHERE run_id = $1 FOR UPDATE', [id]);
+    finished = store.finish(claim, { kind: 'blocked', reason: 'fixture_adapter_error' }, zero);
+
+    // Observe finalization waiting for the budget row before letting its lease expire.
+    type LeaseWaitStatus = { waiting: boolean; expired: boolean };
+    for (;;) {
+      const activityResult: QueryResult<LeaseWaitStatus> = await pool.query<LeaseWaitStatus>(`
+        SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE $1 = ANY(pg_blocking_pids(pid))) AS waiting,
+               clock_timestamp() >= $2::timestamptz AS expired`, [backend.pid, lease.leaseUntil]);
+      const activity: LeaseWaitStatus | undefined = activityResult.rows[0];
+      assert.ok(activity, 'Expected a lock and lease status row from PostgreSQL.');
+      assert.equal(activity.expired, false, 'Finalization must reach the row lock before its lease expires.');
+      if (activity.waiting) break;
+      await delay(10);
+    }
+    await locker.query('SELECT pg_sleep_until($1::timestamptz)', [lease.leaseUntil]);
+  } finally {
+    await locker.query('ROLLBACK');
+    locker.release();
+  }
+
+  assert.equal(await finished, false);
+  const pending = await store.status(id);
+  assert.equal(pending.state.kind, 'runnable');
+  assert.equal(pending.state_version, claim.version);
+  assert.equal(pending.lease_owner, claim.worker);
+  assert.equal(pending.fixtureUsage?.unknown, 0);
+  const pendingEvents = await store.events(id, 0);
+  assert.ok(!pendingEvents.some(({ type, details }) => type === 'fixture_requests_quarantined'
+    || (type === 'attempt_finished' && details.attempt === claim.attemptNumber)));
+  const { rows: [pendingAttempt] } = await pool.query<{ status: string }>(
+    'SELECT status FROM run_attempts WHERE run_id = $1 AND attempt_number = $2', [id, claim.attemptNumber]);
+  assert.ok(pendingAttempt, 'Expected the attempt to remain available for recovery.');
+  assert.equal(pendingAttempt.status, 'running');
+
+  assert.deepEqual(await store.claim(randomUUID(), id), { kind: 'progress' });
+  const recovered = await store.status(id);
+  assert.deepEqual(recovered.state, { kind: 'escalated', reason: 'fixture_usage_unresolved', retryNode: null, context: {} });
+  assert.equal(recovered.fixtureUsage?.unknown, 1);
+  const recoveryEvents = await store.events(id, 0);
+  assert.ok(recoveryEvents.some(({ type, details }) => type === 'lease_recovered' && details.attempt === claim.attemptNumber));
+  const { rows: [recoveredAttempt] } = await pool.query<{ status: string }>(
+    'SELECT status FROM run_attempts WHERE run_id = $1 AND attempt_number = $2', [id, claim.attemptNumber]);
+  assert.ok(recoveredAttempt, 'Expected recovery to retain the attempt record.');
+  assert.equal(recoveredAttempt.status, 'abandoned');
 });

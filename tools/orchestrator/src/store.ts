@@ -11,6 +11,7 @@ import { checkId, estimateSchema, executionSchema, fixtureCost, fixtureCostLimit
 export class WorkflowError extends Error {}
 export class FixtureBudgetError extends WorkflowError {}
 class FixtureFinalizeDeadline extends Error {}
+class FixtureLeaseExpired extends Error {}
 
 interface Run {
   id: string;
@@ -459,8 +460,14 @@ export class Store {
     try {
       return await this.finishAttempt(claim, outcome, usage, evidence);
     } catch (error) {
+      if (error instanceof FixtureLeaseExpired) return false;
       if (!(error instanceof FixtureFinalizeDeadline)) throw error;
-      return this.finishAttempt(claim, { kind: 'blocked', reason: 'fixture_timeout' }, usage);
+      try {
+        return await this.finishAttempt(claim, { kind: 'blocked', reason: 'fixture_timeout' }, usage);
+      } catch (error) {
+        if (error instanceof FixtureLeaseExpired) return false;
+        throw error;
+      }
     }
   }
 
@@ -472,7 +479,8 @@ export class Store {
       );
       const run = rows[0];
       if (!run) return false;
-      const lease = await db.query<{ lease_until: Date }>('SELECT lease_until FROM runs WHERE id = $1 AND lease_until > clock_timestamp()', [run.id]);
+      const lease = await db.query<{ lease_until: string }>(
+        'SELECT lease_until::text AS lease_until FROM runs WHERE id = $1 AND lease_until > clock_timestamp()', [run.id]);
       if (!lease.rowCount) return false;
       const fixture = run.policy_version === 2;
       const attempt = await this.attempt(db, run);
@@ -484,6 +492,7 @@ export class Store {
           evidence = undefined;
         }
       }
+      const handlingFixtureTimeout = outcome.kind === 'blocked' && outcome.reason === 'fixture_timeout';
       if (fixture && await this.quarantineRequests(db, run, claim.leaseCapability)) {
         outcome = { kind: 'blocked', reason: 'fixture_usage_unresolved' };
         evidence = undefined;
@@ -518,19 +527,24 @@ export class Store {
         } else {
           await this.advance(db, run, escalate(claim.state, 'budget_exhausted'), claim.worker, 'escalated', {});
         }
-        return true;
+      } else {
+        const next = transition(claim.state, outcome, { questionId: randomUUID(), rounds: run.clarification_rounds,
+          repairAvailable: budget.repairs_used < budget.repair_limit, allowPmClarification: fixture });
+        const repairing = outcome.kind === 'qa_repair' && next.kind === 'runnable' && next.node === 'DEVELOPER';
+        if (repairing) await db.query('UPDATE run_budgets SET repairs_used = repairs_used + 1 WHERE run_id = $1', [run.id]);
+        await this.advance(db, run, next, claim.worker,
+          repairing ? 'qa_repair_scheduled' : next.kind === 'escalated' ? 'escalated' : 'transition',
+          { outcome: outcome.kind, usageMode, ...(evidence ? { verification: evidence } : {}) }, claim.state.node);
       }
-      const next = transition(claim.state, outcome, { questionId: randomUUID(), rounds: run.clarification_rounds,
-        repairAvailable: budget.repairs_used < budget.repair_limit, allowPmClarification: run.policy_version === 2 });
-      const repairing = outcome.kind === 'qa_repair' && next.kind === 'runnable' && next.node === 'DEVELOPER';
-      if (repairing) await db.query('UPDATE run_budgets SET repairs_used = repairs_used + 1 WHERE run_id = $1', [run.id]);
-      await this.advance(db, run, next, claim.worker,
-        repairing ? 'qa_repair_scheduled' : next.kind === 'escalated' ? 'escalated' : 'transition',
-        { outcome: outcome.kind, usageMode, ...(evidence ? { verification: evidence } : {}) }, claim.state.node);
-      if (fixture && outcome.kind !== 'blocked') {
-        const elapsed = await this.observedFixtureTime(db, run.id, attempt.attempt_number);
-        const leaseExpired = await db.query('SELECT $1::timestamptz <= clock_timestamp() AS expired', [requireRow(lease.rows).lease_until]);
-        if (elapsed >= attempt.reserved_time_ms || requireRow(leaseExpired.rows).expired) throw new FixtureFinalizeDeadline();
+      if (fixture) {
+        const result = await db.query<{ lease_expired: boolean; execution_expired: boolean }>(`
+          SELECT $3::timestamptz <= checked_at AS lease_expired,
+                 started_at + reserved_time_ms * interval '1 millisecond' <= checked_at AS execution_expired
+          FROM run_attempts CROSS JOIN (SELECT clock_timestamp() AS checked_at) AS finalization
+          WHERE run_id = $1 AND attempt_number = $2`, [run.id, attempt.attempt_number, requireRow(lease.rows).lease_until]);
+        const deadlines = requireRow(result.rows);
+        if (deadlines.lease_expired) throw new FixtureLeaseExpired();
+        if (!handlingFixtureTimeout && deadlines.execution_expired) throw new FixtureFinalizeDeadline();
       }
       return true;
     });

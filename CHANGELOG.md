@@ -22,6 +22,10 @@
 - Публичный каталог сбрасывает несуществующий сохранённый город вместо запроса с `city_id`, который возвращал 422. ([#43](https://github.com/Olzhas-KHusain/kezekAI/issues/43), [PR #44](https://github.com/Olzhas-KHusain/kezekAI/pull/44))
 - Ссылка «Добавить бизнес» показывается только гостям; вошедшему пользователю каталог показывает ссылку в личный кабинет. ([#43](https://github.com/Olzhas-KHusain/kezekAI/issues/43), [PR #44](https://github.com/Olzhas-KHusain/kezekAI/pull/44))
 
+### Инфраструктура
+
+- Добавлены k6-сценарии `smoke`, `load`, `stress`, `spike`, `soak` и workflow, который может запускать их только против dev. Методика, лимиты и результаты — в [docs/load-testing](docs/load-testing/README.md). ([#32](https://github.com/Olzhas-KHusain/kezekAI/issues/32), [PR #45](https://github.com/Olzhas-KHusain/kezekAI/pull/45))
+
 ## 2.0.0 — 14.12.2026
 
 Публичный каталог, подготовка к рабочему домену, WhatsApp и справочник городов владельца.

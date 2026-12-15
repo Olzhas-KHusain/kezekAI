@@ -102,6 +102,27 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+      - name: Render manifests
+        env:
+          API_IMAGE: ${{ needs.publish.outputs.api }}
+          WEB_IMAGE: ${{ needs.publish.outputs.web }}
+        run: |
+          set -euo pipefail
+          command -v kubectl >/dev/null || { echo "::error::kubectl is required to render kustomize"; exit 1; }
+          out="$RUNNER_TEMP/manifests.yaml"
+          kubectl kustomize "k8s/$TARGET_ENV" > "$out"
+          # Pin the digests built by this run and allow pulling them, so the
+          # apply never starts a rollout with the bootstrap tag from kustomize.
+          sed -i -E \
+            -e "s|^(\s*)(- )?image: kezekai/api(:[^ ]*)?$|\1\2image: $API_IMAGE|" \
+            -e "s|^(\s*)(- )?image: kezekai/web(:[^ ]*)?$|\1\2image: $WEB_IMAGE|" \
+            -e "s|^(\s*)(- )?imagePullPolicy: Never$|\1\2imagePullPolicy: IfNotPresent|" \
+            "$out"
+          if grep -q 'image: kezekai/' "$out"; then
+            echo "::error::a bootstrap image tag survived the render"
+            exit 1
+          fi
+          echo "Rendered $(grep -c '^kind:' "$out") objects for $TARGET_ENV"
       - name: Deploy to k3s over SSH
         env:
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
@@ -123,8 +144,12 @@ jobs:
           trap 'rm -rf "$ssh_dir"' EXIT
           printf '%s\n' "$SSH_PRIVATE_KEY" > "$ssh_dir/key"
           printf '%s\n' "$SSH_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          remote_manifests="/tmp/kezekai-manifests-$TARGET_ENV.yaml"
+          scp -q -i "$ssh_dir/key" -o BatchMode=yes -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$ssh_dir/known_hosts" \
+            "$RUNNER_TEMP/manifests.yaml" "$SSH_USER@$SERVER_HOST:$remote_manifests"
           ssh -T -i "$ssh_dir/key" -o BatchMode=yes -o IdentitiesOnly=yes \
             -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$ssh_dir/known_hosts" \
             -o ConnectTimeout=15 -o ServerAliveInterval=30 -o ServerAliveCountMax=3 \
-            "$SSH_USER@$SERVER_HOST" bash -s -- "$TARGET_ENV" "$API_IMAGE" "$WEB_IMAGE" \
+            "$SSH_USER@$SERVER_HOST" bash -s -- "$TARGET_ENV" "$API_IMAGE" "$WEB_IMAGE" "$remote_manifests" \
             < scripts/deploy-k3s.sh

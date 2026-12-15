@@ -4,6 +4,7 @@ set -euo pipefail
 environment=${1:-}
 api_image=${2:-}
 web_image=${3:-}
+manifests=${4:-}
 [[ $environment == dev || $environment == prod ]]
 [[ $api_image =~ ^ghcr\.io/[a-z0-9-]+/kezekai-api@sha256:[a-f0-9]{64}$ ]]
 [[ $web_image =~ ^ghcr\.io/[a-z0-9-]+/kezekai-web@sha256:[a-f0-9]{64}$ ]]
@@ -68,6 +69,14 @@ test -s "$backup"
 "${kubectl[@]}" exec -i deploy/postgres -- pg_restore -l < "$backup" > /dev/null
 sha256sum "$backup" | awk '{print $1}' > "$backup.sha256"
 echo "Backup ready: $(du -h "$backup" | cut -f1), sha256 $(cat "$backup.sha256")"
+
+# Manifests are the source of truth. Until this step existed only the image was
+# patched, so every other manifest change silently never reached the cluster.
+if [[ -n ${manifests:-} ]]; then
+    test -s "$manifests"
+    echo "Applying rendered manifests from $manifests"
+    "${kubectl[@]}" apply -f "$manifests"
+fi
 
 attempted=1
 "${kubectl[@]}" patch deployment api --type=strategic -p \

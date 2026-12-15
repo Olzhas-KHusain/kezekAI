@@ -259,18 +259,7 @@ header .row a {
   height: 36px;
   margin-right: 10px;
   flex-shrink: 0;
-}
-.brand-mark .mark-tile {
-  fill: var(--ink);
-}
-.brand-mark .mark-k {
-  fill: var(--lime);
-}
-.brand-mark .mark-arm {
-  fill: none;
-  stroke: var(--lime);
-  stroke-width: 5.4;
-  stroke-linecap: round;
+  display: block;
 }
 main {
   max-width: 1120px;
@@ -606,15 +595,6 @@ nav button[aria-pressed='true'] {
   flex-direction: column;
   align-items: start;
   min-height: 670px;
-}
-.welcome .brand-mark .mark-tile {
-  fill: var(--lime);
-}
-.welcome .brand-mark .mark-k {
-  fill: var(--ink);
-}
-.welcome .brand-mark .mark-arm {
-  stroke: var(--ink);
 }
 .welcome-copy {
   margin-top: clamp(48px, 8vh, 110px);

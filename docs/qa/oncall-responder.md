@@ -15,15 +15,15 @@ Reviewed on 2026-12-16 on `feature/72-oncall-qa` at `38de5b7`. The [test suite](
 | Diagnostic fallbacks | A Kubernetes Warning-event failure preserves pod facts and still collects Loki data. A Tempo timeout preserves the selected Loki facts. Both add availability flags. Loki transport errors, invalid JSON, and oversized responses preserve the collected pod facts and warning reasons, add the Loki availability flag, and skip Tempo. |
 | Data minimization | The exact OpenAI facts exclude deployment and pod names, warning reasons, the trace ID and Tempo batch count. Telegram retains those normalized fields. Both request bodies and responder logs exclude synthetic credential markers, raw alert annotations and extra labels, event messages, log text, request bodies, and trace payloads. |
 
-## Observed gaps
+## Observed gaps at baseline
 
 All three malformed-response cases raise during the webhook invocation. Each test exercises the malformed fixture and emits a named unittest skip only after matching the exact exception type, message, responder source statement, and provider calls up to the crash. Any unrelated exception or assertion fails normally. The desired HTTP, provider-call, report, and log assertions run if the crash disappears. Meeting them triggers an explicit failure to retire the allowance alongside the fix. The source-statement checks use the Python 3.12 traceback and intentionally fail if the crash moves.
 
 | Mocked response | Observed behavior | Expected behavior |
 |---|---|---|
-| Kubernetes Warning events with `items: null` | `TypeError` while iterating event items. [Responder](../../k8s/observability/config/responder.py#L85) | Retain pod facts, flag Kubernetes diagnostics as unavailable, send the report, and return `204`. |
-| Loki result with `data: null` | `AttributeError` when accessing the result object. [Responder](../../k8s/observability/config/responder.py#L105) | Flag Loki as unavailable, send the report, and return `204`. |
-| Telegram response body of JSON `null` | `AttributeError` when checking the response. [Responder](../../k8s/observability/config/responder.py#L172) | Log the generic delivery failure and return `502`. |
+| Kubernetes Warning events with `items: null` | `TypeError` while iterating event items. [Responder](../../k8s/observability/config/responder.py#L83) | Retain pod facts, flag Kubernetes diagnostics as unavailable, send the report, and return `204`. |
+| Loki result with `data: null` | `AttributeError` when accessing the result object. [Responder](../../k8s/observability/config/responder.py#L108) | Flag Loki as unavailable, send the report, and return `204`. |
+| Telegram response body of JSON `null` | `AttributeError` when checking the response. [Responder](../../k8s/observability/config/responder.py#L182) | Log the generic delivery failure and return `502`. |
 
 The Kubernetes probe targets the Warning events response. A null deployment pod-list `items` value takes the empty-candidate path in the current implementation.
 
@@ -51,6 +51,28 @@ Run the complete responder suite from the repository root with `python3.12 -B -m
 | `git diff --exit-code HEAD -- . ':(exclude)PROGRESS.md' ':(exclude)docs/qa/oncall-responder.md' ':(exclude)k8s/observability/tests/test_responder.py'` | Empty diff outside the approved paths, including responder implementation and infrastructure. | 0 |
 | `git status --short --branch` and `git ls-files --others --exclude-standard` | Only the responder test, this report, and the progress log changed on `feature/72-oncall-qa`. | 0 each |
 | Python byte-prefix comparison against the pre-repair snapshot | All 66,025 original bytes matched exactly, including 299 CRLF and 31 LF-only line endings. | 0 |
+
+## Defensive response handling repair
+
+The responder validates the response containers where it reads Warning events, Loki data, and the Telegram acknowledgement. A malformed diagnostic response uses the existing availability flag and retains previously collected facts. A malformed Telegram acknowledgement uses the existing generic delivery error.
+
+| Mocked response | Verified webhook outcome |
+|---|---|
+| Kubernetes Warning events with `items: null` | Returns `204` after one delivery attempt. The report retains the pod phase and restart count, includes `kubernetes_unavailable: true`, and omits warning reasons. One pod GET, one Warning events GET, and one Loki query precede delivery. |
+| Loki with `data: null` | Returns `204` after one delivery attempt. The report retains the endpoint and collected pod facts and warning reasons, and includes `loki_unavailable: true`. No Tempo request is made. |
+| Telegram JSON `null` | Returns `502` after one delivery attempt, writes only `{"level":"ERROR","event":"telegram_delivery_failed"}` to stdout, and leaves stderr empty. The delivery error test also rejects `{"ok": 1}`. |
+
+The three former skips now run as ordinary webhook regressions. All runs used Python 3.12.6, synthetic fixtures, and mocked providers with socket creation and DNS blocked.
+
+| Stage | Command | Result | Exit |
+|---|---|---|---|
+| RED | `python3.12 -B -m unittest discover -s k8s/observability/tests -v -k test_null` | Three errors and zero skips. Kubernetes raised `TypeError`. Loki and Telegram raised `AttributeError`. | 1 |
+| GREEN | `python3.12 -B -m unittest discover -s k8s/observability/tests -v -k test_null` | Three passed, zero failures, zero errors, zero skips. | 0 |
+| Full offline suite | `python3.12 -B -m unittest discover -s k8s/observability/tests -v` | 21 passed, zero failures, zero errors, zero skips. | 0 |
+
+The full suite also covers bearer authentication, GET-only Kubernetes diagnostics in the allowed namespaces, and minimized OpenAI and Telegram payloads. The repair covers the three documented shapes. Other malformed nested fields, live provider schemas, Alertmanager retries, real Telegram delivery, and effective cluster RBAC and network policy remain unverified.
+
+A byte comparison against `HEAD:PROGRESS.md` verified that all 68,027 existing bytes were preserved before the appended entry.
 
 ## Project skill usage
 

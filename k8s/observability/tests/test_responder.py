@@ -5,9 +5,8 @@ import io
 import json
 import os
 import socket
-import traceback
 import unittest
-from contextlib import contextmanager, redirect_stderr, redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch, sentinel
@@ -210,20 +209,6 @@ class ResponderTests(unittest.TestCase):
 
     def assert_provider_calls(self, *routes):
         self.assertCountEqual([call[0] for call in self.requests], routes)
-
-    @contextmanager
-    def known_defect(self, exception_type, message, origin, source_line, *routes):
-        """Report only the recorded crash and its provider calls as a known defect."""
-        try:
-            yield
-        except exception_type as error:
-            frames = traceback.extract_tb(error.__traceback__)
-            if (type(error) is not exception_type or str(error) != message
-                    or frames[-1].filename != str(SOURCE)
-                    or frames[-1].name != origin or frames[-1].line != source_line):
-                raise
-            self.assert_provider_calls(*routes)
-            self.skipTest(f"Issue #72: {exception_type.__name__} at {origin}: {source_line}")
 
     def test_network_guard_blocks_socket_and_dns(self):
         with self.assertRaisesRegex(AssertionError, "Network disabled: socket"):
@@ -463,6 +448,7 @@ class ResponderTests(unittest.TestCase):
     def test_telegram_delivery_errors_return_502_and_log_only_event_name(self):
         for name, response in (
             ("rejected", {"ok": False, "description": "omit-telegram-error-detail"}),
+            ("non-boolean success", {"ok": 1}),
             ("transport error", URLError("omit-telegram-error-detail")),
             ("invalid JSON", b"{"),
         ):
@@ -548,7 +534,6 @@ class ResponderTests(unittest.TestCase):
                 self.assertNotIn(marker, output)
         self.assertEqual(logged, "")
 
-    # The known-defect allowance covers only the webhook invocation.
     def test_null_kubernetes_event_items_should_fall_back(self):
         namespace_path = "/api/v1/namespaces/kezekai-dev"
         pod_route = (KUBE_HOST, f"{namespace_path}/pods/{POD}")
@@ -558,48 +543,47 @@ class ResponderTests(unittest.TestCase):
             events_route: {"items": None},
             LOKI_ROUTE: loki_response(),
         })
-        with self.known_defect(
-            TypeError, "'NoneType' object is not iterable", "diagnostics",
-            "reason for event in events",
-            pod_route, events_route,
-        ):
-            status = self.webhook(alert("KubePodCrashLooping", pod=POD))
-        self.assertEqual(status, 204)
+        self.assertEqual(self.webhook(alert("KubePodCrashLooping", pod=POD)), 204)
         self.assert_provider_calls(pod_route, events_route, LOKI_ROUTE, TELEGRAM_ROUTE)
+        self.assert_kubernetes_reads({
+            pod_route[1]: {},
+            events_route[1]: {
+                "fieldSelector": [f"involvedObject.name={POD},type=Warning"], "limit": ["10"],
+            },
+        })
         self.assertEqual(self.telegram_report(), ({
             "alert": "KubePodCrashLooping", "namespace": "kezekai-dev", "pod": POD,
             "pod_phase": "Running", "restarts": 4, "kubernetes_unavailable": True,
         }, ""))
-        self.fail("Issue #72: remove the known-defect allowance for Kubernetes events")
+        self.assertEqual(self.output.getvalue(), "")
+        self.assertEqual(self.errors.getvalue(), "")
 
     def test_null_loki_data_should_fall_back(self):
-        self.responses[LOKI_ROUTE] = {"status": "success", "data": None}
-        with self.known_defect(
-            AttributeError, "'NoneType' object has no attribute 'get'", "diagnostics",
-            'for series in result.get("data", {}).get("result", []):', LOKI_ROUTE,
-        ):
-            status = self.webhook(alert(endpoint=ENDPOINT))
-        self.assertEqual(status, 204)
-        self.assert_provider_calls(LOKI_ROUTE, TELEGRAM_ROUTE)
+        namespace_path = "/api/v1/namespaces/kezekai-dev"
+        pod_route = (KUBE_HOST, f"{namespace_path}/pods/{POD}")
+        events_route = (KUBE_HOST, f"{namespace_path}/events")
+        self.responses.update({
+            pod_route: pod_state(POD, ready=False, restarts=[4]),
+            events_route: {"items": [{"reason": "BackOff"}]},
+            LOKI_ROUTE: {"status": "success", "data": None},
+        })
+        self.assertEqual(self.webhook(alert(pod=POD, endpoint=ENDPOINT)), 204)
+        self.assert_provider_calls(pod_route, events_route, LOKI_ROUTE, TELEGRAM_ROUTE)
         self.assertEqual(self.telegram_report(), ({
             "alert": "FastAPIHigh5xx", "namespace": "kezekai-dev", "endpoint": ENDPOINT,
-            "loki_unavailable": True,
+            "pod": POD, "pod_phase": "Running", "restarts": 4,
+            "warning_reasons": ["BackOff"], "loki_unavailable": True,
         }, ""))
-        self.fail("Issue #72: remove the known-defect allowance for Loki data")
+        self.assertEqual(self.output.getvalue(), "")
+        self.assertEqual(self.errors.getvalue(), "")
 
     def test_null_telegram_reply_should_return_502(self):
         self.responses[TELEGRAM_ROUTE] = None
-        with self.known_defect(
-            AttributeError, "'NoneType' object has no attribute 'get'", "notify",
-            'if response.get("ok") is not True:', TELEGRAM_ROUTE,
-        ):
-            status = self.webhook(alert())
-        self.assertEqual(status, 502)
+        self.assertEqual(self.webhook(alert()), 502)
         self.assert_provider_calls(TELEGRAM_ROUTE)
-        self.assertEqual(json.loads(self.output.getvalue()), {
-            "level": "ERROR", "event": "telegram_delivery_failed",
-        })
-        self.fail("Issue #72: remove the known-defect allowance for Telegram replies")
+        self.assertEqual(self.output.getvalue(),
+                         '{"level":"ERROR","event":"telegram_delivery_failed"}\n')
+        self.assertEqual(self.errors.getvalue(), "")
 
 
 if __name__ == "__main__":

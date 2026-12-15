@@ -1,0 +1,61 @@
+name: Cluster report
+on:
+  workflow_dispatch:
+    inputs:
+      window:
+        description: Prometheus lookback window
+        required: true
+        type: choice
+        default: 1h
+        options: [30m, 1h, 6h, 24h]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kezekai-cluster-report
+  cancel-in-progress: false
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: prod
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Collect read-only diagnostics
+        env:
+          WINDOW: ${{ inputs.window }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          case "$WINDOW" in 30m|1h|6h|24h) ;; *) echo "::error::bad window"; exit 1 ;; esac
+          [[ $SERVER_HOST =~ ^[A-Za-z0-9][A-Za-z0-9.-]*$ ]]
+          [[ $SSH_USER =~ ^[a-z_][a-z0-9_-]*$ ]]
+          [[ -n $SSH_PRIVATE_KEY && -n $SSH_KNOWN_HOSTS ]]
+          umask 077
+          ssh_dir=$(mktemp -d)
+          trap 'rm -rf "$ssh_dir"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$ssh_dir/key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          mkdir -p load/results
+          out="load/results/cluster-report-${WINDOW}.txt"
+
+          ssh -T -i "$ssh_dir/key" -o BatchMode=yes -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$ssh_dir/known_hosts" \
+            -o ConnectTimeout=15 -o ServerAliveInterval=30 -o ServerAliveCountMax=3 \
+            "$SSH_USER@$SERVER_HOST" bash -s -- "$WINDOW" < scripts/cluster-report.sh > "$out"
+
+          cat "$out"
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cluster-report-${{ inputs.window }}-${{ github.run_id }}
+          path: load/results/
+          if-no-files-found: warn

@@ -59,6 +59,8 @@ Worker не стартует без полного набора WhatsApp-нас�
 
 Вместо ручного `kubectl` можно запустить `Actions → Integrations secret`: workflow возьмёт непустые значения из Environment secrets (`prod` или `dev`), передаст их на ноду отдельным файлом `0600` и применит Secret `integrations`. Флаг `restart_api` перезапускает API, `start_whatsapp_worker` поднимает worker. Workflow не проверен с реальными ключами; при пустом наборе он завершается ошибкой до подключения к серверу.
 
+Диагностика без SSH-ключа и без Grafana: `Actions → Cluster report`. Workflow выполняет read-only команды на ноде (`kubectl get`, `kubectl top`, `promtool query`) и сохраняет отчёт артефактом: поды, CPU, память, доля throttling для `kezekai-dev`, наличие Secret `integrations` по имени. Значения секретов не читаются.
+
 Dev требует собственных образов с тегом `:dev` из текущего checkout. На машине со сборочным Docker, если Docker отсутствует на сервере:
 
 ```bash

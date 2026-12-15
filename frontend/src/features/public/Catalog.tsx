@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { api, useData, money, issue } from '../../api'
 import { Wait, ErrorBox, Empty } from '../../components/Common'
 import { useI18n } from '../../i18n'
+import { cityMatches, cityName, regionName } from '../../geo'
 
 type City = {
   id: number
@@ -31,15 +32,9 @@ export function CitySelect({
   value: string
   onChange: (v: string) => void
 }) {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const [query, setQuery] = useState('')
-  const matches = cities
-    .filter((c) =>
-      (c.name + ' ' + c.aliases)
-        .toLocaleLowerCase()
-        .includes(query.toLocaleLowerCase()),
-    )
-    .slice(0, 100)
+  const matches = cities.filter((c) => cityMatches(c, query)).slice(0, 100)
   const selected = cities.find((c) => String(c.id) === value)
   return (
     <div className="stack">
@@ -56,11 +51,11 @@ export function CitySelect({
         <select value={value} onChange={(e) => onChange(e.target.value)}>
           <option value="">{t('catalog.allKz')}</option>
           {selected && !matches.includes(selected) && (
-            <option value={selected.id}>{selected.name}</option>
+            <option value={selected.id}>{cityName(selected, lang)}</option>
           )}
           {matches.map((c) => (
             <option key={c.id} value={c.id}>
-              {c.name} · {c.region}
+              {cityName(c, lang)} · {regionName(c.region, lang)}
             </option>
           ))}
         </select>
@@ -69,7 +64,7 @@ export function CitySelect({
   )
 }
 export function Catalog() {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const directory = useData<Directory>('/public/directory')
   const [city, setCity] = useState(
     () => localStorage.getItem('kezek-city-csv-v1') || '',
@@ -189,7 +184,7 @@ export function Catalog() {
             </button>
             {suggest && (
               <p>
-                {t('catalog.nearest', { city: suggest.name })}{' '}
+                {t('catalog.nearest', { city: cityName(suggest, lang) })}{' '}
                 <button onClick={() => choose(String(suggest.id))}>{t('catalog.choose')}</button>
               </p>
             )}
@@ -229,8 +224,12 @@ export function Catalog() {
                   <h2>{s.name}</h2>
                   <p>{s.business_name}</p>
                   <p>
-                    {directory.data?.cities.find((c) => c.id === s.city_id)?.name ||
-                      t('catalog.cityUnknown')}
+                    {(() => {
+                      const found = directory.data?.cities.find(
+                        (c) => c.id === s.city_id,
+                      )
+                      return found ? cityName(found, lang) : t('catalog.cityUnknown')
+                    })()}
                   </p>
                   <strong>
                     {money(s.price_kzt)} · {t('common.min', { n: s.duration_minutes })}

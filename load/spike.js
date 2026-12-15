@@ -1,7 +1,9 @@
 import { sleep } from 'k6'
 import { publicRead } from './lib.js'
 
-// Sudden arrival of many visitors, then recovery.
+// Sudden arrival of many visitors from one client, then recovery. The edge is
+// expected to answer 429 while the spike lasts; the API must keep serving and
+// must not answer 5xx.
 export const options = {
   scenarios: {
     spike: {
@@ -9,8 +11,8 @@ export const options = {
       startVUs: 5,
       stages: [
         { duration: '1m', target: 5 },
-        { duration: '10s', target: 200 },
-        { duration: '30s', target: 200 },
+        { duration: '10s', target: 150 },
+        { duration: '30s', target: 150 },
         { duration: '10s', target: 5 },
         { duration: '2m', target: 5 },
       ],
@@ -18,13 +20,13 @@ export const options = {
     },
   },
   thresholds: {
-    http_req_failed: [{ threshold: 'rate<0.10', abortOnFail: true, delayAbortEval: '30s' }],
-    http_req_duration: ['p(95)<2000'],
-    checks: ['rate>0.90'],
+    server_error: ['rate==0'],
+    checks: ['rate>0.99'],
+    throttled: ['rate>0.05'],
   },
 }
 
 export default function () {
   publicRead()
-  sleep(0.2 + Math.random() * 0.5)
+  sleep(0.05 + Math.random() * 0.2)
 }

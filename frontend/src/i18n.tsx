@@ -5,6 +5,7 @@ export type Lang = 'ru' | 'kk' | 'en'
 const ru = {
   'meta.title': 'KezekAI — запись и расписание',
   'lang.label': 'Язык интерфейса',
+  'theme.toggle': 'Тёмная тема',
   'common.retry': 'Повторить',
   'common.loading': 'Загружаем…',
   'common.refresh': 'Обновить',
@@ -292,6 +293,7 @@ export type Key = keyof typeof ru
 const kk: Record<Key, string> = {
   'meta.title': 'KezekAI — жазылу және кесте',
   'lang.label': 'Интерфейс тілі',
+  'theme.toggle': 'Қараңғы тақырып',
   'common.retry': 'Қайталау',
   'common.loading': 'Жүктелуде…',
   'common.refresh': 'Жаңарту',
@@ -577,6 +579,7 @@ const kk: Record<Key, string> = {
 const en: Record<Key, string> = {
   'meta.title': 'KezekAI — booking and schedule',
   'lang.label': 'Interface language',
+  'theme.toggle': 'Dark theme',
   'common.retry': 'Retry',
   'common.loading': 'Loading…',
   'common.refresh': 'Refresh',

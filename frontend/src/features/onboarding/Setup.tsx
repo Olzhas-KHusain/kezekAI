@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { api, issue, useData, week, type S, type Hours } from '../../api'
-import { Steps, Brand, Wait, ErrorBox, LangSwitch } from '../../components/Common'
+import { Steps, Brand, Wait, ErrorBox, LangSwitch, ThemeSwitch } from '../../components/Common'
 import { useI18n, type Key } from '../../i18n'
 import { Credentials } from '../auth/AuthForm'
 
@@ -122,6 +122,7 @@ export function Setup() {
         <Brand />
         <div className="row">
           <LangSwitch />
+          <ThemeSwitch />
           <a href="/account">{t('nav.login')}</a>
         </div>
       </header>

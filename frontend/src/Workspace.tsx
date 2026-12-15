@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { LogOut } from 'lucide-react'
 import { api, issue, RequestError, type User } from './api'
 import { NotificationSettings } from './features/NotificationSettings'
-import { Brand, ErrorBox, LangSwitch } from './components/Common'
+import { Brand, ErrorBox, LangSwitch, ThemeSwitch } from './components/Common'
 import { useI18n } from './i18n'
 import { AuthScreen } from './features/auth/AuthForm'
 import { AdminPage } from './features/admin/AdminPage'
@@ -59,6 +59,7 @@ export function Workspace() {
         <Brand />
         <div className="row">
           <LangSwitch />
+          <ThemeSwitch />
           {user ? (
             <>
               <a href="/">{t('nav.catalog')}</a>

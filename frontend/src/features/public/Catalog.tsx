@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { api, useData, money, issue, type User } from '../../api'
-import { Brand, Wait, ErrorBox, Empty } from '../../components/Common'
+import { api, useData, money, issue } from '../../api'
+import { Wait, ErrorBox, Empty } from '../../components/Common'
 
 type City = {
   id: number
@@ -66,7 +66,7 @@ export function CitySelect({
     </div>
   )
 }
-export function Catalog({ user }: { user?: User | null }) {
+export function Catalog() {
   const directory = useData<Directory>('/public/directory')
   const [city, setCity] = useState(
     () => localStorage.getItem('kezek-city-csv-v1') || '',
@@ -154,25 +154,11 @@ export function Catalog({ user }: { user?: User | null }) {
     )
   }
   return (
-    <>
-      <header>
-        <Brand />
-        <nav className="row">
-          {user ? (
-            <a href="/account">{user.name}</a>
-          ) : (
-            <>
-              <a href="/account">Личный кабинет</a>
-              <a href="/setup">Добавить бизнес</a>
-            </>
-          )}
-        </nav>
-      </header>
-      <main className="stack">
+    <div className="stack">
         <h1>Найдите услугу рядом</h1>
         <p>Выберите услугу и удобное время в заведениях KezekAI.</p>
         <form
-          className="row"
+          className="row search-row"
           onSubmit={(e) => {
             e.preventDefault()
             setQ(search)
@@ -286,8 +272,7 @@ export function Catalog({ user }: { user?: User | null }) {
           , CC BY 4.0. Геолокация предлагает ближайший населённый пункт;
           подтвердите выбор.
         </small>
-      </main>
-    </>
+    </div>
   )
 }
 export function DiscoverySettings() {

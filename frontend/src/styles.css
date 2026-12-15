@@ -298,7 +298,8 @@ main {
 .row input[type='date'] {
   width: auto;
 }
-.row:has(select) {
+.row:has(select),
+.search-row {
   align-items: flex-end;
 }
 .stack {

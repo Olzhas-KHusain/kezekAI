@@ -23,8 +23,10 @@ export function Workspace() {
         else fail(issue(e))
       })
   }, [])
-  const slug = location.pathname.match(/^\/book\/([\w-]+)/)?.[1]
-  const payment = location.pathname.match(/^\/pay\/([\w-]+)/)?.[1]
+  const path = location.pathname
+  const slug = path.match(/^\/book\/([\w-]+)/)?.[1]
+  const payment = path.match(/^\/pay\/([\w-]+)/)?.[1]
+  const catalog = path === '/' || path === '/catalog'
   if (user === undefined)
     return (
       <main>
@@ -35,9 +37,8 @@ export function Workspace() {
         )}
       </main>
     )
-  if (location.pathname === '/') return <Catalog user={user} />
-  if (!user && !slug && !payment)
-    return location.pathname === '/setup' ? (
+  if (!user && !slug && !payment && path !== '/catalog')
+    return path === '/setup' ? (
       <Setup />
     ) : (
       <AuthScreen done={set} />
@@ -55,27 +56,36 @@ export function Workspace() {
       <header>
         <Brand />
         <div className="row">
-          {user && (
+          {user ? (
             <>
               <a href="/">Каталог</a>
               <a href="/account">{user.name}</a>
-              {user.role === "admin" && <a href="/my-bookings">Мои записи</a>}
+              {user.role === 'admin' && <a href="/my-bookings">Мои записи</a>}
               <button className="link" onClick={logout}>
                 <LogOut size={16} />
                 Выйти
               </button>
+            </>
+          ) : (
+            <>
+              <a href="/">Войти</a>
+              <a href="/setup">Добавить бизнес</a>
             </>
           )}
         </div>
       </header>
       <main>
         <ErrorBox error={error} />
-        {user && user.role !== 'employee' && !slug && !payment && <WhatsAppSettings />}
+        {user && user.role !== 'employee' && !slug && !payment && !catalog && (
+          <WhatsAppSettings />
+        )}
         {payment ? (
           <PaymentSimulator id={payment} />
         ) : slug ? (
           <PublicBooking slug={slug} user={user} done={set} />
-        ) : location.pathname === '/my-bookings' && user?.role !== 'employee' ? (
+        ) : catalog ? (
+          <Catalog />
+        ) : path === '/my-bookings' && user?.role !== 'employee' ? (
           <CustomerPage />
         ) : user?.role === 'admin' ? (
           <AdminPage />

@@ -1,10 +1,22 @@
 # Project Progress
 
-- **Last updated:** 2026-12-15 (Asia/Almaty)
+- **Last updated:** 2026-12-16 (Asia/Almaty)
 - **Active issue:** [#52 — отчёт о кластере без Grafana](https://github.com/Olzhas-KHusain/kezekAI/issues/52)
 - **Working branch:** `main`
 - **Deadline:** 2026-12-17 23:59 Asia/Almaty (UTC+5)
 
+## 16 декабря 2026 — AI-Assisted Idea Validation (gstack) · Issue #10
+
+- Подготовлен итоговый документ [Idea Validation](docs/product/idea-validation.md) в рамках требования курса 1.2 AI-Assisted Product Validation (gstack).
+- Объединены доказательства установки gstack v1.110.3.0 и выполнения четырёх обзоров через Codex CLI: office-hours, CEO review, design review и engineering review. История запуска — в [gstack-run.md](docs/product/gstack-run.md), актуальные отчёты — в [gstack-v2](docs/product/gstack-v2/).
+- Зафиксированы продуктовая гипотеза, предполагаемый ICP, основной пользовательский сценарий, ограничения MVP и решения по сокращению scope.
+- Добавлены ссылки на [анализ конкурентов](docs/product/competitor-analysis.md), [unit economics](docs/product/unit-economics.md), [Mom Test](docs/product/cusdev-script.md), [журнал интервью](docs/product/cusdev-log.md) и [четыре цикла итераций](docs/product/iterations.md).
+- Технические доказательства самостоятельной продуктовой логики: серверная валидация бронирований, PostgreSQL, RBAC, управление статусами, расчёт стоимости и предотвращение конфликтов. См. [QA V2](docs/qa/v2.md).
+- Зафиксированы критерии Kill/Pivot и ограничения имеющихся доказательств. Обратная связь владельца продукта не считается внешней валидацией спроса.
+- Ограничения: 15 интервью, подтверждение спроса и willingness to pay не доказаны. Полное соблюдение формального протокола gstack и требования о валидации до разработки не подтверждено.
+- Документация подготовлена в ветке `10-idea-validation-gstack`, коммит `8ad032b`. Изменения не затрагивают backend, frontend и инфраструктуру.
+- Статус: обзоры и итоговая документация подготовлены; рыночная валидация остаётся открытой. [Issue #10](https://github.com/Olzhas-KHusain/kezekAI/issues/10) остаётся открытым до выполнения оставшихся критериев.
+  
 ## 15 декабря 2026 — вход на главной и навигация
 
 Владелец попросил вернуть вход на главной странице, как в первой версии, и проверить навигацию. Главная `/` теперь показывает форму входа для гостя; после входа там открывается каталог. Публичный каталог доступен по `/catalog`. Шапка собрана в одном месте (`Workspace.tsx`): для гостя — «Войти» и «Добавить бизнес», для пользователя — «Каталог», имя, «Мои записи» у владельца и «Выйти». У каталога больше нет отдельной шапки без выхода из аккаунта. Кнопка «Найти» выровнена по нижнему краю строки поиска (`.search-row`). Обновлены `SPEC.md`, `README.md`, `docs/deployment/catalog.md` и e2e-тест каталога. Проверка: `npm --prefix frontend run typecheck` и `npm --prefix frontend run build` прошли. Ветка `fix/login-first-navigation`, на сервер не выложено, e2e не запускался.

@@ -5,6 +5,10 @@
 - **Working branch:** `main`
 - **Deadline:** 2026-12-17 23:59 Asia/Almaty (UTC+5)
 
+## 16 декабря 2026 — новый логотип сайта ([Issue #82](https://github.com/Olzhas-KHusain/kezekAI/issues/82))
+
+Владелец предложил свой вариант знака: буква «K» из стрелок часов с циферблатом. Старый знак заменён везде на сайте. Присланное изображение приведено к палитре сайта (`#103c34` фон, `#d7f889` знак), обрезано по знаку и получило скруглённые углы. Добавлены `frontend/public/logo.png` (512×512) и `frontend/public/favicon.png` (64×64); удалены старые `logo.svg` и `favicon.svg`. `Brand` в `Common.tsx` теперь показывает `<img src="/logo.png">`, стили старого знака (`.mark-tile`, `.mark-k`, `.mark-arm` и их переопределения в `.welcome`) удалены из `styles.css`. В `index.html` обновлены favicon и apple-touch-icon. Скилл `frontend-design` применён для проверки вида знака в размере логотипа и favicon. Проверка: `npm --prefix frontend run typecheck`, `npm --prefix frontend run build` и `git diff --check` прошли; готовые `logo.png` и `favicon.png` осмотрены.
+
 ## 16 декабря 2026 — AI-Assisted Idea Validation (gstack) · Issue #10
 
 - Подготовлен итоговый документ [Idea Validation](docs/product/idea-validation.md) в рамках требования курса 1.2 AI-Assisted Product Validation (gstack).

@@ -1,0 +1,44 @@
+name: Grant owner key (one-off)
+# Temporary workflow: adds the owner's public key to the deploy account so the
+# owner can log in without the Actions key. Delete this file after the key works.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kezekai-cluster-report
+  cancel-in-progress: false
+
+jobs:
+  grant:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: prod
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Add owner key over SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          # Hardcoded on purpose: this workflow must not be able to add any other key.
+          OWNER_KEY='ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM6SEVXxD2g63lI5l10mwBPqVjnxJNb0/TYawFUUQHCQ olzhas@kezekai'
+          [[ $SERVER_HOST =~ ^[A-Za-z0-9][A-Za-z0-9.-]*$ ]]
+          [[ $SSH_USER =~ ^[a-z_][a-z0-9_-]*$ ]]
+          [[ -n $SSH_PRIVATE_KEY && -n $SSH_KNOWN_HOSTS ]]
+          umask 077
+          ssh_dir=$(mktemp -d)
+          trap 'rm -rf "$ssh_dir"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$ssh_dir/key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          ssh -T -i "$ssh_dir/key" -o BatchMode=yes -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$ssh_dir/known_hosts" \
+            -o ConnectTimeout=15 "$SSH_USER@$SERVER_HOST" \
+            bash -s -- "$OWNER_KEY" < scripts/grant-key.sh

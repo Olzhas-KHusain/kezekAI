@@ -387,3 +387,16 @@ Telegram заменён записью событий и адаптером What
 - `kubectl kustomize` для observability, prod, dev и обоих edge overlays. `kubeconform -strict -summary -kubernetes-version 1.32.0` со схемами Traefik и cert-manager и ручными RoleBinding — 100 ресурсов валидны, 0 ошибок и пропусков. Конфиги Collector, Loki, Tempo, Promtail, Prometheus и Alertmanager проверены инструментами соответствующих образов. Сбор диагностических данных responder и ответ AI проверены на синтетических ответах без внешних запросов.
 - Навыки brainstorming и writing-plans использованы для [плана](docs/superpowers/plans/2026-12-14-observability.md), build-check и verification-before-completion для сборки и проверок. Systematic-debugging помог воспроизвести несовместимость определения маршрута при ленивом включении роутеров FastAPI и добавить регрессионный тест для безопасного шаблона.
 - Выкладка на CX23, выдача сертификата для Grafana, метрики живого Traefik/k3s и реальная доставка Telegram с AI остаются критериями проверки [Issue #30](https://github.com/Olzhas-KHusain/kezekAI/issues/30). Порядок применения, smoke-проверки и откат описаны в [инструкции](k8s/observability/README.md).
+
+
+## 16 декабря 2026 — расширенная проверка Agent Skills (#1)
+
+- Verified four additional external skills against pinned upstream revisions.
+- Total: 19 external skills and 87 files verified.
+- Restored 11 additional executable permissions.
+- Independently verified the bundled Vercel guidelines reference.
+- Updated skills-lock.json, inventory and verification evidence.
+- Recorded four project-reported gstack V2 reviews.
+- Verification: python3 -B docs/agents/evidence/verify-skills.py — ALL CHECKS PASSED.
+- Remaining: grilling dependency, thematic skill coverage, Vercel wrapper provenance and runtime verification.
+- Evidence: docs/agents/SKILLS_INVENTORY.md and docs/agents/evidence/VERIFICATION.md.

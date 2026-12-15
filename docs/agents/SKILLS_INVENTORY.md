@@ -8,7 +8,7 @@ KezekAI contains 24 skill directories:
 - 3 custom project skills.
 - 1 gstack source snapshot.
 
-Fifteen external skills have been matched against upstream
+Nineteen external skills have been matched against upstream
 GitHub revisions. Their sources, revisions, licenses,
 and local paths are recorded in `skills-lock.json`.
 
@@ -34,6 +34,10 @@ objects. The original installation revisions remain unknown.
 | verification-before-completion | [obra/superpowers](https://github.com/obra/superpowers) | MIT | Verify results before reporting completion |
 | webapp-testing | [anthropics/skills](https://github.com/anthropics/skills) | Apache-2.0 | Browser-based web application testing |
 | writing-plans | [obra/superpowers](https://github.com/obra/superpowers) | MIT | Create structured implementation plans |
+| skill-creator | [anthropics/skills](https://github.com/anthropics/skills) | Apache-2.0 | Skill creation and evaluation |
+| subagent-driven-development | [obra/superpowers](https://github.com/obra/superpowers) | MIT | Independent implementation and review |
+| to-spec | [mattpocock/skills](https://github.com/mattpocock/skills) | MIT | Specification preparation |
+| triage | [mattpocock/skills](https://github.com/mattpocock/skills) | MIT | Issue classification and preparation |
 
 Exact matching commits and upstream paths are recorded
 in [skills-lock.json](../../skills-lock.json).
@@ -60,6 +64,15 @@ Verification performed on 2026-12-15 for Issue #1:
 Content verification does not establish successful
 runtime execution or actual historical usage.
 
+### Additional verification on 2026-12-16
+
+- Verified four additional external skills and 40 files.
+- Restored eleven executable permissions.
+- Total: 19 verified external skills and 87 files.
+- Automated verification completed successfully.
+- Independently matched the Vercel guidelines reference
+  against its pinned upstream revision.
+
 ## License Files
 
 - [Agent Browser — Apache-2.0](licenses/agent-browser-LICENSE.txt)
@@ -67,6 +80,8 @@ runtime execution or actual historical usage.
 - [Matt Pocock Skills — MIT](licenses/mattpocock-skills-LICENSE.txt)
 - [Frontend Design — Apache-2.0](../../.agents/skills/frontend-design/LICENSE.txt)
 - [Webapp Testing — Apache-2.0](../../.agents/skills/webapp-testing/LICENSE.txt)
+
+- [Skill Creator - Apache-2.0](../../.agents/skills/skill-creator/LICENSE.txt)
 
 The copied upstream license texts are preserved without
 modification. Full redistribution compliance has not
@@ -105,7 +120,7 @@ Ten external skills have documented usage evidence:
 - Three skills were directly exercised on 2026-12-15:
   code-review, codebase-design, and agent-browser.
 
-Five other provenance-verified external skills do not yet
+Nine other provenance-verified external skills do not yet
 have complete usage evidence.
 
 ### Partial usage evidence
@@ -132,15 +147,9 @@ No new project runtime dependencies were added.
 
 ## Remaining External Skills
 
-The following five external skills remain installed:
-
 | Skill | Provenance status |
 |---|---|
-| skill-creator | Pending; local LICENSE.txt present |
-| subagent-driven-development | Pending |
-| to-spec | Pending |
-| triage | Pending |
-| web-design-guidelines | Source metadata recorded; independent verification pending |
+| web-design-guidelines | Bundled reference independently verified; wrapper provenance and license pending |
 
 ## Custom Project Skills
 
@@ -162,9 +171,15 @@ The full upstream source snapshot is vendored at
 - Version: 1.110.3.0
 - Revision: dcd1627d952db2312b8102c971fa62ad8815a705
 - License: MIT
-- Status: source snapshot; official setup blocked.
+- Status: vendored source snapshot; successful Codex setup
+  subsequently reported by the project.
+- Four V2 reviews are documented through read-only Codex CLI:
+  office-hours, plan-ceo-review, plan-design-review,
+  and plan-eng-review.
 
-The four requested gstack slash commands were not run.
+The original failed setup remains historical evidence.
+Native slash-command execution and pre-code timing
+are not independently verified.
 
 See [gstack execution report](../product/gstack-run.md).
 

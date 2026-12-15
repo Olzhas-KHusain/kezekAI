@@ -2,7 +2,7 @@ Reproducible Skills Verification
 
 Objective
 
-Verify the contents and executable permissions of fifteen external skills against their recorded upstream Git revisions.
+Verify the contents and executable permissions of nineteen external skills against their recorded upstream Git revisions.
 
 Requirements
 
@@ -70,3 +70,35 @@ The matching revisions establish content provenance, not the original installati
 License file presence does not establish full redistribution compliance.
 
 Runtime execution and historical skill usage are documented separately in SKILLS_INVENTORY.md and the associated evidence reports.
+
+## Additional Verification - 2026-12-16
+
+Branch: feature/1-agent-skills
+
+Command: python3 -B docs/agents/evidence/verify-skills.py
+
+```text
+PASS: agent-browser (1 files)
+PASS: brainstorming (8 files)
+PASS: code-review (2 files)
+PASS: codebase-design (4 files)
+PASS: domain-modeling (4 files)
+PASS: frontend-design (2 files)
+PASS: grill-me (2 files)
+PASS: grill-with-docs (2 files)
+PASS: implement (2 files)
+PASS: research (2 files)
+PASS: skill-creator (18 files)
+PASS: subagent-driven-development (16 files)
+PASS: systematic-debugging (6 files)
+PASS: tdd (4 files)
+PASS: to-spec (2 files)
+PASS: triage (4 files)
+PASS: verification-before-completion (1 files)
+PASS: webapp-testing (6 files)
+PASS: writing-plans (1 files)
+
+Verified external skills: 19
+Verified files: 87
+ALL CHECKS PASSED
+```

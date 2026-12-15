@@ -99,7 +99,7 @@ print()
 print(f"Verified external skills: {verified}")
 print(f"Verified files: {files_checked}")
 
-assert verified == 15
-assert files_checked == 47
+assert verified == 19
+assert files_checked == 87
 
 print("ALL CHECKS PASSED")

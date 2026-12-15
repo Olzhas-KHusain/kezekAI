@@ -5,6 +5,18 @@
 - **Working branch:** `main`
 - **Deadline:** 2026-12-17 23:59 Asia/Almaty (UTC+5)
 
+## 15 декабря 2026 — живой 2GIS и выкладка манифестов
+
+Получен рабочий ключ 2GIS, значение хранится только в Secret `integrations` (prod и dev) и в GitHub Environment secrets `prod`/`dev` как `TWOGIS_API_KEY`; в репозиторий и логи не попадает.
+
+С ключом выяснились три проблемы:
+
+1. `locale=ru` провайдер отклоняет с `400 Can not deserialize ru as locale`. Введён `TWOGIS_LOCALE`, по умолчанию `ru_KZ`; ключ региона KZ отвечает `403` на `ru_RU`. [#58](https://github.com/Olzhas-KHusain/kezekAI/issues/58), PR #59.
+2. Ответ 2GIS кладёт элементы в `result.items`, а код читал их из корня — `city_id` всегда был `null`. Тест повторял ту же ошибку в фикстуре. [#60](https://github.com/Olzhas-KHusain/kezekAI/issues/60), PR #61.
+3. `deploy-k3s.sh` патчил только образ, поэтому манифесты не применялись: у `api` не было `secretRef integrations`, а `whatsapp-worker` отсутствовал. Теперь CI рендерит overlay, подставляет digest, применяет манифесты после бэкапа и до патча образа. [#62](https://github.com/Olzhas-KHusain/kezekAI/issues/62), PR #63.
+
+Живая проверка после выкладки: `https://api.kezekai.kz/api/v1/public/geocode` и `https://dev.kezekai.kz/api/v1/public/geocode` дают `configured=true`; Алматы → `city_id=2`, Астана → `1`, Шымкент → `3`. В обоих namespace `envFrom` содержит `integrations`, `whatsapp-worker` существует с 0 реплик. Тесты backend: 70 passed.
+
 ## 15 декабря 2026 — аудит и применение Agent Skills (#1)
 
 Ветка: `feature/1-agent-skills`.

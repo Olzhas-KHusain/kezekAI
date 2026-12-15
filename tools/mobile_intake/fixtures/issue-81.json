@@ -1,0 +1,7 @@
+{
+  "issue_number": 81,
+  "labels": ["ai-agent", "feature", "phone-triggered"],
+  "title": "Improve booking confirmation message clarity",
+  "requested_change": "Improve the booking confirmation message so customers can easily understand their booking status.",
+  "acceptance_criteria": "- Display a clear booking confirmation message.\n- Show the current booking status.\n- Keep the message easy to read on mobile devices."
+}

@@ -1,9 +1,17 @@
 # Project Progress
 
 - **Last updated:** 2026-12-15 (Asia/Almaty)
-- **Active issue:** [#32 — нагрузочные тесты](https://github.com/Olzhas-KHusain/kezekAI/issues/32)
-- **Working branch:** `fix/load-workflow-32`
+- **Active issue:** [#52 — отчёт о кластере без Grafana](https://github.com/Olzhas-KHusain/kezekAI/issues/52)
+- **Working branch:** `main`
 - **Deadline:** 2026-12-17 23:59 Asia/Almaty (UTC+5)
+
+## 15 декабря 2026 — доступ владельца к серверу
+
+`sshd` на ноде: `PermitRootLogin prohibit-password`, то есть пароля для `root` нет и вход возможен только по ключу. Владелец не мог войти, потому что его ключа в `/root/.ssh/authorized_keys` не было — рабочий ключ есть только в GitHub Actions.
+
+Одноразовый workflow `Grant owner key` добавил публичный ключ владельца (`SHA256:ExLi56c4e9qw+r59WXiE/v+jFAxMCTrquTpJPPRcZGs`) идемпотентно; вход проверен с машины владельца: `ssh -i id_ed25519 root@5.222.95.115` → `root@kezekai-k3s`. В `authorized_keys` также остаётся ключ `SHA256:DHuPGTXJWD4em2kZvEFzRHY0NRwAB1jS571M90K4Bt0` (ключ друга, был добавлен ранее). Первый запуск workflow упал: `ssh` склеивает аргументы пробелом, ключ приходил тремя словами; исправлено передачей base64-токена.
+
+Workflow и скрипт удалены из `main` после подтверждения входа. Порядок восстановления доступа и пароль Grafana описаны в `k8s/README.md`.
 
 ## 15 декабря 2026 — отчёт о кластере без Grafana (#52)
 

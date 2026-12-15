@@ -17,6 +17,25 @@
 
 Перед патчем Deployment скрипт `scripts/deploy-k3s.sh` снимает `pg_dump -Fc` с PostgreSQL целевого namespace и проверяет дамп через `pg_restore -l`. Файл лежит на сервере в `/var/backups/kezekai/<namespace>-<UTC>.dump`, рядом `.sha256`; каталог можно переопределить переменной `BACKUP_DIR`. Если дамп пустой или не читается, выкладка останавливается до изменения API. Храните дампы не меньше 14 дней и удаляйте старые вручную, следя за свободным местом на ноде.
 
+## Доступ владельца к серверу
+
+`sshd` на ноде работает с `PermitRootLogin prohibit-password`: пароля для `root` не существует, вход только по ключу. Ключ деплоя из GitHub Actions (`prod`: `SSH_USER`, `SSH_PRIVATE_KEY`) на машине владельца не хранится, поэтому для локального входа нужен отдельный ключ владельца в `/root/.ssh/authorized_keys`.
+
+Проверка входа:
+
+```bash
+ssh -i ~/.ssh/id_ed25519 root@5.222.95.115 'whoami; hostname'
+```
+
+Если ключа нет, добавьте его через консоль Rescue в панели Hetzner либо одноразовым dispatch-workflow, который передаёт на ноду только публичный ключ и удаляется из `main` после подтверждения входа. Приватный ключ не передаётся и не коммитится.
+
+Логин Grafana — `admin`, пароль лежит в Secret `grafana-admin`:
+
+```bash
+kubectl -n observability get secret grafana-admin -o jsonpath='{.data.admin-password}' | base64 -d; echo
+kubectl -n observability exec deploy/grafana -- grafana cli admin reset-admin-password 'новый-сильный-пароль'
+```
+
 ## Подготовка на сервере
 
 Выполняйте из корня клона ветки `feat/infra-tls-k8s-hardening` в Bash с настроенным `kubectl` и доступом к кластеру. Оставьте 80 и 443 открытыми, проверьте также AAAA, если используется IPv6.

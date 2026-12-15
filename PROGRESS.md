@@ -1,7 +1,7 @@
 # Project Progress
 
 - **Last updated:** 2026-12-16 (Asia/Almaty)
-- **Active issue:** [#52 — отчёт о кластере без Grafana](https://github.com/Olzhas-KHusain/kezekAI/issues/52)
+- **Active issue:** [#89 — Telegram-воркер в prod и dev](https://github.com/Olzhas-KHusain/kezekAI/issues/89)
 - **Working branch:** `main`
 - **Deadline:** 2026-12-17 23:59 Asia/Almaty (UTC+5)
 
@@ -12,6 +12,16 @@
 Бэкенд: в `businesses` добавлены `description`, `phone`, `instagram`, `telegram`, `whatsapp`, `website`; фото хранится в таблице `business_photos` (bytea, тип и время обновления), миграция `013_company_profile`. Публичный `GET /public/businesses/{slug}` отдаёт новые поля и часы работы; фото отдаётся по `GET /public/businesses/{slug}/photo` (и `/admin/business/photo` для предпросмотра владельца), загрузка — `POST /admin/business/photo` в base64, удаление — `DELETE /admin/business/photo`. Ссылки проверяются на `http(s)://`, телефон — по шаблону, файл — по сигнатуре и размеру; повторная загрузка заменяет фото. Обновлены `openapi.yaml` и типы фронтенда, в CORS добавлен `DELETE`, а middleware не затирает `Cache-Control` фото. Переводы новых строк — ru/kk/en.
 
 Скиллы: `tdd` — сначала тесты API в `backend/tests/test_company_profile.py`, затем реализация; `frontend-design` — вёрстка страницы компании в фирменных цветах и в тёмной теме; `verification-before-completion` — проверки до отчёта. Проверки: `docker compose -p kezekai-cp run --rm --no-deps -T api sh -c 'TEST_DATABASE_URL="${DATABASE_URL}_test" python -m pytest -q'` — 85 passed (2 warnings); `npm --prefix frontend run typecheck`, `npm --prefix frontend run build`, `git diff --check` — успешно. Playwright с подставным API на собранном `dist` проверил страницу компании и форму владельца в светлой и тёмной теме на 1280 и 390 px, загрузку фото и сообщение «Фото сохранено»; снимки осмотрены. На живом API и в реальном кабинете не проверялось.
+
+## 16 декабря 2026 — Telegram-воркер включён в prod ([Issue #89](https://github.com/Olzhas-KHusain/kezekAI/issues/89))
+
+Воркер уведомлений Telegram в prod был выключен: `replicas: 0` в `k8s/base/app.yaml`, поэтому процесса, который читает бота и отправляет сообщения, на проде не было. В dev воркер работал только благодаря ручному `kubectl scale`; манифест продолжал говорить `0`, а деплой после #63 применяет рендеренный overlay — следующий деплой тихо вернул бы dev в ноль. При этом `telegram_enabled` включён в обоих окружениях, то есть `notices.py` уже ставит доставки в очередь: на проде они копились бы в `pending` без отправки.
+
+Изменено: overlay `k8s/prod` поднимает `telegram-worker` до одной реплики, overlay `k8s/dev` опускает его до нуля явно, с комментарием. Причина: токен бота один на оба окружения, а Telegram разрешает только один `getUpdates` на токен — второй поллер получает `409 Conflict` и обновления случайно распределяются между окружениями. Воркер теперь печатает `409 Conflict` в лог вместо тихого `return 0`, чтобы такая ошибка была видна. `k8s/README.md` больше не предлагает ручной `scale` для Telegram.
+
+Скилл `verification-before-completion` применён для проверок до отчёта. Проверки: `kubectl kustomize k8s/prod` даёт `telegram-worker` с `replicas: 1`, `kubectl kustomize k8s/dev` — с `replicas: 0`; backend pytest — 79 passed; `tests/test_telegram.py` — 9 passed, код возврата 0.
+
+Ограничение: отдельного бота для dev нет, поэтому dev-поллинг выключен намеренно. Для его включения нужен второй токен от @BotFather и отдельное значение `TELEGRAM_BOT_TOKEN` в Secret `integrations` окружения dev.
 
 ## 16 декабря 2026 — тёмная тема сайта ([Issue #87](https://github.com/Olzhas-KHusain/kezekAI/issues/87))
 

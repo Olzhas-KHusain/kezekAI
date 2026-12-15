@@ -138,6 +138,14 @@ def poll_once(client) -> int:
             },
             timeout=15,
         )
+        if response.status_code == 409:
+            # Another process polls the same bot token (issue #89). Stay quiet
+            # for the queue, but make the misconfiguration visible in logs.
+            print(
+                "telegram: another worker is polling this bot token (409 Conflict)",
+                flush=True,
+            )
+            return 0
         if not response.is_success:
             return 0
         updates = response.json().get("result", [])

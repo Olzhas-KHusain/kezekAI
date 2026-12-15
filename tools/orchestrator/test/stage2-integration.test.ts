@@ -427,3 +427,92 @@ test('lease expiry during blocked finalization rolls back and leaves the attempt
   assert.ok(recoveredAttempt, 'Expected recovery to retain the attempt record.');
   assert.equal(recoveredAttempt.status, 'abandoned');
 });
+
+for (const { description, reason, dispatch } of [
+  { description: 'a blocked outcome with an in-flight request', reason: 'fixture_adapter_error', dispatch: true },
+  { description: 'a timeout outcome without a dispatch', reason: 'fixture_timeout', dispatch: false },
+]) {
+  test(`lease expiry before COMMIT rejects ${description} and leaves recovery in charge`, async (t) => {
+    const { id } = await start();
+    const claim = await claimPm(id);
+    if (dispatch) await store.reserveRequest(claim, 1, { input: 60, outputLimit: 40 });
+    const before = await store.status(id);
+    const beforeEvents = await store.events(id, 0);
+
+    const commitPool = localPool(url);
+    t.after(() => commitPool.end());
+    const client = await commitPool.connect();
+    const query = client.query.bind(client);
+    let signalCommit!: () => void;
+    const atCommit = new Promise<void>((resolve) => { signalCommit = resolve; });
+    let releaseCommit!: () => void;
+    const commitReleased = new Promise<void>((resolve) => { releaseCommit = resolve; });
+    t.mock.method(client, 'query', async (sql: string, values?: unknown[]) => {
+      if (sql === 'COMMIT') {
+        signalCommit();
+        await commitReleased;
+      }
+      return values === undefined ? query(sql) : query(sql, values);
+    });
+    client.release();
+
+    const { rows: [lease] } = await pool.query<{ deadline: string }>(`
+      UPDATE runs SET lease_until = clock_timestamp() + interval '3 seconds'
+      WHERE id = $1 RETURNING lease_until::text AS deadline`, [id]);
+    assert.ok(lease);
+    const finalizingStore = new Store(commitPool, 'fixture');
+    const finished = finalizingStore.finish(claim, { kind: 'blocked', reason }, zero);
+    try {
+      await Promise.race([atCommit, finished.then(() => assert.fail('Finalization did not reach COMMIT.'))]);
+      const { rows: [clock] } = await pool.query<{ valid: boolean }>(
+        'SELECT clock_timestamp() < $1::timestamptz AS valid', [lease.deadline]);
+      assert.equal(clock?.valid, true, 'The lease must still be valid when COMMIT is intercepted.');
+      await pool.query('SELECT pg_sleep_until($1::timestamptz)', [lease.deadline]);
+    } finally {
+      releaseCommit();
+      // Drain the promise on a harness failure too, before closing the pool.
+      await finished.catch(() => {});
+    }
+
+    assert.equal(await finished, false, 'Expiry before COMMIT must reject the proposed outcome.');
+    assert.deepEqual(await store.status(id), before);
+    assert.deepEqual(await store.events(id, 0), beforeEvents);
+    const { rows: [pendingAttempt] } = await pool.query(
+      'SELECT status, outcome, charged_time_ms FROM run_attempts WHERE run_id = $1 AND attempt_number = $2',
+      [id, claim.attemptNumber]);
+    assert.deepEqual(pendingAttempt, { status: 'running', outcome: null, charged_time_ms: null });
+    const { rows: [checkpoint] } = await pool.query(
+      'SELECT count(*)::int AS count FROM run_checkpoints WHERE run_id = $1 AND state_version > $2', [id, claim.version]);
+    assert.equal(checkpoint?.count, 0);
+    const { rows: [pendingLease] } = await pool.query(
+      'SELECT lease_until::text AS deadline, lease_epoch AS epoch FROM runs WHERE id = $1', [id]);
+    assert.deepEqual(pendingLease, { deadline: lease.deadline, epoch: claim.epoch });
+    const requestState = () => pool.query<{ status: string }>(
+      'SELECT status FROM stage2_requests WHERE run_id = $1 AND attempt_number = $2', [id, claim.attemptNumber]);
+    assert.deepEqual((await requestState()).rows, dispatch ? [{ status: 'in_flight' }] : []);
+
+    assert.deepEqual(await store.claim(randomUUID(), id), { kind: 'progress' });
+    const recovered = await store.status(id);
+    assert.equal(recovered.budget.time_reserved_ms, before.budget.time_reserved_ms - claim.reservation.timeMs);
+    assert.equal(recovered.budget.time_charged_ms, before.budget.time_charged_ms + claim.reservation.timeMs);
+    const { rows: [recoveredAttempt] } = await pool.query(
+      'SELECT status, outcome, charged_time_ms FROM run_attempts WHERE run_id = $1 AND attempt_number = $2',
+      [id, claim.attemptNumber]);
+    assert.deepEqual(recoveredAttempt, { status: 'abandoned', outcome: 'lease_expired', charged_time_ms: claim.reservation.timeMs });
+    const recoveryEvents = await store.events(id, beforeEvents.at(-1).sequence);
+    assert.deepEqual(recoveryEvents.map(({ type }) => type), dispatch
+      ? ['lease_recovered', 'fixture_requests_quarantined', 'escalated'] : ['lease_recovered', 'retry_scheduled']);
+    if (dispatch) {
+      assert.deepEqual((await requestState()).rows, [{ status: 'unknown' }]);
+      assert.equal(recovered.fixtureUsage?.tokens, before.fixtureUsage?.tokens);
+      assert.equal(recovered.fixtureUsage?.cost, before.fixtureUsage?.cost);
+      assert.deepEqual(recovered.state,
+        { kind: 'escalated', reason: 'fixture_usage_unresolved', retryNode: null, context: {} });
+      assert.deepEqual(await store.claim(randomUUID(), id), { kind: 'idle' });
+    } else {
+      assert.deepEqual(recovered.state, before.state);
+      assert.equal(recovered.state_version, claim.version);
+    }
+    assert.equal(await store.finish(claim, { kind: 'blocked', reason }, zero), false);
+  });
+}

@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { Pool, type PoolClient } from 'pg';
+import { DatabaseError, Pool, type PoolClient } from 'pg';
 import { closed, escalate, parseState, runnable, stateName, transition, type Node, type Outcome, type State } from './graph.js';
 import { reserveFor, usageMode, type MockInput, type Usage } from './mock-agents.js';
 import {
@@ -12,6 +12,10 @@ export class WorkflowError extends Error {}
 export class FixtureBudgetError extends WorkflowError {}
 class FixtureFinalizeDeadline extends Error {}
 class FixtureLeaseExpired extends Error {}
+
+function isFixtureLeaseExpired(error: unknown): boolean {
+  return error instanceof FixtureLeaseExpired || (error instanceof DatabaseError && error.code === 'PZ201');
+}
 
 interface Run {
   id: string;
@@ -460,12 +464,12 @@ export class Store {
     try {
       return await this.finishAttempt(claim, outcome, usage, evidence);
     } catch (error) {
-      if (error instanceof FixtureLeaseExpired) return false;
+      if (isFixtureLeaseExpired(error)) return false;
       if (!(error instanceof FixtureFinalizeDeadline)) throw error;
       try {
         return await this.finishAttempt(claim, { kind: 'blocked', reason: 'fixture_timeout' }, usage);
       } catch (error) {
-        if (error instanceof FixtureLeaseExpired) return false;
+        if (isFixtureLeaseExpired(error)) return false;
         throw error;
       }
     }

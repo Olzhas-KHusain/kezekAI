@@ -87,7 +87,7 @@ If Node 26 is installed locally, a separate Node 24 binary can run the compiled 
 
 ## Stage 2 fixture mode
 
-Apply `migrations/002_stage2_execution.sql` to both Stage 1 databases with the same setup identity and `psql -X -v ON_ERROR_STOP=1` used for migration 001. Existing Stage 1 commands continue to select Stage 1 runs. The [Stage 2 specification](../../docs/agents/issue-9-stage-2-real-execution.md) defines the restricted execution contract and live prerequisites.
+Apply `migrations/002_stage2_execution.sql` and then `migrations/003_stage2_precommit_lease.sql` to both Stage 1 databases with the same setup identity and `psql -X -v ON_ERROR_STOP=1` used for migration 001. If 002 is already applied, apply 003 only. Existing Stage 1 commands continue to select Stage 1 runs. The [Stage 2 specification](../../docs/agents/issue-9-stage-2-real-execution.md) defines the restricted execution contract, current lease limitations, and live prerequisites.
 
 A separate fixture run can read a public KezekAI issue. The request JSON is the local operator's authorized engineering scope. Keep the private workspace root for the duration of the run so repair and recovery can reconstruct candidates.
 

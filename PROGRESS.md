@@ -5,6 +5,14 @@
 - **Working branch:** `main`
 - **Deadline:** 2026-12-17 23:59 Asia/Almaty (UTC+5)
 
+## 15 декабря 2026 — Telegram как основной канал уведомлений (#70)
+
+Владелец согласовал 15.12.2026: Telegram становится основным каналом уведомлений, адаптер WhatsApp остаётся необязательным. Причина: одобрение шаблонов и бизнес-проверка Meta могут занять дни. План: `docs/plans/telegram-notifications.md`.
+
+Реализовано: миграция `012_telegram_notifications` (таблицы `telegram_contacts`, `telegram_deliveries`, `telegram_bot_state`), API `GET/POST /api/v1/notifications/telegram`, `/link`, `/unsubscribe`, постановка доставок в очередь в `notices.py`, worker `backend/app/integrations/telegram_worker.py` на long polling `getUpdates` с командами `/start <код>` и `/stop`, повторами и обработкой 429/403/сетевых ошибок, блок «Уведомления Telegram» в кабинете, worker в Compose и k3s (0 реплик), секреты `TELEGRAM_BOT_TOKEN` и `TELEGRAM_BOT_USERNAME` в workflow интеграций. Шаблоны не требуются, публичный webhook не нужен.
+
+Проверка: `npm --prefix frontend run typegen`, `typecheck`, `build` прошли; backend pytest — 78 passed; `bash -n scripts/sync-integrations.sh`, `docker compose config --quiet`, `git diff --check` прошли. Живая проверка с ботом @kezekAI_bot на локальном стенде прошла: владелец подключил Telegram, нажал «Старт» и подтвердил доставку.
+
 ## 15 декабря 2026 — вход на главной и навигация
 
 Владелец попросил вернуть вход на главной странице, как в первой версии, и проверить навигацию. Главная `/` теперь показывает форму входа для гостя; после входа там открывается каталог. Публичный каталог доступен по `/catalog`. Шапка собрана в одном месте (`Workspace.tsx`): для гостя — «Войти» и «Добавить бизнес», для пользователя — «Каталог», имя, «Мои записи» у владельца и «Выйти». У каталога больше нет отдельной шапки без выхода из аккаунта. Кнопка «Найти» выровнена по нижнему краю строки поиска (`.search-row`). Обновлены `SPEC.md`, `README.md`, `docs/deployment/catalog.md` и e2e-тест каталога. Проверка: `npm --prefix frontend run typecheck` и `npm --prefix frontend run build` прошли. Ветка `fix/login-first-navigation`, на сервер не выложено, e2e не запускался.

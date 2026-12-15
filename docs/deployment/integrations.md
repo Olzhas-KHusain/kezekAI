@@ -20,7 +20,7 @@ Merchant ID и секрет принадлежат каждому заведен
 
 ## Секреты в кластере
 
-Значения интеграций живут только в Secret `integrations` и в GitHub Environment secrets (`prod`, `dev`). Workflow `Integrations secret` берёт непустые значения из выбранного окружения, передаёт их на ноду по SSH отдельным файлом с правами `0600` (не аргументом команды) и применяет Secret через `kubectl apply`. После применения API перезапускается, чтобы `envFrom` подхватил новые переменные. `whatsapp-worker` запускается только при явно включённом флаге.
+Значения интеграций живут только в Secret `integrations` и в GitHub Environment secrets (`prod`, `dev`). Workflow `Integrations secret` берёт непустые значения из выбранного окружения, передаёт их на ноду по SSH отдельным файлом с правами `0600` (не аргументом команды) и применяет Secret через `kubectl apply`. После применения API перезапускается, чтобы `envFrom` подхватил новые переменные. `whatsapp-worker` и `telegram-worker` запускаются только при явно включённых флагах.
 
 Workflow не проверен с реальными значениями: без ключей его запуск завершится ошибкой «No integration secrets are configured». Ручной порядок описан в [k8s/README.md](../../k8s/README.md).
 
@@ -32,9 +32,17 @@ Workflow не проверен с реальными значениями: бе�
 
 Живой вызов проверен 15.12.2026 с реальным ключом: координаты Алматы дают `200` и четыре объекта с городом в `adm_div`. Значение ключа хранится только в Secret `integrations` и в `.env` оператора.
 
+## Telegram
+
+С 15.12.2026 Telegram — основной канал уведомлений (Issue #70). Пользователь открывает в кабинете «Уведомления Telegram» и нажимает «Подключить Telegram». Сервер создаёт одноразовый код на 10 минут и возвращает ссылку `https://t.me/<bot>?start=<код>`. Пользователь нажимает «Старт» в боте, worker проверяет хеш кода, привязывает `chat_id` и сохраняет согласие. Команда `/stop` или кнопка «Отключить уведомления» удаляет привязку и пропускает ожидающие сообщения.
+
+Нужны `TELEGRAM_BOT_TOKEN` и `TELEGRAM_BOT_USERNAME` (без `@`). Значения хранятся только в GitHub Environment secrets `prod`/`dev` и Kubernetes Secret `integrations`. Бот создаётся через @BotFather. Шаблоны и одобрение Meta не нужны.
+
+Worker `python -m app.integrations.telegram_worker` работает на long polling `getUpdates`: публичный webhook не требуется. Смещение обновлений хранится в `telegram_bot_state`. Для локального Compose есть профиль `telegram`, в k3s Deployment `telegram-worker` с 0 реплик. События те же: новая заявка, подтверждение, отмена, смена исполнителя, завершение и напоминание (интервал `TELEGRAM_REMINDER_MINUTES`, по умолчанию 1440 минут).
+
 ## WhatsApp
 
-Реализован адаптер официального WhatsApp Business Platform Cloud API. Для включения нужны бизнес-номер, приложение Meta, токен и утверждённый шаблон. Это выбранная реализация адаптера, которую владелец должен соотнести со своим подключением.
+Реализован адаптер официального WhatsApp Business Platform Cloud API. Адаптер остаётся необязательным каналом; основной канал — Telegram. Для включения нужны бизнес-номер, приложение Meta, токен и утверждённый шаблон. Это выбранная реализация адаптера, которую владелец должен соотнести со своим подключением.
 
 Секреты передаются через окружение или Kubernetes Secret. Значения WHATSAPP_ACCESS_TOKEN, WHATSAPP_APP_SECRET и WHATSAPP_VERIFY_TOKEN сохраняются вне Git. WHATSAPP_PHONE_ID задаёт идентификатор номера Meta, WHATSAPP_PHONE_NUMBER — номер без плюса, WHATSAPP_API_VERSION — версию Graph API из приложения. WHATSAPP_TEMPLATE и WHATSAPP_LANGUAGE соответствуют утверждённому шаблону.
 

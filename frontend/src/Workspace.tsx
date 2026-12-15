@@ -35,7 +35,7 @@ export function Workspace() {
         )}
       </main>
     )
-  if (location.pathname === '/') return <Catalog />
+  if (location.pathname === '/') return <Catalog user={user} />
   if (!user && !slug && !payment)
     return location.pathname === '/setup' ? (
       <Setup />

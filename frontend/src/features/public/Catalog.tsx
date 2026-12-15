@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { api, useData, money, issue } from '../../api'
+import { useEffect, useState } from 'react'
+import { api, useData, money, issue, type User } from '../../api'
 import { Brand, Wait, ErrorBox, Empty } from '../../components/Common'
 
 type City = {
@@ -66,7 +66,7 @@ export function CitySelect({
     </div>
   )
 }
-export function Catalog() {
+export function Catalog({ user }: { user?: User | null }) {
   const directory = useData<Directory>('/public/directory')
   const [city, setCity] = useState(
     () => localStorage.getItem('kezek-city-csv-v1') || '',
@@ -78,12 +78,26 @@ export function Catalog() {
   const [error, fail] = useState(''),
     [busy, setBusy] = useState(false),
     [suggest, setSuggest] = useState<City>()
+  const knownCity =
+    !city || !!directory.data?.cities.some((c) => String(c.id) === city)
+  const filterCity = knownCity ? city : ''
   const params = new URLSearchParams({ q, page: String(page) })
-  if (city) params.set('city_id', city)
+  if (filterCity) params.set('city_id', filterCity)
   if (category) params.set('category', category)
+  // Do not query with a saved city until the directory confirms it exists.
+  const waitForDirectory = !!city && !directory.data && !directory.error
   const state = useData<{ items: Item[]; total: number }>(
-    '/public/catalog?' + params,
+    waitForDirectory ? null : '/public/catalog?' + params,
   )
+  useEffect(() => {
+    if (!directory.data || !city) return
+    if (!directory.data.cities.some((c) => String(c.id) === city)) {
+      setCity('')
+      localStorage.setItem('kezek-city-csv-v1', '')
+      setPage(1)
+      setSuggest(undefined)
+    }
+  }, [directory.data, city])
   function choose(v: string) {
     setCity(v)
     localStorage.setItem('kezek-city-csv-v1', v)
@@ -144,8 +158,14 @@ export function Catalog() {
       <header>
         <Brand />
         <nav className="row">
-          <a href="/account">Личный кабинет</a>
-          <a href="/setup">Добавить бизнес</a>
+          {user ? (
+            <a href="/account">{user.name}</a>
+          ) : (
+            <>
+              <a href="/account">Личный кабинет</a>
+              <a href="/setup">Добавить бизнес</a>
+            </>
+          )}
         </nav>
       </header>
       <main className="stack">
@@ -210,7 +230,7 @@ export function Catalog() {
         ) : (
           <Wait state={directory} />
         )}
-        {!city && (
+        {!filterCity && !waitForDirectory && (
           <p>
             Показаны услуги по всему Казахстану. Выберите город, чтобы искать
             поблизости.

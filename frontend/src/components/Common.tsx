@@ -3,11 +3,12 @@ import type { ReactNode } from 'react'
 export function Brand() {
   return (
     <a className="brand" href="/" aria-label="KezekAI — главная">
-      <i>
-        <b />
-        <b />
-        <b />
-      </i>
+      <svg className="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+        <rect className="mark-tile" width="40" height="40" rx="11" />
+        <rect className="mark-k" x="10.5" y="9" width="5.4" height="22" rx="2.7" />
+        <path className="mark-arm" d="M16.6 20.2 26.4 10.6" />
+        <path className="mark-arm" d="M16.6 20.2 27.2 29.4" />
+      </svg>
       kezek<span>AI</span>
     </a>
   )

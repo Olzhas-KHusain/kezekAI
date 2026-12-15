@@ -9,7 +9,9 @@
     "orchestrator": "sh ./scripts/run-cli.sh",
     "test": "npm run build && node --test dist/test/unit.test.js",
     "test:integration": "npm run build && node --test dist/test/integration.test.js",
-    "test:bootstrap": "npm run build && node --test dist/test/bootstrap.test.js"
+    "test:bootstrap": "npm run build && node --test dist/test/bootstrap.test.js",
+    "test:stage2": "npm run build && node --test dist/test/stage2.test.js",
+    "test:stage2:integration": "npm run build && node --test dist/test/stage2-integration.test.js"
   },
   "dependencies": { "pg": "^8.16.3", "zod": "^4.1.12" },
   "devDependencies": { "@types/node": "^24.0.0", "@types/pg": "^8.15.5", "typescript": "~5.9.3" }

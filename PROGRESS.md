@@ -1,6 +1,6 @@
 # Project Progress
 
-**Last updated:** 2026-12-14
+**Last updated:** 2026-12-15
 
 ## Current phase
 
@@ -62,6 +62,32 @@ V1 planning and product discovery. The web application has not started because t
 - The third-round independent QA and Security Review returned **PASS** for [Issue #9 Stage 1](https://github.com/Olzhas-KHusain/kezekAI/issues/9). The owner reported 32 passing tests, zero failures, zero skips, and no remaining security or functional findings in the reviewed scope. The owner approved committing and pushing Stage 1 to the feature branch.
 - The final local verification used Node.js 24.24.0 and PostgreSQL 17.12 with SCRAM. It passed 10 unit, 4 bootstrap log regression, and 18 integration tests with zero failures or skips. Node.js 26.13.0 was also tested during the earlier Stage 1 compatibility pass recorded above.
 - The restart and QA repair workflows used deterministic mock agents. The final demo recorded 2,500 simulated tokens and $0.025 simulated cost. There were zero real agent executions, provider tokens, or provider charges.
+
+## Issue #9 Stage 2 fixture implementation
+
+- Implemented the [Stage 2 execution contracts](docs/agents/issue-9-stage-2-real-execution.md) on `feature/9-orchestrator`. Added a read-only GitHub intake adapter, versioned fixture routing, immutable issue and base snapshots, an additive request-budget ledger, and isolated Git tree creation with independent verification. Stage 1 runs retain their existing simulated route and database controls.
+- On Node.js 24.24.0 and fresh disposable PostgreSQL 17.12 with SCRAM, migrations 001 and 002 applied to both local databases. The Stage 1 baseline passed all 32 tests using `npm test`, `npm run test:bootstrap`, and `npm run test:integration`. Stage 2 passed 7 unit and 7 database integration tests using `npm run test:stage2` and `npm run test:stage2:integration`. No test failed or was skipped in these final suites.
+- Stage 2 fixture run `6d9b4a0a-bf3b-491e-8cc8-309e1c7c97ed` completed after one independent QA repair on Git tree `b28386b19f11d270b906c61f95db180bc52ea849`. The six fake requests recorded 480 **simulated tokens** and $0.00162 **simulated cost**. Recovery tests held unresolved reservations, prevented stale settlement and replay, and rejected direct database writes that would bypass the budget or rewrite settlement evidence.
+- Confirmed installed Codex CLI 0.177.3 and its supported options using local help. The matching Linux build passed the loopback Responses probe in a non-root, network-disabled container with no credentials. It sent a schema and produced the expected final output and usage events. The public Issue #9 intake adapter passed an anonymous GET. CLI fixture smoke run `fa59351b-0227-4f66-aec2-2dac8ff69538` then completed with one repair and the same Git tree and simulated usage. The initial smoke attempt stopped at GitHub intake. A clean-environment read and the full retry passed. The dependency audit reported zero known vulnerabilities. The final disposable PostgreSQL log scan verified SCRAM evidence with no plaintext runtime passwords. The test container was stopped with its evidence retained.
+- Live execution is disabled. The offline probe did not run generated code or prove the isolation, request-level enforcement, or cancellation behavior of a live gateway. No billable requests, real agent execution, provider tokens, or provider charges occurred. Independent QA and approval of the live prerequisites remain pending.
+
+### Stage 2 independent QA remediation
+
+- The independent review returned **FAIL**. Added three tests that reproduced the findings before the fixes: the runtime role settled an expired request without an audit event, an approved candidate carried a Git-ignored extra file, and a fixture result advanced the run after its deadline.
+- PostgreSQL now owns fixture request settlement and its audit write. The function checks the original lease owner, epoch, state version, private capability, and execution and lease deadlines. Tests deny direct writes, forged settlement audits, stale or mismatched leases, and settlement delayed past expiry. Workspace validation compares filesystem contents and modes before and after the edit, including Git-ignored paths. Timeout tests verify escalation and preserve observed elapsed milliseconds separately from the budget charge.
+- Applied migrations 001 and the amended 002 to fresh local databases with PostgreSQL 17.12 and SCRAM. On Node.js 24.24.0 all five suites passed with zero failures or skips: `npm test` (10), `npm run test:bootstrap` (4), `npm run test:integration` (18), `npm run test:stage2` (8), and `npm run test:stage2:integration` (12), for 52 total. An intermediate run exposed old permission expectations in the regression harness; the corrected run used runtime-allowed row locks for contention.
+- Fixture run `b3f383bc-b208-48f8-9aff-82d5b00d76f8` completed with one repair, 480 simulated tokens, and $0.00162 simulated cost. Stage 1 recovery run `dd5d5a31-fdf2-4e2a-9dec-547ead2197ad` also completed with one repair. Live execution stayed disabled. No real provider or credential was used. Final whitespace and common secret-pattern checks passed, and disposable logs confirmed SCRAM without plaintext runtime passwords. Independent QA is pending.
+
+### Stage 2 long-running recovery regression (2026-12-15)
+
+- The second independent QA review confirmed the previous three fixes and all 52 tests, and identified an elapsed-milliseconds overflow during recovery. Reproduced the old PostgreSQL integer cast failure for a 30-day interval. The recovery query now returns double-precision milliseconds, preserving the numeric audit field. The new regression records at least 2,592,000,000 ms, marks the attempt abandoned, releases its reservation, and schedules a retry while charging the original 30,000 ms reservation.
+- Verified on Node.js 24.24.0 and fresh local PostgreSQL 17.12 with SCRAM. All five suites passed with zero failures or skips: `npm test` (10), `npm run test:bootstrap` (4), `npm run test:integration` (18), `npm run test:stage2` (8), and `npm run test:stage2:integration` (13). The 53 tests include the complete 32-test Stage 1 baseline. Live execution stayed disabled. All agent activity and usage were simulated.
+
+### Stage 2 handoff status
+
+- **Developer verification.** All five suites passed on Node.js 24.24.0 and PostgreSQL 17.12 with SCRAM. The final count was **53 passed, zero failures, and zero skips**, including the 32-test Stage 1 baseline.
+- **Independent QA.** The latest recovery fix was reviewed. The focused code review identified no new confirmed blockers. Final independent test execution remains incomplete, so the independent QA verdict is pending.
+- Live execution remains disabled. The Stage 2 changes await approval on `feature/9-orchestrator`, and Issue #9 remains open.
 
 ## Evidence policy
 

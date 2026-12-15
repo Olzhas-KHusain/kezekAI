@@ -84,3 +84,37 @@ ORCHESTRATOR_RUNTIME_PASSWORD="$runtime_password" ORCHESTRATOR_TEST_RUNTIME_PASS
 The test inspects PostgreSQL logs in memory and reports only assertions. It checks a successful bootstrap, a repeat with the original and replacement credentials, and a database-side failure after both password changes were attempted. Treat the verbose logs as private because statement logging can record SCRAM verifiers. After a passing bootstrap test, apply the migrations and set the two runtime URLs as above to run the full integration suite against this project.
 
 If Node 26 is installed locally, a separate Node 24 binary can run the compiled tests with `node --test dist/test/unit.test.js` and `node --test dist/test/integration.test.js`. TypeScript checks against Node 24 API types. Stage 1 invokes no real agents and performs no external publishing or deployment.
+
+## Stage 2 fixture mode
+
+Apply `migrations/002_stage2_execution.sql` to both Stage 1 databases with the same setup identity and `psql -X -v ON_ERROR_STOP=1` used for migration 001. Existing Stage 1 commands continue to select Stage 1 runs. The [Stage 2 specification](../../docs/agents/issue-9-stage-2-real-execution.md) defines the restricted execution contract and live prerequisites.
+
+A separate fixture run can read a public KezekAI issue. The request JSON is the local operator's authorized engineering scope. Keep the private workspace root for the duration of the run so repair and recovery can reconstruct candidates.
+
+```sh
+fixture_root="$(mktemp -d)"
+npm run orchestrator -- start-fixture --request test/fixtures/issue-9.json --workspace-root "$fixture_root"
+npm run orchestrator -- worker --mode fixture --run <run-id> --workspace-root "$fixture_root"
+npm run orchestrator -- status <run-id>
+npm run orchestrator -- events <run-id> --json
+```
+
+The issue fixture requires a clarification response before agent fixtures run. Use the existing `resume` command and then keep the worker focused on that run. The worker uses a local Git tree and a trusted static verifier. No provider call or GitHub write takes place.
+
+```sh
+npm run test:stage2
+npm run test:stage2:integration
+```
+
+The Stage 2 integration suite requires the migrated disposable test database. It uses fake provider events and fake GitHub responses.
+
+For the optional Codex wire-format probe, mount the official Linux 0.177.3 binary directory as `/fixture-codex` and use a disposable network-disabled container. The test refuses a routable network interface and sends no authentication material.
+
+```sh
+docker run --rm --pull=never --network none --cap-drop ALL \
+  --security-opt no-new-privileges --user 1000:1000 --read-only \
+  --tmpfs /tmp:rw,nosuid,nodev,mode=1777 \
+  -v "$PWD/test/codex-gateway-probe.mjs:/probe.mjs:ro" \
+  -v "$codex_binary_directory:/fixture-codex:ro" \
+  node:24 node /probe.mjs /fixture-codex/codex
+```

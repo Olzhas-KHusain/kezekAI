@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { Pool, type PoolClient } from 'pg';
 import { closed, escalate, parseState, runnable, stateName, transition, type Node, type Outcome, type State } from './graph.js';
 import { reserveFor, usageMode, type MockInput, type Usage } from './mock-agents.js';
@@ -6,8 +6,11 @@ import {
   answerSchema, isPostgresText, policy, reasonSchema, requestDigest, requestSchema, scenarioSchema,
   type Answer, type Request, type Scenario,
 } from './request.js';
+import { checkId, estimateSchema, executionSchema, fixtureCost, fixtureCostLimit, fixtureEstimate, usageSchema, type Execution, type ProviderUsage } from './stage2/contracts.js';
 
 export class WorkflowError extends Error {}
+export class FixtureBudgetError extends WorkflowError {}
+class FixtureFinalizeDeadline extends Error {}
 
 interface Run {
   id: string;
@@ -26,7 +29,7 @@ interface Run {
 }
 
 const lockedRun = 'SELECT *, wait_until <= clock_timestamp() AS wait_expired FROM runs';
-const supported = 'graph_version = 1 AND policy_version = 1';
+const supported = 'graph_version = 1 AND policy_version = $2';
 
 interface Budget {
   attempt_limit: number;
@@ -57,7 +60,15 @@ export interface Claim extends MockInput {
   version: number;
   epoch: number;
   worker: string;
+  attemptNumber: number;
   reservation: Usage;
+  execution?: Execution;
+  leaseCapability?: string;
+}
+
+export interface CandidateEvidence {
+  candidateId: string;
+  checks: { id: string; passed: boolean; timeMs: number }[];
 }
 
 type Work = { kind: 'idle' } | { kind: 'progress' } | { kind: 'claim'; claim: Claim };
@@ -102,7 +113,12 @@ export function localPool(urlValue: string | undefined) {
 }
 
 export class Store {
-  constructor(private readonly pool: Pool) {}
+  constructor(private readonly pool: Pool, private readonly mode: 'stage1' | 'fixture' = 'stage1',
+    private readonly fixtureAttemptMs: number = policy.attemptMs) {
+    if (!Number.isInteger(fixtureAttemptMs) || fixtureAttemptMs < 1 || fixtureAttemptMs > policy.attemptMs) {
+      throw new WorkflowError('Invalid fixture attempt time limit.');
+    }
+  }
 
   private async transaction<T>(work: (db: PoolClient) => Promise<T>) {
     const db = await this.pool.connect();
@@ -123,7 +139,7 @@ export class Store {
     const { rows } = await db.query<Run>(lockedRun + ' WHERE id = $1 FOR UPDATE', [id]);
     const run = rows[0];
     if (!run) throw new WorkflowError('Run not found.');
-    if (run.graph_version !== 1 || run.policy_version !== 1) throw new WorkflowError('Unsupported run version.');
+    if (run.graph_version !== 1 || ![1, 2].includes(run.policy_version)) throw new WorkflowError('Unsupported run version.');
     return run;
   }
 
@@ -182,12 +198,18 @@ export class Store {
     await this.event(db, run.id, type, actor, { from: run.state, to: name, ...stateDetails, ...details });
   }
 
-  async start(input: Request, scenario: Scenario, actor: string) {
+  async start(input: Request, scenario: Scenario, actor: string, metadata?: Execution) {
     const request = requestSchema.parse(input);
     if (request.repository !== policy.repository.toLowerCase() || !request.labels.includes(policy.requiredLabel)) {
       throw new WorkflowError('Request must use the configured repository and orchestrator issue label.');
     }
-    const digest = requestDigest(request, scenario);
+    const execution = metadata === undefined ? undefined : executionSchema.parse(metadata);
+    if ((this.mode === 'fixture') !== Boolean(execution) || (execution && (
+        scenario !== 'happy' || execution.issue.number !== request.issueNumber || request.classification !== 'engineering'))) {
+      throw new WorkflowError('Invalid execution mode or issue snapshot.');
+    }
+    const digest = execution ? createHash('sha256').update(JSON.stringify({ request, execution })).digest('hex')
+      : requestDigest(request, scenario);
     return this.transaction(async (db) => {
       const existing = async () => (await db.query<Pick<Run, 'id' | 'request_digest'>>(
         'SELECT id, request_digest FROM runs WHERE repository = $1 AND idempotency_key = $2',
@@ -206,9 +228,9 @@ export class Store {
       }
       const id = randomUUID();
       const inserted = await db.query(
-        `INSERT INTO runs (id, repository, issue_number, idempotency_key, request_digest, request, scenario, state)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, 'INTAKE') ON CONFLICT DO NOTHING RETURNING id`,
-        [id, request.repository, request.issueNumber, request.idempotencyKey, digest, request, scenario],
+        `INSERT INTO runs (id, repository, issue_number, idempotency_key, request_digest, request, scenario, state, policy_version)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, 'INTAKE', $8) ON CONFLICT DO NOTHING RETURNING id`,
+        [id, request.repository, request.issueNumber, request.idempotencyKey, digest, request, scenario, execution ? 2 : 1],
       );
       if (!inserted.rowCount) {
         const raced = await existing();
@@ -221,8 +243,11 @@ export class Store {
         throw new WorkflowError('The issue run changed concurrently. Retry the submission.');
       }
       await db.query('INSERT INTO run_budgets (run_id) VALUES ($1)', [id]);
+      if (execution) await db.query('INSERT INTO stage2_runs (run_id, issue_snapshot, base_sha) VALUES ($1, $2, $3)',
+        [id, execution.issue, execution.baseSha]);
       await this.checkpoint(db, id, 0, runnable('INTAKE'));
-      await this.event(db, id, 'submitted', actor, { source: 'local_operator', usageMode, scenario });
+      await this.event(db, id, 'submitted', actor, { source: 'local_operator', usageMode, scenario,
+        ...(execution ? { executionMode: 'fixture', issue: execution.issue, baseSha: execution.baseSha } : {}) });
       return { id, duplicate: false };
     });
   }
@@ -272,19 +297,97 @@ export class Store {
 
   private async permittedEscalation(db: PoolClient, run: Run, state: Extract<State, { kind: 'escalated' }>, budget: Budget) {
     if (!state.retryNode) return state;
-    const reservation = reserveFor({ state: runnable(state.retryNode), scenario: scenarioSchema.parse(run.scenario) }, policy.attemptMs);
+    const reservation = this.reservation(run, { state: runnable(state.retryNode), scenario: scenarioSchema.parse(run.scenario) });
     if (fits(budget, reservation)) {
+      if (run.policy_version === 2) {
+        const usage = await this.fixtureUsage(db, run.id);
+        if (usage.unknown > 0 || usage.tokens + fixtureEstimate.input + fixtureEstimate.outputLimit > budget.token_limit
+          || usage.cost + fixtureCost(fixtureEstimate.input, 0, fixtureEstimate.outputLimit) > fixtureCostLimit) {
+          return { ...state, retryNode: null };
+        }
+      }
       const retried = await db.query('SELECT 1 FROM run_events WHERE run_id = $1 AND type = $2 LIMIT 1', [run.id, 'operator_retry']);
       if (!retried.rowCount) return state;
     }
     return { ...state, retryNode: null };
   }
 
+  private reservation(run: Run, input: Parameters<typeof reserveFor>[0]): Usage {
+    return run.policy_version === 2 ? { tokens: 0, cost: 0, timeMs: this.fixtureAttemptMs } : reserveFor(input, policy.attemptMs);
+  }
+
+  private async execution(db: PoolClient, id: string) {
+    const result = await db.query('SELECT base_sha AS "baseSha", issue_snapshot AS issue FROM stage2_runs WHERE run_id = $1', [id]);
+    return executionSchema.parse(requireRow(result.rows));
+  }
+
+  private async fixtureUsage(db: PoolClient, id: string) {
+    const result = await db.query<{ tokens: number; cost: number; measuredTokens: number; pricedCost: number; unknown: number; settled: number }>(
+      `SELECT COALESCE(sum(input_tokens + COALESCE(output_tokens, output_limit)), 0)::int AS tokens,
+        COALESCE(sum(COALESCE(charged_cost, reserved_cost)), 0)::int AS cost,
+        COALESCE(sum(input_tokens + output_tokens), 0)::int AS "measuredTokens",
+        COALESCE(sum(charged_cost), 0)::int AS "pricedCost",
+        count(*) FILTER (WHERE status = 'unknown')::int AS unknown,
+        count(*) FILTER (WHERE status = 'settled')::int AS settled
+       FROM stage2_requests WHERE run_id = $1`, [id],
+    );
+    return requireRow(result.rows);
+  }
+
+  private async quarantineRequests(db: PoolClient, run: Run, capability?: string) {
+    await db.query('SELECT stage2_quarantine_requests($1, $2, $3)', [run.id, run.lease_epoch, capability]);
+    return (await this.fixtureUsage(db, run.id)).unknown > 0;
+  }
+
+  private async liveClaim(db: PoolClient, claim: Claim) {
+    const run = await this.run(db, claim.id);
+    const current = await db.query(`SELECT 1 FROM runs JOIN run_attempts ON run_attempts.run_id = runs.id
+      WHERE runs.id = $1 AND lease_until > clock_timestamp()
+        AND attempt_number = $2 AND run_attempts.lease_epoch = $3 AND status = 'running'`,
+    [claim.id, claim.attemptNumber, claim.epoch]);
+    if (!claim.execution || run.policy_version !== 2 || run.state_version !== claim.version
+      || run.lease_epoch !== claim.epoch || run.lease_owner !== claim.worker || !current.rowCount) {
+      throw new WorkflowError('Stage 2 attempt is no longer authorized.');
+    }
+    return run;
+  }
+
+  async reserveRequest(claim: Claim, ordinal: number, estimate: unknown) {
+    const { input, outputLimit } = estimateSchema.parse(estimate);
+    const cost = fixtureCost(input, 0, outputLimit);
+    return this.transaction(async (db) => {
+      const run = await this.liveClaim(db, claim);
+      const budget = await this.budget(db, run.id);
+      const usage = await this.fixtureUsage(db, run.id);
+      if (usage.unknown > 0 || usage.tokens + input + outputLimit > budget.token_limit || usage.cost + cost > fixtureCostLimit) {
+        throw new FixtureBudgetError('Stage 2 request exceeds the remaining budget.');
+      }
+      await db.query(`INSERT INTO stage2_requests (run_id, attempt_number, ordinal, input_tokens, output_limit, reserved_cost)
+        VALUES ($1, $2, $3, $4, $5, $6)`, [run.id, claim.attemptNumber, ordinal, input, outputLimit, cost]);
+      await this.event(db, run.id, 'fixture_request_reserved', claim.worker, { ordinal, input, outputLimit, cost, usageMode });
+    });
+  }
+
+  async settleRequest(claim: Claim, ordinal: number, reported: ProviderUsage) {
+    const usage = usageSchema.parse(reported);
+    await this.pool.query('SELECT stage2_settle_request($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)',
+      [claim.id, claim.attemptNumber, ordinal, claim.worker, claim.epoch, claim.version, claim.leaseCapability,
+        usage.input, usage.cached, usage.output, usage.reasoning]);
+  }
+
+  private async observedFixtureTime(db: PoolClient, id: string, attempt: number) {
+    const result = await db.query<{ elapsed: number }>(`SELECT ceil(greatest(0,
+      extract(epoch FROM clock_timestamp() - started_at) * 1000))::double precision AS elapsed
+      FROM run_attempts WHERE run_id = $1 AND attempt_number = $2`, [id, attempt]);
+    return requireRow(result.rows).elapsed;
+  }
+
   async claim(worker: string, runId?: string): Promise<Work> {
+    const version = this.mode === 'fixture' ? 2 : 1;
     return this.transaction(async (db) => {
       const expired = (await db.query<Run>(
         lockedRun + ` WHERE ` + supported + ` AND state = 'WAITING_FOR_CLARIFICATION' AND wait_until <= clock_timestamp()
-        AND ($1::uuid IS NULL OR id = $1) ORDER BY wait_until FOR UPDATE SKIP LOCKED LIMIT 1`, [runId],
+        AND ($1::uuid IS NULL OR id = $1) ORDER BY wait_until FOR UPDATE SKIP LOCKED LIMIT 1`, [runId, version],
       )).rows[0];
       if (expired) {
         await this.advance(db, expired, closed('clarification_expired'), worker, 'clarification_expired', {});
@@ -293,19 +396,25 @@ export class Store {
       const run = (await db.query<Run>(
         lockedRun + ` WHERE ` + supported + ` AND state IN ('INTAKE','PM','ARCHITECT','DEVELOPER','QA_SECURITY')
         AND available_at <= clock_timestamp() AND (lease_until IS NULL OR lease_until <= clock_timestamp())
-        AND ($1::uuid IS NULL OR id = $1) ORDER BY available_at, created_at, id FOR UPDATE SKIP LOCKED LIMIT 1`, [runId],
+        AND ($1::uuid IS NULL OR id = $1) ORDER BY available_at, created_at, id FOR UPDATE SKIP LOCKED LIMIT 1`, [runId, version],
       )).rows[0];
       if (!run) return { kind: 'idle' };
       const state = await this.state(db, run);
       if (state.kind !== 'runnable') throw new Error('Claimed checkpoint is not runnable');
       const budget = await this.budget(db, run.id);
       const input = await this.input(db, run, state, budget);
-      const reservation = reserveFor(input, policy.attemptMs);
+      const reservation = this.reservation(run, input);
       if (run.lease_owner) {
         const attempt = await this.attempt(db, run);
         const charged = { tokens: attempt.reserved_tokens, cost: attempt.reserved_cost, timeMs: attempt.reserved_time_ms };
+        const observedElapsedMs = version === 2 ? await this.observedFixtureTime(db, run.id, attempt.attempt_number) : undefined;
         await this.settle(db, run.id, attempt, charged, 'abandoned', 'lease_expired');
-        await this.event(db, run.id, 'lease_recovered', worker, { attempt: attempt.attempt_number, usageMode, charged });
+        await this.event(db, run.id, 'lease_recovered', worker, { attempt: attempt.attempt_number, usageMode, charged,
+          ...(observedElapsedMs === undefined ? {} : { observedElapsedMs, observation: 'recovery_time_since_claim' }) });
+        if (version === 2 && await this.quarantineRequests(db, run)) {
+          await this.advance(db, run, escalate(state, 'fixture_usage_unresolved'), worker, 'escalated', {});
+          return { kind: 'progress' };
+        }
         const canRetry = fits(await this.budget(db, run.id), reservation);
         if (input.visitAttempt === 2 && canRetry) {
           await this.scheduleRetry(db, run.id, worker, 'lease_expired');
@@ -336,12 +445,26 @@ export class Store {
         [run.id, attemptNumber, run.state_version, epoch, state.node, reservation.tokens, reservation.cost, reservation.timeMs],
       );
       await this.event(db, run.id, 'attempt_claimed', worker, { attempt: attemptNumber, node: state.node, usageMode, reservation });
-      return { kind: 'claim', claim: { ...input, id: run.id, version: run.state_version, epoch, worker, reservation } };
+      const leaseCapability = version === 2 ? requireRow((await db.query<{ capability: string }>(
+        'SELECT stage2_register_lease($1, $2, $3, $4, $5) AS capability',
+        [run.id, attemptNumber, worker, epoch, run.state_version],
+      )).rows).capability : undefined;
+      return { kind: 'claim', claim: { ...input, id: run.id, version: run.state_version, epoch, worker, reservation,
+        attemptNumber, leaseCapability, execution: version === 2 ? await this.execution(db, run.id) : undefined } };
     });
   }
 
-  async finish(claim: Claim, outcome: Outcome, usage: Usage) {
+  async finish(claim: Claim, outcome: Outcome, usage: Usage, evidence?: CandidateEvidence) {
     validatePersistenceText(outcome);
+    try {
+      return await this.finishAttempt(claim, outcome, usage, evidence);
+    } catch (error) {
+      if (!(error instanceof FixtureFinalizeDeadline)) throw error;
+      return this.finishAttempt(claim, { kind: 'blocked', reason: 'fixture_timeout' }, usage);
+    }
+  }
+
+  private async finishAttempt(claim: Claim, outcome: Outcome, usage: Usage, evidence?: CandidateEvidence) {
     return this.transaction(async (db) => {
       const { rows } = await db.query<Run>(
         lockedRun + ' WHERE id = $1 AND state_version = $2 AND lease_epoch = $3 AND lease_owner = $4 FOR UPDATE',
@@ -349,11 +472,45 @@ export class Store {
       );
       const run = rows[0];
       if (!run) return false;
-      const lease = await db.query('SELECT 1 FROM runs WHERE id = $1 AND lease_until > clock_timestamp()', [run.id]);
+      const lease = await db.query<{ lease_until: Date }>('SELECT lease_until FROM runs WHERE id = $1 AND lease_until > clock_timestamp()', [run.id]);
       if (!lease.rowCount) return false;
+      const fixture = run.policy_version === 2;
       const attempt = await this.attempt(db, run);
-      await this.settle(db, run.id, attempt, usage, 'finished', outcome.kind);
-      await this.event(db, run.id, 'attempt_finished', claim.worker, { attempt: attempt.attempt_number, outcome: outcome.kind, usageMode, usage });
+      let observedElapsedMs = usage.timeMs;
+      if (fixture) {
+        observedElapsedMs = Math.max(observedElapsedMs, await this.observedFixtureTime(db, run.id, attempt.attempt_number));
+        if (observedElapsedMs >= attempt.reserved_time_ms) {
+          outcome = { kind: 'blocked', reason: 'fixture_timeout' };
+          evidence = undefined;
+        }
+      }
+      if (fixture && await this.quarantineRequests(db, run, claim.leaseCapability)) {
+        outcome = { kind: 'blocked', reason: 'fixture_usage_unresolved' };
+        evidence = undefined;
+      }
+      if (fixture && outcome.kind === 'qa_pass' &&
+        (evidence?.candidateId !== outcome.candidateId || evidence.checks.length !== 1 ||
+          evidence.checks[0]?.id !== checkId || evidence.checks[0]?.passed !== true)) {
+        outcome = { kind: 'blocked', reason: 'missing_candidate_verification' };
+        evidence = undefined;
+      }
+      const charged = fixture ? { ...usage, timeMs: Math.min(observedElapsedMs, attempt.reserved_time_ms) } : usage;
+      await this.settle(db, run.id, attempt, charged, 'finished', outcome.kind);
+      if (fixture) {
+        observedElapsedMs = Math.max(observedElapsedMs, await this.observedFixtureTime(db, run.id, attempt.attempt_number));
+        const chargedTime = Math.min(observedElapsedMs, attempt.reserved_time_ms);
+        if (chargedTime > charged.timeMs) {
+          await db.query('UPDATE run_attempts SET charged_time_ms = $3 WHERE run_id = $1 AND attempt_number = $2',
+            [run.id, attempt.attempt_number, chargedTime]);
+          await db.query('UPDATE run_budgets SET time_charged_ms = time_charged_ms + $2 WHERE run_id = $1',
+            [run.id, chargedTime - charged.timeMs]);
+          charged.timeMs = chargedTime;
+        }
+      }
+      await this.event(db, run.id, 'attempt_finished', claim.worker, {
+        attempt: attempt.attempt_number, outcome: outcome.kind, usageMode, usage: charged,
+        ...(fixture ? { observedElapsedMs, chargedTimeMs: charged.timeMs } : {}),
+      });
       const budget = await this.budget(db, run.id);
       if (outcome.kind === 'transient' && claim.visitAttempt === 1) {
         if (fits(budget, claim.reservation)) {
@@ -364,12 +521,17 @@ export class Store {
         return true;
       }
       const next = transition(claim.state, outcome, { questionId: randomUUID(), rounds: run.clarification_rounds,
-        repairAvailable: budget.repairs_used < budget.repair_limit });
+        repairAvailable: budget.repairs_used < budget.repair_limit, allowPmClarification: run.policy_version === 2 });
       const repairing = outcome.kind === 'qa_repair' && next.kind === 'runnable' && next.node === 'DEVELOPER';
       if (repairing) await db.query('UPDATE run_budgets SET repairs_used = repairs_used + 1 WHERE run_id = $1', [run.id]);
       await this.advance(db, run, next, claim.worker,
         repairing ? 'qa_repair_scheduled' : next.kind === 'escalated' ? 'escalated' : 'transition',
-        { outcome: outcome.kind, usageMode }, claim.state.node);
+        { outcome: outcome.kind, usageMode, ...(evidence ? { verification: evidence } : {}) }, claim.state.node);
+      if (fixture && outcome.kind !== 'blocked') {
+        const elapsed = await this.observedFixtureTime(db, run.id, attempt.attempt_number);
+        const leaseExpired = await db.query('SELECT $1::timestamptz <= clock_timestamp() AS expired', [requireRow(lease.rows).lease_until]);
+        if (elapsed >= attempt.reserved_time_ms || requireRow(leaseExpired.rows).expired) throw new FixtureFinalizeDeadline();
+      }
       return true;
     });
   }
@@ -412,11 +574,15 @@ export class Store {
       const { scenario, state_version, wait_until, clarification_rounds, lease_owner } = run;
       const current = await this.state(db, run);
       const state = current.kind === 'escalated' ? await this.permittedEscalation(db, run, current, budget) : current;
-      return { id, scenario, state_version, wait_until, clarification_rounds, lease_owner, state,
+      const fixture = run.policy_version === 2 ? {
+        executionMode: 'fixture', execution: await this.execution(db, id), fixtureUsage: await this.fixtureUsage(db, id),
+      } : {};
+      return { id, scenario, state_version, wait_until, clarification_rounds, lease_owner, state, ...fixture,
         usageMode, remaining: {
           attempts: budget.attempt_limit - budget.attempts_used, repairs: budget.repair_limit - budget.repairs_used,
-          tokens: budget.token_limit - budget.tokens_charged - budget.tokens_reserved,
-          costMicrodollars: budget.cost_limit - budget.cost_charged - budget.cost_reserved,
+          tokens: budget.token_limit - (fixture.fixtureUsage?.tokens ?? budget.tokens_charged + budget.tokens_reserved),
+          costMicrodollars: fixture.fixtureUsage ? fixtureCostLimit - fixture.fixtureUsage.cost
+            : budget.cost_limit - budget.cost_charged - budget.cost_reserved,
           executionMs: budget.time_limit_ms - budget.time_charged_ms - budget.time_reserved_ms,
         }, budget };
     });

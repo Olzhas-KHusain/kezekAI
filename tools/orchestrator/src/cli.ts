@@ -1,21 +1,26 @@
 import { open } from 'node:fs/promises';
 import { userInfo } from 'node:os';
 import { parseArgs, type ParseArgsConfig } from 'node:util';
+import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import { answerSchema, MAX_INPUT_BYTES, reasonSchema, requestSchema, scenarioSchema } from './request.js';
 import { localPool, Store, WorkflowError } from './store.js';
 import { runWorker } from './worker.js';
+import { requireFixture } from './stage2/adapters.js';
+import { readIssue } from './stage2/github.js';
+import { FixtureWorkspace } from './stage2/workspace.js';
 
 const help = `Usage:
   orchestrator start --request <json-file> --scenario <name>
+  orchestrator start-fixture --request <json-file> --workspace-root <private-dir>
   orchestrator status <id> [--json]
   orchestrator events <id> [--after <sequence>] [--json]
   orchestrator resume <id> --version <n> --question <uuid> --answer <json-file>
   orchestrator resume <id> --version <n> --decision retry|close --reason <text>
-  orchestrator worker [--once] [--run <id>]
-Stage 1 uses simulated adapters and costs.`;
+  orchestrator worker [--once] [--run <id>] [--mode fixture --workspace-root <private-dir>]
+All execution and usage are simulated. Live execution is disabled.`;
 
-const commands = ['start', 'status', 'events', 'resume', 'worker'] as const;
+const commands = ['start', 'start-fixture', 'status', 'events', 'resume', 'worker'] as const;
 const flag = { type: 'boolean' } as const;
 const argument = { type: 'string' } as const;
 const integer = z.string().regex(/^[0-9]+$/).transform(Number).pipe(z.number().int().min(0).max(2_147_483_647));
@@ -54,6 +59,16 @@ async function readJson(path: string | undefined) {
 }
 
 const print = (value: unknown, compact = false) => console.log(JSON.stringify(value, null, compact ? undefined : 2));
+const repositoryRoot = fileURLToPath(new URL('../../../../', import.meta.url));
+
+async function openWorkspace(path: string | undefined) {
+  if (!path) throw new WorkflowError('Provide an existing private --workspace-root outside the checkout.');
+  try {
+    return await FixtureWorkspace.open(repositoryRoot, path);
+  } catch {
+    throw new WorkflowError('Provide an existing private --workspace-root outside the checkout.');
+  }
+}
 
 async function main([command, ...args]: string[]) {
   const adminEnvironment = ['ORCHESTRATOR_SETUP_PASSWORD', 'ORCHESTRATOR_SETUP_DATABASE_URL',
@@ -77,15 +92,35 @@ async function main([command, ...args]: string[]) {
       print(await store.start(request, scenario, actor), true);
       return;
     }
+    if (name === 'start-fixture') {
+      const { values } = options({ args, options: { request: argument, 'workspace-root': argument } });
+      const request = validate(requestSchema, await readJson(values.request), 'Invalid request fields.');
+      const workspace = await openWorkspace(values['workspace-root']);
+      const baseSha = workspace.baseSha();
+      const issue = await readIssue(request).catch(() => {
+        throw new WorkflowError('GitHub issue could not be verified for read-only intake.');
+      });
+      print(await new Store(pool, 'fixture').start(request, 'happy', actor, { baseSha, issue }), true);
+      return;
+    }
     if (name === 'worker') {
-      const { values } = options({ args, options: { once: flag, run: argument } });
+      const { values } = options({ args, options: { once: flag, run: argument, mode: argument, 'workspace-root': argument } });
       const runId = validate(z.uuid().optional(), values.run, 'Provide a valid --run UUID.');
+      if (values.mode !== undefined) requireFixture(values.mode);
+      if (values.mode && !runId) throw new WorkflowError('Fixture workers must target one approved --run.');
+      if (!values.mode && values['workspace-root']) throw new WorkflowError('--workspace-root requires fixture mode.');
+      const fixture = values.mode ? await openWorkspace(values['workspace-root']) : undefined;
       const shutdown = new AbortController();
       const stop = () => shutdown.abort();
       process.once('SIGTERM', stop);
       process.once('SIGINT', stop);
       try {
-        await runWorker(store, { once: values.once ?? false, shutdown: shutdown.signal, runId });
+        await runWorker(fixture ? new Store(pool, 'fixture') : store, { once: values.once ?? false, shutdown: shutdown.signal, runId,
+          fixture, verifyIssue: fixture ? async (claim) => {
+            const current = await readIssue(claim.request);
+            return current.id === claim.execution?.issue.id && current.updatedAt === claim.execution.issue.updatedAt
+              && current.digest === claim.execution.issue.digest;
+          } : undefined });
       } finally {
         process.removeListener('SIGTERM', stop);
         process.removeListener('SIGINT', stop);

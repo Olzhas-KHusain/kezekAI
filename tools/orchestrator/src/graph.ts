@@ -62,12 +62,14 @@ export const parseAgentResult = (value: unknown) => agentResult.safeParse(value)
 export type Outcome = ReturnType<typeof intake> | z.infer<typeof agentResult> | { kind: 'malformed' };
 
 export function transition(
-  current: Runnable, outcome: Outcome, options: { questionId: string; rounds: number; repairAvailable: boolean },
+  current: Runnable, outcome: Outcome, options: {
+    questionId: string; rounds: number; repairAvailable: boolean; allowPmClarification?: boolean;
+  },
 ): State {
   const { node, context } = current;
   if (outcome.kind === 'blocked') return escalate(current, outcome.reason);
   if (outcome.kind === 'transient') return escalate(current, outcome.reason, true);
-  if (outcome.kind === 'clarify' && (node === 'INTAKE' || node === 'ARCHITECT')) {
+  if (outcome.kind === 'clarify' && (node === 'INTAKE' || node === 'ARCHITECT' || (node === 'PM' && options.allowPmClarification))) {
     if (options.rounds >= policy.clarificationRounds) return escalate(current, 'clarification_limit');
     return { kind: 'clarification', questionId: options.questionId, fields: [...outcome.fields], context };
   }

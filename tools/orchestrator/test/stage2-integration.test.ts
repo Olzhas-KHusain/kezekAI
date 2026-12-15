@@ -1,0 +1,304 @@
+import assert from 'node:assert/strict';
+import { randomInt, randomUUID } from 'node:crypto';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { after, before, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { setTimeout as delay } from 'node:timers/promises';
+import { requestSchema } from '../src/request.js';
+import { readIssue } from '../src/stage2/github.js';
+import { FixtureWorkspace } from '../src/stage2/workspace.js';
+import { localPool, Store, type Claim } from '../src/store.js';
+import { runWorker } from '../src/worker.js';
+
+const url = process.env.ORCHESTRATOR_TEST_DATABASE_URL;
+if (!url || new URL(url).pathname !== '/kezekai_orchestrator_test') throw new Error('Use a disposable Stage 1 and Stage 2 test database.');
+const pool = localPool(url);
+const store = new Store(pool, 'fixture');
+const legacy = new Store(pool);
+const source = fileURLToPath(new URL('../../../../', import.meta.url));
+let scratch: string;
+let workspace: FixtureWorkspace;
+
+before(async () => {
+  assert.equal(Math.floor(Number((await pool.query('SHOW server_version_num')).rows[0].server_version_num) / 10_000), 17);
+  scratch = await mkdtemp(join(tmpdir(), 'kezekai-stage2-db-'));
+  workspace = await FixtureWorkspace.open(source, scratch);
+});
+after(async () => {
+  await pool.end();
+  if (scratch) await rm(scratch, { recursive: true, force: true });
+});
+
+const actor = 'integration:stage2';
+const zero = { tokens: 0, cost: 0, timeMs: 1 };
+const usage = { input: 60, cached: 10, output: 20, reasoning: 5 };
+async function start() {
+  const request = requestSchema.parse({ repository: 'Olzhas-KHusain/kezekAI', issueNumber: randomInt(100_000, 2_147_483_647),
+    idempotencyKey: randomUUID(), labels: ['orchestrator'], classification: 'engineering', title: 'Simulation',
+    summary: 'Approved fixture', desiredOutcome: 'Verify fixture execution', acceptanceCriteria: ['Candidate is verified'] });
+  const issue = await readIssue(request, async () => Response.json({
+    id: request.issueNumber, number: request.issueNumber, state: 'open', updated_at: '2026-12-14T00:00:00Z',
+    labels: [{ name: 'orchestrator' }], title: request.title, body: null,
+    repository_url: 'https://api.github.com/repos/Olzhas-KHusain/kezekAI',
+  }));
+  return store.start(request, 'happy', actor, { issue, baseSha: workspace.baseSha() });
+}
+
+async function tick(runId: string, options: { verifyIssue?: (claim: Claim) => Promise<boolean> } = {}) {
+  await runWorker(store, { once: true, runId, fixture: workspace, shutdown: new AbortController().signal, ...options });
+}
+
+async function claimPm(id: string) {
+  await tick(id);
+  const claimed = await store.claim(randomUUID(), id);
+  if (claimed.kind !== 'claim') throw new Error('Expected a fixture claim.');
+  assert.equal(claimed.claim.state.node, 'PM');
+  return claimed.claim;
+}
+
+test('full fixture run preserves Stage 1 isolation and repairs a failed independent check on a new tree', async (t) => {
+  const { id } = await start();
+  assert.deepEqual(await legacy.claim(randomUUID(), id), { kind: 'idle' });
+  for (let step = 0; step < 10; step++) {
+    if ((await store.status(id)).state.kind !== 'runnable') break;
+    await tick(id);
+  }
+  const status = await legacy.status(id);
+  assert.equal(status.state.kind, 'completed');
+  assert.equal(status.executionMode, 'fixture');
+  assert.equal(status.usageMode, 'simulated');
+  assert.deepEqual(status.fixtureUsage, { tokens: 480, cost: 1620, measuredTokens: 480, pricedCost: 1620, unknown: 0, settled: 6 });
+  assert.equal(status.budget.tokens_charged, 0);
+  assert.equal(status.remaining.tokens, 19_520);
+  assert.equal(status.budget.repairs_used, 1);
+  const events = await store.events(id, 0);
+  const repair = events.find(({ type }) => type === 'qa_repair_scheduled');
+  const complete = events.at(-1);
+  assert.equal(repair?.details.verification.checks[0].passed, false);
+  assert.equal(complete?.details.verification.checks[0].passed, true);
+  assert.notEqual(repair?.details.verification.candidateId, complete?.details.verification.candidateId);
+  t.diagnostic(JSON.stringify({ id, tree: complete?.details.verification.candidateId, usageMode: status.usageMode,
+    tokens: status.fixtureUsage?.measuredTokens, costMicrodollars: status.fixtureUsage?.pricedCost }));
+});
+
+test('fixture request admission independently enforces token and cost ceilings without dispatch', async () => {
+  const { id } = await start();
+  const claim = await claimPm(id);
+  await assert.rejects(store.reserveRequest(claim, 1, { input: 20_000, outputLimit: 1 }), /remaining budget/);
+  await assert.rejects(store.reserveRequest(claim, 1, { input: 1, outputLimit: 14_000 }), /remaining budget/);
+  await assert.rejects(pool.query(`INSERT INTO stage2_requests
+    (run_id, attempt_number, ordinal, input_tokens, output_limit, reserved_cost)
+    VALUES ($1, $2, 1, 20000, 1, 40008)`, [id, claim.attemptNumber]), { code: '23514' });
+  assert.equal((await pool.query('SELECT count(*)::int AS total FROM stage2_requests WHERE run_id = $1', [id])).rows[0].total, 0);
+});
+
+test('concurrent budget reservations are serialized and duplicate dispatch and settlement are rejected', async () => {
+  const { id } = await start();
+  const claim = await claimPm(id);
+  const estimate = { input: 9000, outputLimit: 1200 };
+  const results = await Promise.allSettled([store.reserveRequest(claim, 1, estimate), store.reserveRequest(claim, 2, estimate)]);
+  assert.equal(results.filter(({ status }) => status === 'fulfilled').length, 1);
+  const ordinal = results.findIndex(({ status }) => status === 'fulfilled') + 1;
+  await assert.rejects(store.reserveRequest(claim, ordinal, { input: 1, outputLimit: 1 }), { code: '23505' });
+  await assert.rejects(store.settleRequest(claim, ordinal, usage), /cannot be settled/);
+  await store.settleRequest(claim, ordinal, { ...usage, input: 9000 });
+  await assert.rejects(store.settleRequest(claim, ordinal, { ...usage, input: 9000 }), /cannot be settled/);
+  await assert.rejects(pool.query('UPDATE stage2_requests SET charged_cost = 0 WHERE run_id = $1', [id]), { code: '42501' });
+});
+
+test('expired fixture dispatch retains the reservation, rejects stale usage, and escalates without replay', async () => {
+  const { id } = await start();
+  const claim = await claimPm(id);
+  await store.reserveRequest(claim, 1, { input: 60, outputLimit: 40 });
+  await pool.query("UPDATE runs SET lease_until = clock_timestamp() - interval '1 second' WHERE id = $1", [id]);
+  assert.equal((await store.claim(randomUUID(), id)).kind, 'progress');
+  await assert.rejects(store.settleRequest(claim, 1, usage), /no longer authorized/);
+  assert.equal(await store.finish(claim, { kind: 'blocked', reason: 'stale' }, zero), false);
+  const status = await store.status(id);
+  assert.equal(status.state.kind, 'escalated');
+  if (status.state.kind !== 'escalated') throw new Error('Expected escalation.');
+  assert.equal(status.state.retryNode, null);
+  assert.equal(status.state.reason, 'fixture_usage_unresolved');
+  assert.deepEqual(status.fixtureUsage, { tokens: 100, cost: 440, measuredTokens: 0, pricedCost: 0, unknown: 1, settled: 0 });
+  assert.equal((await store.claim(randomUUID(), id)).kind, 'idle');
+});
+
+test('expired fixture attempt without a dispatch can retry safely', async () => {
+  const { id } = await start();
+  const claim = await claimPm(id);
+  await pool.query("UPDATE runs SET lease_until = clock_timestamp() - interval '1 second' WHERE id = $1", [id]);
+  assert.equal((await store.claim(randomUUID(), id)).kind, 'progress');
+  await pool.query('UPDATE runs SET available_at = clock_timestamp() WHERE id = $1', [id]);
+  const next = await store.claim(randomUUID(), id);
+  if (next.kind !== 'claim') throw new Error('Expected a replacement attempt.');
+  assert.equal(next.claim.epoch, claim.epoch + 1);
+  await assert.rejects(store.reserveRequest(claim, 1, { input: 60, outputLimit: 40 }), /no longer authorized/);
+});
+
+test('recovery records an abandoned attempt older than the 32-bit millisecond limit', async () => {
+  const { id } = await start();
+  const worker = randomUUID();
+  const db = await pool.connect();
+  try {
+    await db.query('BEGIN');
+    // Seed the historical claim without changing an immutable attempt timestamp.
+    await db.query(`UPDATE runs SET lease_owner = $2, lease_epoch = 1,
+      lease_until = clock_timestamp() + interval '45 seconds' WHERE id = $1`, [id, worker]);
+    await db.query('UPDATE run_budgets SET attempts_used = 1, time_reserved_ms = 30000 WHERE run_id = $1', [id]);
+    await db.query(`INSERT INTO run_attempts (run_id, attempt_number, state_version, lease_epoch, node, status,
+      reserved_tokens, reserved_cost, reserved_time_ms, started_at)
+      VALUES ($1, 1, 0, 1, 'INTAKE', 'running', 0, 0, 30000, clock_timestamp() - interval '720 hours')`, [id]);
+    await db.query('SELECT stage2_register_lease($1, 1, $2, 1, 0)', [id, worker]);
+    await db.query("UPDATE runs SET lease_until = clock_timestamp() - interval '1 second' WHERE id = $1", [id]);
+    await db.query('COMMIT');
+  } finally {
+    await db.query('ROLLBACK');
+    db.release();
+  }
+
+  assert.equal((await store.claim(randomUUID(), id)).kind, 'progress');
+  const events = await store.events(id, 0);
+  const recovery = events.find(({ type }) => type === 'lease_recovered');
+  assert.ok(Number.isSafeInteger(recovery?.details.observedElapsedMs));
+  assert.ok(recovery.details.observedElapsedMs >= 2_592_000_000);
+  assert.equal(recovery.details.charged.timeMs, 30_000);
+  assert.ok(events.some(({ type }) => type === 'retry_scheduled'));
+  const result = await pool.query('SELECT status, charged_time_ms FROM run_attempts WHERE run_id = $1', [id]);
+  assert.deepEqual(result.rows, [{ status: 'abandoned', charged_time_ms: 30_000 }]);
+  assert.equal((await store.status(id)).budget.time_reserved_ms, 0);
+});
+
+test('changed issue scope is blocked before any provider reservation and snapshots have no update grant', async () => {
+  const { id } = await start();
+  await tick(id);
+  await tick(id, { verifyIssue: async () => false });
+  const status = await store.status(id);
+  assert.equal(status.fixtureUsage?.tokens, 0);
+  if (status.state.kind !== 'escalated') throw new Error('Expected escalation.');
+  assert.equal(status.state.reason, 'issue_snapshot_changed');
+  await assert.rejects(pool.query('UPDATE stage2_runs SET base_sha = $2 WHERE run_id = $1', [id, '0'.repeat(40)]), { code: '42501' });
+  await assert.rejects(pool.query('UPDATE runs SET policy_version = 1 WHERE id = $1', [id]), { code: '42501' });
+});
+
+test('a QA verdict alone cannot complete a fixture candidate', async () => {
+  const { id } = await start();
+  for (let step = 0; step < 4; step++) await tick(id);
+  const work = await store.claim(randomUUID(), id);
+  if (work.kind !== 'claim' || !work.claim.state.context.candidateId) throw new Error('Expected a QA candidate.');
+  assert.equal(work.claim.state.node, 'QA_SECURITY');
+  await store.finish(work.claim, { kind: 'qa_pass', candidateId: work.claim.state.context.candidateId }, zero);
+  const state = (await store.status(id)).state;
+  if (state.kind !== 'escalated') throw new Error('Expected escalation.');
+  assert.equal(state.reason, 'missing_candidate_verification');
+});
+
+test('an expired reservation cannot be settled by raw runtime-role SQL or gain a settlement audit', async () => {
+  const { id } = await start();
+  const claim = await claimPm(id);
+  await store.reserveRequest(claim, 1, { input: 60, outputLimit: 40 });
+  await pool.query("UPDATE runs SET lease_until = clock_timestamp() - interval '1 second' WHERE id = $1", [id]);
+  await assert.rejects(pool.query(`UPDATE stage2_requests SET status = 'settled', cached_tokens = 10,
+    output_tokens = 20, reasoning_tokens = 5, charged_cost = 270 WHERE run_id = $1`, [id]), { code: '42501' });
+  await assert.rejects(store.settleRequest(claim, 1, usage), { code: '42501' });
+  await assert.rejects(pool.query("UPDATE runs SET lease_until = clock_timestamp() + interval '30 seconds' WHERE id = $1", [id]),
+    { code: '23514' });
+  const result = await pool.query('SELECT status FROM stage2_requests WHERE run_id = $1', [id]);
+  assert.equal(result.rows[0].status, 'in_flight');
+  assert.ok(!(await store.events(id, 0)).some(({ type }) => type === 'fixture_request_settled'));
+});
+
+test('settlement requires the private capability and matching owner and epoch, and PostgreSQL writes the audit', async () => {
+  const { id } = await start();
+  const claim = await claimPm(id);
+  await store.reserveRequest(claim, 1, { input: 60, outputLimit: 40 });
+  await assert.rejects(pool.query('SELECT capability FROM stage2_leases WHERE run_id = $1', [id]), { code: '42501' });
+  await assert.rejects(store.settleRequest({ ...claim, leaseCapability: randomUUID() }, 1, usage), { code: '42501' });
+  await assert.rejects(store.settleRequest({ ...claim, worker: randomUUID() }, 1, usage), { code: '42501' });
+  await assert.rejects(store.settleRequest({ ...claim, epoch: claim.epoch + 1 }, 1, usage), { code: '42501' });
+  await assert.rejects(pool.query(`INSERT INTO run_events (run_id, sequence, state_version, type, actor, details)
+    VALUES ($1, 999, $2, 'fixture_request_settled', $3, '{}')`, [id, claim.version, claim.worker]), { code: '42501' });
+  await store.settleRequest(claim, 1, usage);
+  const audit = (await store.events(id, 0)).filter(({ type }) => type === 'fixture_request_settled');
+  assert.equal(audit.length, 1);
+  assert.equal(audit[0].actor, claim.worker);
+  assert.equal(audit[0].details.epoch, claim.epoch);
+  assert.equal(audit[0].details.attempt, claim.attemptNumber);
+  assert.equal(audit[0].details.cost, 270);
+});
+
+test('settlement rechecks expiry after waiting for the run lock and writes no usage or audit', async () => {
+  const { id } = await start();
+  await tick(id);
+  const shortStore = new Store(pool, 'fixture', 500);
+  const work = await shortStore.claim(randomUUID(), id);
+  if (work.kind !== 'claim') throw new Error('Expected a fixture claim.');
+  const { claim } = work;
+  await shortStore.reserveRequest(claim, 1, { input: 60, outputLimit: 40 });
+  const locker = await pool.connect();
+  try {
+    await locker.query('BEGIN');
+    await locker.query('SELECT id FROM runs WHERE id = $1 FOR UPDATE', [id]);
+    const rejection = assert.rejects(shortStore.settleRequest(claim, 1, usage), { code: '42501' });
+    await delay(650);
+    await locker.query('ROLLBACK');
+    await rejection;
+  } finally {
+    await locker.query('ROLLBACK');
+    locker.release();
+  }
+  assert.equal((await pool.query('SELECT status FROM stage2_requests WHERE run_id = $1', [id])).rows[0].status, 'in_flight');
+  assert.ok(!(await store.events(id, 0)).some(({ type }) => type === 'fixture_request_settled'));
+});
+
+test('a fixture result returned after settlement crosses the step deadline reports full elapsed time', async (t) => {
+  const { id } = await start();
+  await tick(id);
+  const claim = store.claim.bind(store);
+  t.mock.method(store, 'claim', async (worker: string, runId: string) => {
+    const work = await claim(worker, runId);
+    if (work.kind === 'claim') work.claim.reservation.timeMs = 150;
+    return work;
+  });
+  const settle = store.settleRequest.bind(store);
+  t.mock.method(store, 'settleRequest', async (...args: Parameters<typeof settle>) => {
+    await settle(...args);
+    await delay(250);
+  });
+  await tick(id);
+  const final = await store.status(id);
+  assert.equal(final.state.kind, 'escalated');
+  if (final.state.kind !== 'escalated') throw new Error('Expected timeout escalation.');
+  assert.equal(final.state.reason, 'fixture_timeout');
+  assert.equal(final.fixtureUsage?.settled, 1);
+  const event = (await store.events(id, 0)).findLast(({ type }) => type === 'attempt_finished');
+  assert.ok(event?.details.observedElapsedMs >= 250);
+});
+
+test('finalization that crosses the database deadline rolls back success and reports charged and observed time', async () => {
+  const { id } = await start();
+  await tick(id);
+  const shortStore = new Store(pool, 'fixture', 500);
+  const work = await shortStore.claim(randomUUID(), id);
+  if (work.kind !== 'claim') throw new Error('Expected a fixture claim.');
+  const locker = await pool.connect();
+  try {
+    await locker.query('BEGIN');
+    await locker.query('SELECT run_id FROM run_budgets WHERE run_id = $1 FOR UPDATE', [id]);
+    const finished = shortStore.finish(work.claim, { kind: 'pm', scope: 'Fixture', criteria: ['Verified'] }, zero);
+    await delay(650);
+    await locker.query('ROLLBACK');
+    assert.equal(await finished, true);
+  } finally {
+    await locker.query('ROLLBACK');
+    locker.release();
+  }
+  const state = (await store.status(id)).state;
+  assert.deepEqual(state, { kind: 'escalated', reason: 'fixture_timeout', retryNode: null, context: {} });
+  const events = await store.events(id, 0);
+  assert.ok(!events.some(({ details }) => details.to === 'ARCHITECT'));
+  const event = events.findLast(({ type }) => type === 'attempt_finished');
+  assert.ok(event?.details.observedElapsedMs >= 650);
+  assert.equal(event.details.chargedTimeMs, 500);
+});

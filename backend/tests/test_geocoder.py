@@ -33,7 +33,7 @@ def test_geocoder_matches_directory_city(monkeypatch):
         seen.update(url=url, params=params, timeout=timeout)
         return _response(
             200,
-            {"items": [{"adm_div": [{"type": "city", "name": city["name"]}]}]},
+            {"result": {"items": [{"adm_div": [{"type": "city", "name": city["name"]}]}]}},
         )
 
     monkeypatch.setattr(settings, "twogis_api_key", "test-2gis-key")

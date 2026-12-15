@@ -92,7 +92,7 @@ def reverse_city(lat: float, lon: float) -> str | None:
         data = response.json()
     except (httpx.HTTPError, ValueError) as exc:
         raise GeocoderError("Геокодер недоступен") from exc
-    items = data.get("items") if isinstance(data, dict) else None
+    items = data.get("result", {}).get("items") if isinstance(data, dict) else None
     if not items:
         return None
     adm_div = items[0].get("adm_div") if isinstance(items[0], dict) else None

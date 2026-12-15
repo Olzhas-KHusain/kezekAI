@@ -30,6 +30,9 @@ def validate_response(response):
     definition = operation["responses"][status]
     if "$ref" in definition:
         definition = spec["components"]["responses"][definition["$ref"].split("/")[-1]]
+    if "application/json" not in definition.get("content", {}):
+        # Binary responses such as the company photo carry no JSON schema.
+        return
     schema = definition["content"]["application/json"]["schema"]
     validator = Draft202012Validator({"components": spec["components"], **schema})
     for error in validator.iter_errors(response.json()):

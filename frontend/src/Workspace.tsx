@@ -16,6 +16,7 @@ import { Catalog } from './features/public/Catalog'
 import { PublicBooking } from './features/public/PublicBooking'
 import { CompanyProfile } from './features/public/CompanyProfile'
 import { PaymentSimulator } from './features/payments/PaymentSimulator'
+import { ChatPage } from './features/chat/ChatPage'
 
 export function Workspace() {
   const { t } = useI18n()
@@ -76,6 +77,7 @@ export function Workspace() {
           {user ? (
             <>
               <a href="/">{t('nav.catalog')}</a>
+              <a href="/chat">{t('chat.title')}</a>
               <a href="/account">{user.name}</a>
               {user.role === 'admin' && <a href="/my-bookings">{t('nav.myBookings')}</a>}
               <button className="link" onClick={logout}>
@@ -93,10 +95,16 @@ export function Workspace() {
       </header>
       <main>
         <ErrorBox error={error} />
-        {user && user.role !== 'employee' && !slug && !payment && !catalog && !company && (
-          <NotificationSettings />
+        {user &&
+          user.role !== 'employee' &&
+          !slug &&
+          !payment &&
+          !catalog &&
+          !company &&
+          path !== '/chat' && <NotificationSettings />}
+        {user && !slug && !payment && !catalog && !company && path !== '/chat' && (
+          <AccountSettings user={user} />
         )}
-        {user && !slug && !payment && !catalog && !company && <AccountSettings user={user} />}
         {payment ? (
           <PaymentSimulator id={payment} />
         ) : company ? (
@@ -105,6 +113,8 @@ export function Workspace() {
           <PublicBooking slug={slug} user={user} done={set} />
         ) : catalog ? (
           <Catalog />
+        ) : path === '/chat' && user ? (
+          <ChatPage user={user} />
         ) : path === '/my-bookings' && user?.role !== 'employee' ? (
           <CustomerPage />
         ) : user?.role === 'admin' ? (

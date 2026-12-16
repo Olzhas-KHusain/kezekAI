@@ -69,6 +69,37 @@ class SessionView(BaseModel):
     user: UserView
 
 
+class ChatStartInput(Input):
+    user_id: UUID
+
+
+class ChatMessageInput(Input):
+    body: str = Field(min_length=1, max_length=4000)
+
+
+class ChatUserView(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: UUID
+    name: str
+    role: str
+
+
+class ChatConversationView(BaseModel):
+    id: UUID
+    user: ChatUserView
+    last_message: str | None
+    last_message_at: datetime | None
+    unread_count: int
+
+
+class ChatMessageView(BaseModel):
+    id: UUID
+    sender_id: UUID
+    body: str
+    created_at: datetime
+    read_at: datetime | None
+
+
 class AddonInput(Input):
     name: str = Field(min_length=1, max_length=160)
     price_kzt: int = Field(ge=0, le=10**12, strict=True)

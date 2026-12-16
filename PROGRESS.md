@@ -1,5 +1,13 @@
 # Project Progress
 
+## 17 декабря 2026 — чат между пользователями ([Issue #131](https://github.com/Olzhas-KHusain/kezekAI/issues/131))
+
+Добавлен личный чат между любыми активными пользователями KezekAI: поиск пользователя по имени или почте, список диалогов, непрочитанные сообщения и отметка о прочтении. Новый диалог создаётся в `chat_conversations`, сообщения хранятся в `chat_messages` (миграция `019_chat`). API: `/chat/users`, `/chat/conversations`, `/chat/conversations/{id}/messages`. В интерфейсе появился раздел `/chat` в шапке для всех ролей.
+
+При новом сообщении получателю ставится уведомление в `chat_notifications`, если у него подключён Telegram. `telegram_worker` отправляет только «Новое сообщение от {name} в KezekAI…» без текста сообщения, на языке уведомлений пользователя; отписка `/stop` пропускает ожидающие уведомления чата. Тексты на ru/kk/en.
+
+Проверки: backend pytest — `test_chat.py`, `test_contract.py`, `test_migrations.py`, `test_telegram.py` (20 passed, 2 warnings); `npm --prefix frontend run typegen`, `typecheck`, `build` — успешно; `git diff --check`.
+
 ## 17 декабря 2026 — Product Analytics и проверка [#130](https://github.com/Olzhas-KHusain/kezekAI/issues/130)
 
 Реализованы page_view, booking_started и user_active, подписанная cookie посетителя, привязка регистраций и записей после commit, отметки создания и первой публикации без подстановки дат для старых строк. В [отчёте](backend/app/product_analytics.py) три последовательные воронки, acquisition, activation, engagement, точные D1/D7/D14/D30 и отдельное окно D7–14. У Pricing сохранён протокол #102. [Проверка, команды и ограничения](docs/product/analytics-verification.md) · [Метрики](docs/product/analytics.md) · [События](docs/product/analytics-events.md).
@@ -58,8 +66,8 @@ TDD применён к API и расчётам, systematic-debugging — к о�
 Применены tdd (сначала падающие сценарии API и мобильного экрана), frontend-design (сравнение цен, существующая тема и три языка), role-access (изоляция от кабинетов, агрегаты через CLI), verification-before-completion (повторные проверки). В отдельной PostgreSQL 16 выполнен `python -m pytest -q --tb=short` — 109 passed, два предупреждения зависимостей. `alembic heads` — единственная 016_pricing. `npm --prefix frontend run typegen`, `npm --prefix frontend run typecheck`, `npm --prefix frontend run build` прошли. `npm run e2e -- pricing` из frontend на локальном Vite с Chromium и подставным API — 2 passed. Проверка квалификации использует подставную отправку письма и тестовые данные.
 
 - **Last updated:** 2026-12-16 (Asia/Almaty)
-- **Active issue:** нет (Issue #116 и #120 закрыты)
-- **Working branch:** `main`
+- **Active issue:** [#131 — Чат между пользователями](https://github.com/Olzhas-KHusain/kezekAI/issues/131)
+- **Working branch:** `feature/131-user-chat`
 - **Deadline:** 2026-12-17 23:59 Asia/Almaty (UTC+5)
 
 ## 16 декабря 2026 — аудит проекта ([Issue #113](https://github.com/Olzhas-KHusain/kezekAI/issues/113))

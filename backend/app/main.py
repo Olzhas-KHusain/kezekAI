@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app import analytics, pricing
-from app.api import admin, auth, bookings, early_slot, employee, public, telegram, whatsapp
+from app.api import admin, auth, bookings, chat, early_slot, employee, public, telegram, whatsapp
 from app.api import payments as payments_api
 from app.config import settings
 from app.db import engine, initialize_database
@@ -47,6 +47,7 @@ app.include_router(telegram.router, prefix=API_PREFIX)
 app.include_router(auth.router, prefix=API_PREFIX)
 app.include_router(public.router, prefix=API_PREFIX)
 app.include_router(bookings.router, prefix=API_PREFIX)
+app.include_router(chat.router, prefix=API_PREFIX)
 app.include_router(early_slot.router, prefix=API_PREFIX)
 app.include_router(payments_api.router, prefix=API_PREFIX)
 if settings.payments_fake_enabled:

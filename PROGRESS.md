@@ -431,3 +431,12 @@ Telegram заменён записью событий и адаптером What
 - Заявка вручную перенесена в [локальный JSON-снимок](tools/mobile_intake/fixtures/issue-81.json). `validate` завершился с кодом 0, `run` без одобрения — с кодом 4. После явного одобрения SHA-256 локальный запуск завершился с кодом 0 и записал [фактический JSON-отчёт симуляции](docs/agents/evidence/mobile-pipeline/issue-81-report.json). PM, Dev и QA — симуляция. Итоговая симулированная стоимость — 6000 микродолларов.
 - Повторный запуск `python3 -m unittest discover -s tools/mobile_intake/tests -p 'test_*.py' -v` на Python 3.12.6 — 7 тестов прошли, код 0. Скилл verification-before-completion применён для сверки отчёта, результатов тестов, исходных снимков и Git diff. Демонстрация подтверждает ручной путь от телефона до локальной симуляции. Выкладка в dev остаётся отдельным требованием курса.
 - После независимой QA-проверки #76 расширена маска на снимке созданной задачи. Все три PNG-копии проверены на отсутствие встроенных метаданных. SHA-256 исходников совпали со значениями до правки. Повторная проверка дала 7 из 7 пройденных тестов, код 0. Команда `git diff --check` завершилась с кодом 0 без вывода. Семь новых текстовых файлов проверены отдельно, замечаний по пробельным символам нет. [Команды и результаты](docs/agents/mobile-text-to-dev.md#issue-76-qa-repair-verification).
+
+## 2026-12-16 - Mobile and Orchestrator contract review (Issue #76)
+
+- Reviewed the Mobile Intake contract against Orchestrator PR #46, commit e5ceb769efb8b24195b0e8f4b956ec6ddbeed13b.
+- Documented field mapping, approval boundaries and required label differences.
+- The saved Issue #81 snapshot has phone-triggered but lacks the required orchestrator label.
+- Runtime integration is not implemented; DEV deployment through this pipeline remains unverified.
+- No application code, execution policies, GitHub labels or deployment environments were changed.
+- [Integration contract](docs/agents/mobile-text-to-dev.md#orchestrator-integration-contract).

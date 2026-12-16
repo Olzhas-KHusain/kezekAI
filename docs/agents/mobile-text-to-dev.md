@@ -83,3 +83,36 @@ The separate automated suite ran on Python 3.12.6 with **7 passed** and exit `0`
 | `python3 -B -m unittest discover -s tools/mobile_intake/tests -p 'test_*.py' -v` on Python 3.12.6 | All seven tests passed | 0 |
 
 The submitted-issue copy now has an opaque mask across the author block, including the fragments below the previous mask. Pixel comparison confirmed that the rest of the screenshot was preserved. All three publication PNGs contain only `IHDR`, `IDAT`, and `IEND` chunks, with valid CRCs and zero trailing bytes. SHA-256 checks confirmed that all three originals matched their pre-repair hashes.
+
+## Orchestrator integration contract
+
+Proposed integration design, reviewed on 2026-12-16.
+
+References:
+- [Issue #9](https://github.com/Olzhas-KHusain/kezekAI/issues/9)
+- [PR #46](https://github.com/Olzhas-KHusain/kezekAI/pull/46)
+- [Pinned request schema](https://github.com/Olzhas-KHusain/kezekAI/blob/e5ceb769efb8b24195b0e8f4b956ec6ddbeed13b/tools/orchestrator/src/request.ts)
+
+| Mobile snapshot | Proposed Orchestrator mapping |
+|---|---|
+| issue_number | issueNumber |
+| labels | labels |
+| title | title |
+| requested_change | summary and desiredOutcome |
+| acceptance_criteria | acceptanceCriteria array |
+
+The final mapped request must satisfy the pinned Orchestrator
+schema and execution policies. Conversion rules and idempotency
+key derivation remain future implementation decisions.
+
+Mobile intake requires phone-triggered. Orchestrator requires
+orchestrator. The saved Issue #81 snapshot lacks the latter.
+Stage 2 independently verifies the required remote issue label.
+
+Mobile digest approval authorizes only the local simulation.
+Any future handoff requires separate operator review and explicit
+approval of the final mapped request.
+
+Status: proposed contract documented. Runtime integration is
+not implemented or verified. No application code, labels,
+execution policies or deployment environments were changed.

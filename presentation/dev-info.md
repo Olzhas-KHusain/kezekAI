@@ -112,3 +112,11 @@ typegen без расхождений, сборка успешна, миграц
 Отдельно на Python 3.12.6 прошли 7 автоматических тестов.
 [Снимки с телефона и команды проверки](../docs/agents/mobile-text-to-dev.md#issue-81-physical-phone-evidence).
 Выкладка в dev остаётся отдельным требованием курса.
+
+## Контракт интеграции Mobile Intake и Orchestrator
+
+Сопоставлены поля заявки и схема Orchestrator из PR #46.
+Зафиксировано различие обязательных меток phone-triggered
+и orchestrator. Интеграция описана на уровне контракта;
+автоматическая передача не реализована, выполнение не проверено.
+[Контракт интеграции](../docs/agents/mobile-text-to-dev.md#orchestrator-integration-contract).

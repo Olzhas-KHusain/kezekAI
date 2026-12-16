@@ -1,9 +1,19 @@
 # Project Progress
 
 - **Last updated:** 2026-12-16 (Asia/Almaty)
-- **Active issue:** [#89 — Telegram-воркер в prod и dev](https://github.com/Olzhas-KHusain/kezekAI/issues/89)
-- **Working branch:** `main`
+- **Active issue:** [#93 — сброс пароля через Telegram](https://github.com/Olzhas-KHusain/kezekAI/issues/93)
+- **Working branch:** `feat/password-reset`
 - **Deadline:** 2026-12-17 23:59 Asia/Almaty (UTC+5)
+
+## 16 декабря 2026 — сброс пароля через Telegram ([Issue #93](https://github.com/Olzhas-KHusain/kezekAI/issues/93))
+
+По решению владельца телефона в задаче нет: регистрация и вход остаются только по почте. Добавлен сброс пароля через уже подключённого Telegram-бота `@kezekAI_bot`. Миграция `015_password_reset` создаёт таблицу `password_resets`; код из 6 цифр хранится только как SHA-256 хеш, живёт 10 минут, одноразовый, до 5 попыток ввода и до 3 запросов за 15 минут. Новый код отменяет предыдущий. `POST /auth/password/reset` всегда отвечает `202`, чтобы не раскрывать наличие аккаунта; сообщение уходит только при привязанном Telegram, текст — на языке пользователя из `users.telegram_language` (ru/kk/en). Добавлены `POST /auth/password/reset/confirm`, `POST /auth/password/change` и тестовый `POST /auth/password/reset/test-code` (только при `APP_ENV=test`). Обновлены `openapi.yaml`, типы фронтенда и переводы.
+
+На сайте: ссылка «Забыли пароль?» на входе, страница `/reset` (почта, затем код и новый пароль), блок «Пароль и безопасность» в кабинете с подсказкой привязать Telegram, если он не подключён. Ограничение: восстановление доступно только аккаунтам с привязанным Telegram; почта кодом не подтверждается.
+
+Проверки: backend pytest в PostgreSQL — 103 passed (2 warnings), включая `test_password_reset.py`, `test_contract.py`, `test_migrations.py`; `npm --prefix frontend run typegen`, `typecheck`, `build`, `git diff --check` — успешно; Playwright e2e на изолированном стенде (`APP_ENV=test`) — 12 passed, включая новый `auth.spec.ts` (сброс пароля по коду и смена пароля в кабинете). Живой Telegram-бот и прод не проверялись.
+
+Скиллы: `implement`, `tdd`, `verification-before-completion` применены при разработке и проверках.
 
 ## 16 декабря 2026 — язык сообщений Telegram-бота и уведомлений ([Issue #100](https://github.com/Olzhas-KHusain/kezekAI/issues/100))
 

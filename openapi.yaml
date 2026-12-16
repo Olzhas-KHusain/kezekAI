@@ -262,6 +262,63 @@ paths:
       responses:
         '200': {description: Текущий пользователь, content: {application/json: {schema: {$ref: '#/components/schemas/CurrentUser'}}}}
         '401': {$ref: '#/components/responses/E401'}
+  /auth/password/change:
+    post:
+      operationId: changePassword
+      summary: Сменить пароль, зная текущий
+      tags:
+        - session
+      security:
+        - {SessionCookie: []}
+        - {BearerToken: []}
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/PasswordChangeInput'}}}
+      responses:
+        '200': {description: Пароль изменён, content: {application/json: {schema: {$ref: '#/components/schemas/PasswordChanged'}}}}
+        '401': {$ref: '#/components/responses/E401'}
+        '422': {$ref: '#/components/responses/E422'}
+  /auth/password/reset:
+    post:
+      operationId: requestPasswordReset
+      summary: Запросить код восстановления пароля в Telegram
+      tags:
+        - public
+      security: []
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/PasswordResetInput'}}}
+      responses:
+        '202': {description: Запрос принят; ответ одинаковый для любого email, content: {application/json: {schema: {$ref: '#/components/schemas/PasswordResetSent'}}}}
+        '422': {$ref: '#/components/responses/E422'}
+  /auth/password/reset/confirm:
+    post:
+      operationId: confirmPasswordReset
+      summary: Сменить пароль по коду из Telegram
+      tags:
+        - public
+      security: []
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/PasswordResetConfirmInput'}}}
+      responses:
+        '200': {description: Пароль изменён, content: {application/json: {schema: {$ref: '#/components/schemas/PasswordChanged'}}}}
+        '401': {$ref: '#/components/responses/E401'}
+        '422': {$ref: '#/components/responses/E422'}
+  /auth/password/reset/test-code:
+    post:
+      operationId: passwordResetTestCode
+      summary: Получить последний код восстановления в тестовом окружении
+      tags:
+        - public
+      security: []
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/PasswordResetInput'}}}
+      responses:
+        '200': {description: Код восстановления для e2e, content: {application/json: {schema: {$ref: '#/components/schemas/PasswordResetTestCode'}}}}
+        '404': {description: Недоступно вне тестового окружения}
+        '422': {$ref: '#/components/responses/E422'}
   /public/templates:
     get:
       operationId: listTemplates
@@ -917,6 +974,45 @@ components:
       properties:
         email: {type: string, format: email}
         password: {type: string, writeOnly: true}
+    PasswordChangeInput:
+      type: object
+      additionalProperties: false
+      required: [current_password, new_password]
+      properties:
+        current_password: {type: string, writeOnly: true}
+        new_password: {type: string, minLength: 8, maxLength: 256, writeOnly: true}
+    PasswordResetInput:
+      type: object
+      additionalProperties: false
+      required: [email]
+      properties:
+        email: {type: string, format: email}
+    PasswordResetConfirmInput:
+      type: object
+      additionalProperties: false
+      required: [email, code, password]
+      properties:
+        email: {type: string, format: email}
+        code: {type: string, minLength: 6, maxLength: 6, pattern: '^[0-9]{6}$'}
+        password: {type: string, minLength: 8, maxLength: 256, writeOnly: true}
+    PasswordResetSent:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status: {const: sent}
+    PasswordResetTestCode:
+      type: object
+      additionalProperties: false
+      required: [code]
+      properties:
+        code: {type: string}
+    PasswordChanged:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status: {const: changed}
     CurrentUser:
       type: object
       additionalProperties: false

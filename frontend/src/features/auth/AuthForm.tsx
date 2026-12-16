@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, Tag } from 'lucide-react'
 import { api, issue, type Session, type User } from '../../api'
 import { Brand, ErrorBox, LangSwitch, PasswordInput, ThemeSwitch } from '../../components/Common'
 import { useI18n } from '../../i18n'
@@ -133,7 +133,6 @@ export function AuthScreen({ done }: { done: (u: User) => void }) {
       <div className="auth-pane">
         <div>
           <div className="auth-lang">
-            <a className="pricing-link" href="/pricing">{t('pricing.title')}</a>
             <LangSwitch />
             <ThemeSwitch />
           </div>
@@ -142,6 +141,9 @@ export function AuthScreen({ done }: { done: (u: User) => void }) {
           <p>{t('welcome.provider')}</p>
           <a className="button soft" href="/setup">
             {t('welcome.createBusiness')} <ArrowRight size={16} />
+          </a>
+          <a className="button view-pricing" href="/pricing">
+            <Tag size={18} aria-hidden="true" /> {t('welcome.viewPricing')}
           </a>
         </div>
       </div>

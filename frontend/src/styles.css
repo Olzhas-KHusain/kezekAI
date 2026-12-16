@@ -424,8 +424,13 @@ header .row a {
   min-height: 40px;
   font-weight: 700;
 }
-.auth-lang .pricing-link {
-  margin-right: auto;
+.view-pricing {
+  color: var(--green);
+  background: transparent;
+  border: 1px solid currentColor;
+}
+.view-pricing:hover {
+  background: var(--pale);
 }
 .auth-lang {
   flex-wrap: wrap;

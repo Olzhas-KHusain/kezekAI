@@ -1,4 +1,5 @@
 """Issue 102. Run python -m app.pricing with read access for aggregates."""
+import argparse
 import hashlib
 import hmac
 import json
@@ -7,6 +8,7 @@ import re
 import secrets
 import smtplib
 import ssl
+from contextlib import contextmanager
 from datetime import date, datetime, time, timedelta, timezone
 from email.message import EmailMessage
 from typing import Literal
@@ -131,6 +133,28 @@ def digest(token):
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+def smtp_configured():
+    return all(os.getenv("PRICING_SMTP_" + key) for key in ("HOST", "FROM", "USER", "PASSWORD"))
+
+
+@contextmanager
+def smtp_session():
+    with smtplib.SMTP_SSL(os.environ["PRICING_SMTP_HOST"], 465, timeout=6,
+                          context=ssl.create_default_context()) as smtp:
+        smtp.login(os.environ["PRICING_SMTP_USER"], os.environ["PRICING_SMTP_PASSWORD"])
+        yield smtp
+
+
+def check_smtp():
+    if not smtp_configured():
+        raise SystemExit("Pricing SMTP configuration incomplete")
+    try:
+        with smtp_session():
+            pass
+    except (OSError, smtplib.SMTPException, ValueError) as error:
+        raise SystemExit(f"Pricing SMTP check failed ({type(error).__name__})") from None
+
+
 def deliver(email, token):
     msg = EmailMessage()
     msg["From"] = os.environ["PRICING_SMTP_FROM"]
@@ -139,9 +163,7 @@ def deliver(email, token):
     msg.set_content("Откройте ссылку и подтвердите заявку в течение 24 часов. "
                     "Если вы не отправляли заявку, проигнорируйте письмо.\n"
                     f"{settings.web_origin}/pricing#confirm={token}")
-    with smtplib.SMTP_SSL(os.environ["PRICING_SMTP_HOST"], 465, timeout=6,
-                          context=ssl.create_default_context()) as smtp:
-        smtp.login(os.environ["PRICING_SMTP_USER"], os.environ["PRICING_SMTP_PASSWORD"])
+    with smtp_session() as smtp:
         smtp.send_message(msg)
 
 
@@ -156,7 +178,7 @@ def submit(body: PricingLead, request: Request, db: Session = Depends(guard)):
     params = body.model_dump() | dict(email=email, campaign=start)
     require_event(db, params, "click")
     limit(db, "email:" + email, 4)
-    configured = all(os.getenv("PRICING_SMTP_"+key) for key in ("HOST","FROM","USER","PASSWORD"))
+    configured = smtp_configured()
     token = secrets.token_hex(32)
     try:
         inserted = db.scalar(text("""
@@ -249,6 +271,12 @@ def report(db, start):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check-smtp", action="store_true", help="Check TLS and login without sending mail")
+    if parser.parse_args().check_smtp:
+        check_smtp()
+        print("SMTP TLS and login OK. No email sent.")
+        raise SystemExit(0)
     if not (start := window()):
         raise SystemExit("Set PRICING_START=YYYY-MM-DD")
     with SessionLocal() as db:

@@ -100,6 +100,7 @@ const ru = {
   'welcome.subtitle': 'Онлайн-запись и расписание команды в одном месте.',
   'welcome.provider': 'Принимаете клиентов?',
   'welcome.createBusiness': 'Создать бизнес',
+  'welcome.viewPricing': 'Посмотреть тарифы',
 
   'weekday.0': 'Пн',
   'weekday.1': 'Вт',
@@ -472,6 +473,7 @@ const kk: Record<Key, string> = {
   'welcome.subtitle': 'Онлайн жазылу және команда кестесі бір жерде.',
   'welcome.provider': 'Клиенттерді қабылдайсыз ба?',
   'welcome.createBusiness': 'Бизнес құру',
+  'welcome.viewPricing': 'Тарифтерді көру',
 
   'weekday.0': 'Дс',
   'weekday.1': 'Сс',
@@ -842,6 +844,7 @@ const en: Record<Key, string> = {
   'welcome.subtitle': 'Online booking and team schedule in one place.',
   'welcome.provider': 'Do you take clients?',
   'welcome.createBusiness': 'Create a business',
+  'welcome.viewPricing': 'View pricing',
 
   'weekday.0': 'Mon',
   'weekday.1': 'Tue',

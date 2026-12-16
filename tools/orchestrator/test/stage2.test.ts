@@ -137,7 +137,13 @@ async function archiveFixture(t: TestContext, fileBytes: number) {
   await writeFile(join(source, '.gitignore'), 'tools/orchestrator/.env\n');
   const payload = join(source, 'payload.bin');
   await writeFile(payload, '');
-  await truncate(payload, fileBytes);
+  const chunkBytes = 10 * 1024 * 1024;
+  await truncate(payload, Math.min(fileBytes, chunkBytes));
+  for (let offset = chunkBytes; offset < fileBytes; offset += chunkBytes) {
+    const part = join(source, `payload-${offset}.bin`);
+    await writeFile(part, '');
+    await truncate(part, Math.min(chunkBytes, fileBytes - offset));
+  }
   const git = (...args: string[]) => execFileSync('/usr/bin/git', args, { cwd: source, stdio: 'pipe',
     env: { PATH: '/usr/bin:/bin', GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null' } });
   git('init', '--template=');
@@ -147,7 +153,7 @@ async function archiveFixture(t: TestContext, fileBytes: number) {
 }
 
 test('a large archive supports candidate creation and independent verification without relaxing scope checks', async (t) => {
-  const { workspace, scratch } = await archiveFixture(t, 5 * 1024 * 1024);
+  const { workspace, scratch } = await archiveFixture(t, 140 * 1024 * 1024);
   const base = workspace.baseSha();
   const edit = (path: string) => writeFile(join(path, demoPath), '# Stage 2 fixture\n\nVerified by the independent check.\n');
   const candidate = await workspace.candidate(base, undefined, edit);
@@ -164,7 +170,7 @@ test('a large archive supports candidate creation and independent verification w
 });
 
 test('archive byte overflow removes the partial snapshot before the edit can run', async (t) => {
-  const { workspace, scratch } = await archiveFixture(t, 128 * 1024 * 1024);
+  const { workspace, scratch } = await archiveFixture(t, 256 * 1024 * 1024);
   await assert.rejects(workspace.candidate(workspace.baseSha(), undefined, async () => {
     assert.fail('Edit must not run after archive overflow');
   }), /archive exceeded its byte limit/);

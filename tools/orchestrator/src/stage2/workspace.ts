@@ -10,7 +10,7 @@ import { demoPath, shaSchema } from './contracts.js';
 const gitEnvironment = { PATH: '/usr/bin:/bin', GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null',
   GIT_TERMINAL_PROMPT: '0', LC_ALL: 'C' };
 const maxFileBytes = 4096;
-const maxArchiveBytes = 128 * 1024 * 1024;
+const maxArchiveBytes = 256 * 1024 * 1024;
 const archiveTimeoutMs = 15_000;
 
 function execute(binary: string, args: string[], cwd: string) {

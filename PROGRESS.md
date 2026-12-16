@@ -514,9 +514,9 @@ V1 planning and product discovery. The web application has not started because t
 
 Update this file when work is actually completed. Add links to issues, pull requests, commits, reports, and demos where available. Never mark planned work as completed or enter fabricated metrics.
 
-### Stage 2 local archive compatibility
+### Historical Stage 2 local archive compatibility (128 MiB)
 
-- Resolved the fixture workspace integration blocker for [Draft PR #46](https://github.com/Olzhas-KHusain/kezekAI/pull/46). The pinned archive now streams with a 128 MiB limit and a 15-second transfer deadline, shortened by the attempt deadline. Failed or cancelled transfers stop both children before scratch cleanup. Existing path, manifest, and candidate verification rules still apply. The old 4 MiB buffer failure was reproduced with the new large-archive test before the fix. [Archive compatibility and regression evidence](docs/agents/issue-9-stage-2-archive-compatibility.md)
+- Resolved the fixture workspace integration blocker for [Draft PR #46](https://github.com/Olzhas-KHusain/kezekAI/pull/46). At that revision, the pinned archive streamed with a 128 MiB limit and a 15-second transfer deadline, shortened by the attempt deadline. Failed or cancelled transfers stop both children before scratch cleanup. Existing path, manifest, and candidate verification rules still apply. The old 4 MiB buffer failure was reproduced with the new large-archive test before the fix. [Archive compatibility and regression evidence](docs/agents/issue-9-stage-2-archive-compatibility.md)
 - On Node.js 24.24.0 and disposable PostgreSQL 17.12 with SCRAM, migrations 001 and 002 applied to both local databases. All five suites passed against a disposable Git snapshot of the integrated tree: `npm test` (10), `npm run test:bootstrap` (4), `npm run test:integration` (18), `npm run test:stage2` (14), and `npm run test:stage2:integration` (13). Total: 59 passed, zero failed, zero skipped. The full 32-test Stage 1 baseline passed, including killed-worker recovery and QA repair.
 - The integrated test archive was 116,992,000 bytes. Stage 2 fixture run `2da967ea-6822-4121-82e2-3463ac9d8926` completed after one QA repair and recorded 480 simulated tokens and $0.001620 simulated cost. Live execution stayed disabled. Tests used fake agent and GitHub responses with no real API credentials or billable requests. Independent QA remains pending.
 
@@ -552,3 +552,35 @@ Update this file when work is actually completed. Add links to issues, pull requ
 - **Full local verification on Node.js 24.24.0 and PostgreSQL 17.12 with SCRAM.** Migrations 001, 002, and 003 applied to both disposable databases. All five suites passed. `npm test` (10), `npm run test:bootstrap` (4), `npm run test:integration` (18), `npm run test:stage2` (14), and `npm run test:stage2:integration` (18) yielded **64 passed, 0 failed, 0 skipped**. The 32-test Stage 1 baseline included killed-worker recovery and one simulated QA repair. Stage 2 fixture run `6b9a3389-5b80-4be9-baf9-37d86cffaacb` completed after one QA repair with 480 simulated tokens and $0.001620 simulated cost.
 - **Cleanup verified.** Docker Compose confirmed removal of the container, network, and volume for both the RED and GREEN projects. TCP port 55439 was free after each run. Verification used only local fixtures and the cached PostgreSQL image.
 - **Remaining limits.** The deferred guard closes the fixture worker's gap between its final query and PostgreSQL pre-commit. WAL flush can occur after the check, and direct SQL can force deferred constraints to fire early. The application execution-deadline check still precedes commit. Direct runtime request settlement can also pass the function's final check and then commit after expiry in an explicit transaction. The wall-clock durability requirement and overall Stage 2 acceptance remain open. [Stage 2 contract and implementation limits](docs/agents/issue-9-stage-2-real-execution.md#current-fixture-lease-verification-limits)
+
+
+### Issue #9 — Archive ceiling revision (2026-12-16)
+
+- After integration with main at `7160354`, the repository archive reached 143,339,520 bytes (136.70 MiB), exceeding the original 128 MiB ceiling.
+- Increased the local fixture archive ceiling to 256 MiB with contributor approval. The 15-second timeout, attempt deadline, scope validation and scratch cleanup remain unchanged.
+- TDD regression: the identical 140 MiB multipart fixture produced RED (0/1 passed) at 128 MiB and GREEN (1/1 passed) at 256 MiB.
+- Full local verification on Node.js 24.24.0 and disposable PostgreSQL 17 with SCRAM: `npm test` (10), `npm run test:bootstrap` (4), `npm run test:integration` (18), `npm run test:stage2` (14), `npm run test:stage2:integration` (18). Total: **64 passed, 0 failed, 0 skipped**.
+- Tests used the pinned Git tree at `4f2db3a` and compiled working-tree implementation changes.
+- Stage 1 run `74d2731b-5694-465e-bff2-f0ad45b6acf8` demonstrated worker recovery and simulated QA repair.
+- Stage 2 run `1feebee6-0234-42fa-8018-7aed77b2d4a6` completed one simulated QA repair with 480 simulated tokens and $0.001620 simulated cost.
+- Removed the disposable test Docker resources and released port 55439.
+- Applied `systematic-debugging` to reproduce and investigate the archive failure, `tdd` for matching RED/GREEN regression evidence, `verification-before-completion` for local test verification, and `code-review` for two independent static reviews.
+- Initial Standards and Spec reviews returned FAIL due to outdated documentation. Updated the execution contract and compatibility record. Repeat review is pending.
+- Remaining limitations: premature stream closure for a single synthetic 140 MiB file, incomplete exact-boundary coverage, existing lease and settlement durability gaps, and disabled live execution.
+- Evidence: [Archive compatibility record](docs/agents/issue-9-stage-2-archive-compatibility.md) and [Stage 2 execution contract](docs/agents/issue-9-stage-2-real-execution.md).
+- [Issue #9](https://github.com/Olzhas-KHusain/kezekAI/issues/9) remains open. [PR #46](https://github.com/Olzhas-KHusain/kezekAI/pull/46) remains a draft.
+
+
+### Final independent archive revision review (2026-12-16)
+
+- Standards Review: **PASS**.
+- Spec Review: **PASS**.
+- Blocking findings: none.
+- Both independent static reviews covered all five modified files against baseline `4f2db3a`.
+- Confirmed consistency between the 256 MiB implementation and execution contract.
+- Historical 128 MiB and 59-test evidence is distinguished from the current 256 MiB and 64-test evidence.
+- All 12 checked relative documentation links resolved.
+- `git diff --check` passed.
+- Reviewers did not independently rerun the reported 64 local tests.
+- Non-blocking findings: exact-boundary coverage, single-file premature stream closure, minor test-helper duplication, RED/GREEN command documentation, and historical QA wording.
+- Overall Stage 2 acceptance remains open. Live execution, remote PR creation and deployment remain unverified.

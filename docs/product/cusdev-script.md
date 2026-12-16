@@ -1,6 +1,6 @@
 # Customer discovery script — Mom Test
 
-**Status:** prepared before interviews; no interviews have been conducted. Owner instructed the team to proceed without waiting. Product & Growth owns using and revising this script. Never fill the log with hypothetical answers.
+**Исходный статус на 12.12.2026:** prepared before interviews; no interviews have been conducted. Owner instructed the team to proceed without waiting. Product & Growth owns using and revising this script. Never fill the log with hypothetical answers.
 
 ## Opening
 
@@ -39,3 +39,11 @@ Ask consent before recording. Do not record audio or personal data without conse
 ## Capture template
 
 Use `cusdev-log.md` per conversation. Record anonymized role/segment, date, a real last event, current workaround, time/cost if actually stated, evidence strength, and unanswered questions. Count interviews only after a real conversation.
+
+## После интервью 16.12.2026 · [#127](https://github.com/Olzhas-KHusain/kezekAI/issues/127)
+
+Выше сохранён первоначальный сценарий. Ниже отмечены темы, отражённые в [ответах R01 и R02](cusdev-log.md). Точные формулировки и порядок заданных вопросов по этим материалам восстановить нельзя.
+
+- Оба участника описали размер команды, недельный поток заказов, каналы заявок, распределение работы, конкретный сбой и его последствия, инструменты и того, кто решает вопрос о покупке.
+- R01 описал последний заказ до оплаты и оценил время на координацию за день. R02 описал обычный процесс записи и применение предоплаты. Недельных замеров времени нет.
+- По пунктам 8–9 нет данных о сбоях связи, синхронизации календаря или маршрутах. Готовность платить за KezekAI не проверяли. Договорённостей о демо или пилоте не запрашивали.

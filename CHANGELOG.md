@@ -2,6 +2,23 @@
 
 Все даты — по Алматы (UTC+5). Записи описывают только то, что действительно влито в `main`. Ссылки ведут на Issues и коммиты GitHub.
 
+## 2.2.0 — 16.12.2026
+
+Языки, тёмная тема, профиль компании, сброс и показ пароля, ранний перенос записи, Resend и живой 2GIS.
+
+### Добавлено
+
+- Три языка интерфейса ru/kk/en, тёмная тема, новый логотип и перевод категорий, городов и областей. ([#84](https://github.com/Olzhas-KHusain/kezekAI/issues/84), [#87](https://github.com/Olzhas-KHusain/kezekAI/issues/87), [#95](https://github.com/Olzhas-KHusain/kezekAI/issues/95), [#97](https://github.com/Olzhas-KHusain/kezekAI/issues/97))
+- Публичная страница компании `/company/{slug}` с фото, описанием, контактами, ссылками и часами работы. ([#92](https://github.com/Olzhas-KHusain/kezekAI/issues/92))
+- Сброс пароля кодом через Telegram-бота и смена пароля в кабинете; показ пароля по кнопке во всех полях пароля. ([#93](https://github.com/Olzhas-KHusain/kezekAI/issues/93), [#104](https://github.com/Olzhas-KHusain/kezekAI/issues/104))
+- Ранний перенос: ожидание более раннего времени и предложение при освобождении слота у того же сотрудника; уведомления в Telegram и на почту. ([#107](https://github.com/Olzhas-KHusain/kezekAI/issues/107))
+- Resend как третий внешний API: письма о записи через очередь `email_deliveries` и worker. Ключ добавлен в секреты prod/dev; живая отправка ждёт подтверждения домена. ([#111](https://github.com/Olzhas-KHusain/kezekAI/issues/111))
+- Работающий 2GIS Catalog API для определения города с локальным fallback; dev-окружение обновляется из `main`. ([#60](https://github.com/Olzhas-KHusain/kezekAI/issues/60))
+
+### Исправлено
+
+- Аудит документации: README, SPEC, PLAN и инструкция по интеграциям приведены к текущему состоянию; предложения раннего переноса скрываются для прошедших записей. ([#113](https://github.com/Olzhas-KHusain/kezekAI/issues/113))
+
 ## 2.1.0 — 15.12.2026
 
 Оплата записи через Freedom Pay и исправление CORS preflight после включения OpenTelemetry.

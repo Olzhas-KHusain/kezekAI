@@ -5,6 +5,12 @@
 - **Working branch:** `feat/resend-email`
 - **Deadline:** 2026-12-17 23:59 Asia/Almaty (UTC+5)
 
+## 16 декабря 2026 — аудит проекта ([Issue #113](https://github.com/Olzhas-KHusain/kezekAI/issues/113))
+
+Проверены репозиторий, документация, GitHub и публичный сайт. Исправлены несостыковки: README, `SPEC.md`, `PLAN.md` и `docs/deployment/integrations.md` описывали старое состояние (нет оплаты, Telegram, каталога, компании, смены пароля, раннего переноса, Resend и dev-окружения); `CHANGELOG.md` дополнен выпуском 2.2.0. В `early_slots.state` список предложений теперь фильтруется по будущему времени записи. Секретов в репозитории не найдено; на `kezekai.kz` проверены `/`, `/catalog`, `/reset`, `/setup`, страницы 404 и публичный каталог — ошибок страниц нет. Открытые PR (#110, #108, #85, #66, #46) имеют успешные проверки, но не слиты.
+
+Проверки: backend pytest — test_early_slot.py, test_contract.py, test_migrations.py, test_email.py; `git diff --check`.
+
 ## 16 декабря 2026 — Resend: письма о записи ([Issue #111](https://github.com/Olzhas-KHusain/kezekAI/issues/111))
 
 Добавлен третий внешний API — Resend. На почту аккаунта отправляются письма о новой заявке, подтверждении, отмене, смене исполнителя, завершении, переносе, раннем предложении и напоминании о записи. Ключ `RESEND_API_KEY`, отправитель `RESEND_FROM` и интервал `EMAIL_REMINDER_MINUTES` задаются только через окружение или Secret `integrations`; пустой ключ выключает канал.

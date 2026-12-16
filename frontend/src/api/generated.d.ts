@@ -4,6 +4,70 @@
  */
 
 export interface paths {
+    "/public/pricing/view": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pricingView"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/pricing/click": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pricingClick"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/pricing/leads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pricingLead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/pricing/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pricingConfirmation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/public/directory": {
         parameters: {
             query?: never;
@@ -265,6 +329,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/password/change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Сменить пароль, зная текущий */
+        post: operations["changePassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/password/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Запросить код восстановления пароля в Telegram */
+        post: operations["requestPasswordReset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/password/reset/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Сменить пароль по коду из Telegram */
+        post: operations["confirmPasswordReset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/password/reset/test-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Получить последний код восстановления в тестовом окружении */
+        post: operations["passwordResetTestCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/public/templates": {
         parameters: {
             query?: never;
@@ -395,6 +527,75 @@ export interface paths {
         put?: never;
         /** Инициализировать оплату или предоплату по своей записи */
         post: operations["startBookingPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/early-slot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ожидание более раннего времени и активные предложения */
+        get: operations["earlySlotState"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bookings/{booking_id}/early-slot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Ждать более раннее время для своей записи */
+        put: operations["enableEarlySlot"];
+        post?: never;
+        /** Выключить ожидание более раннего времени */
+        delete: operations["disableEarlySlot"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/early-slot/offers/{offer_id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Перенести запись на предложенное раннее время */
+        post: operations["acceptEarlySlotOffer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/early-slot/offers/{offer_id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Отклонить предложенное раннее время */
+        post: operations["declineEarlySlotOffer"];
         delete?: never;
         options?: never;
         head?: never;
@@ -735,6 +936,90 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** PricingView */
+        PricingView: {
+            /**
+             * Visitor
+             * Format: uuid4
+             */
+            visitor: string;
+            /** Test */
+            test: boolean;
+            /**
+             * Plan
+             * @default null
+             */
+            plan: ("Starter" | "Business" | "Pro") | null;
+        };
+        /** PricingClick */
+        PricingClick: {
+            /**
+             * Visitor
+             * Format: uuid4
+             */
+            visitor: string;
+            /** Test */
+            test: boolean;
+            /**
+             * Plan
+             * @enum {string}
+             */
+            plan: "Starter" | "Business" | "Pro";
+            /**
+             * Intent
+             * @enum {string}
+             */
+            intent: "demo" | "pilot";
+        };
+        /** PricingLead */
+        PricingLead: {
+            /**
+             * Visitor
+             * Format: uuid4
+             */
+            visitor: string;
+            /** Test */
+            test: boolean;
+            /**
+             * Plan
+             * @enum {string}
+             */
+            plan: "Starter" | "Business" | "Pro";
+            /**
+             * Intent
+             * @enum {string}
+             */
+            intent: "demo" | "pilot";
+            /**
+             * City
+             * @enum {string}
+             */
+            city: "almaty" | "other";
+            /**
+             * Business
+             * @enum {string}
+             */
+            business: "cleaning" | "other";
+            /** Team */
+            team: number;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "owner" | "admin" | "other";
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /** Consent */
+            consent: boolean;
+        };
+        /** PricingConfirmation */
+        PricingConfirmation: {
+            /** Token */
+            token: string;
+        };
         TelegramLanguageInput: {
             /** @enum {string} */
             language: "ru" | "kk" | "en";
@@ -759,6 +1044,31 @@ export interface components {
             /** Format: email */
             email: string;
             password: string;
+        };
+        PasswordChangeInput: {
+            current_password: string;
+            new_password: string;
+        };
+        PasswordResetInput: {
+            /** Format: email */
+            email: string;
+        };
+        PasswordResetConfirmInput: {
+            /** Format: email */
+            email: string;
+            code: string;
+            password: string;
+        };
+        PasswordResetSent: {
+            /** @constant */
+            status: "sent";
+        };
+        PasswordResetTestCode: {
+            code: string;
+        };
+        PasswordChanged: {
+            /** @constant */
+            status: "changed";
         };
         CurrentUser: {
             /** Format: uuid */
@@ -1016,6 +1326,30 @@ export interface components {
             /** Format: date-time */
             paid_at: string | null;
         };
+        EarlySlotOffer: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            booking_id: string;
+            service_name: string;
+            /** Format: date-time */
+            new_start_at: string;
+            /** Format: date-time */
+            new_end_at: string;
+            /** Format: date-time */
+            expires_at: string;
+        };
+        EarlySlotState: {
+            watching: string[];
+            offers: components["schemas"]["EarlySlotOffer"][];
+        };
+        EarlySlotWatch: {
+            enabled: boolean;
+        };
+        EarlySlotDeclined: {
+            /** @constant */
+            status: "declined";
+        };
         AdminBooking: {
             can_cancel: boolean;
             /** Format: uuid */
@@ -1139,6 +1473,8 @@ export interface components {
             /** @enum {string} */
             telegram: "configured" | "not_configured";
             /** @enum {string} */
+            email: "configured" | "not_configured";
+            /** @enum {string} */
             payments: "configured" | "not_configured";
             /** @enum {string} */
             calendar: "not_configured";
@@ -1203,6 +1539,153 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    pricingView: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PricingView"];
+            };
+        };
+        responses: {
+            /** @description Processing result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        status: "ok" | "inactive";
+                    };
+                };
+            };
+            422: components["responses"]["E422"];
+            /** @description Rate limit exceeded */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    pricingClick: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PricingClick"];
+            };
+        };
+        responses: {
+            /** @description Processing result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        status: "ok";
+                    };
+                };
+            };
+            422: components["responses"]["E422"];
+            /** @description Rate limit exceeded */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    pricingLead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PricingLead"];
+            };
+        };
+        responses: {
+            /** @description Processing result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        status: "accepted" | "unavailable" | "inactive";
+                    };
+                };
+            };
+            422: components["responses"]["E422"];
+            /** @description Rate limit exceeded */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Storage unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    pricingConfirmation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PricingConfirmation"];
+            };
+        };
+        responses: {
+            /** @description Processing result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        status: "ok";
+                    };
+                };
+            };
+            422: components["responses"]["E422"];
+            /** @description Rate limit exceeded */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     discoveryDirectory: {
         parameters: {
             query?: never;
@@ -1927,6 +2410,115 @@ export interface operations {
             401: components["responses"]["E401"];
         };
     };
+    changePassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordChangeInput"];
+            };
+        };
+        responses: {
+            /** @description Пароль изменён */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasswordChanged"];
+                };
+            };
+            401: components["responses"]["E401"];
+            422: components["responses"]["E422"];
+        };
+    };
+    requestPasswordReset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordResetInput"];
+            };
+        };
+        responses: {
+            /** @description Запрос принят; ответ одинаковый для любого email */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasswordResetSent"];
+                };
+            };
+            422: components["responses"]["E422"];
+        };
+    };
+    confirmPasswordReset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordResetConfirmInput"];
+            };
+        };
+        responses: {
+            /** @description Пароль изменён */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasswordChanged"];
+                };
+            };
+            401: components["responses"]["E401"];
+            422: components["responses"]["E422"];
+        };
+    };
+    passwordResetTestCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordResetInput"];
+            };
+        };
+        responses: {
+            /** @description Код восстановления для e2e */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasswordResetTestCode"];
+                };
+            };
+            /** @description Недоступно вне тестового окружения */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            422: components["responses"]["E422"];
+        };
+    };
     listTemplates: {
         parameters: {
             query?: never;
@@ -2140,6 +2732,131 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+        };
+    };
+    earlySlotState: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Список записей в ожидании и предложений */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EarlySlotState"];
+                };
+            };
+            401: components["responses"]["E401"];
+            403: components["responses"]["E403"];
+        };
+    };
+    enableEarlySlot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ожидание включено */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EarlySlotWatch"];
+                };
+            };
+            401: components["responses"]["E401"];
+            403: components["responses"]["E403"];
+            404: components["responses"]["E404"];
+            409: components["responses"]["E409"];
+        };
+    };
+    disableEarlySlot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ожидание выключено */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EarlySlotWatch"];
+                };
+            };
+            401: components["responses"]["E401"];
+            403: components["responses"]["E403"];
+            404: components["responses"]["E404"];
+        };
+    };
+    acceptEarlySlotOffer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Запись перенесена */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Booking"];
+                };
+            };
+            401: components["responses"]["E401"];
+            403: components["responses"]["E403"];
+            404: components["responses"]["E404"];
+            409: components["responses"]["E409"];
+        };
+    };
+    declineEarlySlotOffer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Предложение отклонено */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EarlySlotDeclined"];
+                };
+            };
+            401: components["responses"]["E401"];
+            403: components["responses"]["E403"];
+            404: components["responses"]["E404"];
+            409: components["responses"]["E409"];
         };
     };
     freedompayResult: {

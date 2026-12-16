@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { CreditCard, ShieldCheck, TriangleAlert } from 'lucide-react'
 import { api, issue, useData, type S } from '../../api'
-import { ErrorBox, Wait } from '../../components/Common'
+import { ErrorBox, PasswordInput, Wait } from '../../components/Common'
 import { useI18n } from '../../i18n'
 
 export function PaymentSettings() {
@@ -61,9 +61,8 @@ export function PaymentSettings() {
       </label>
       <label>
         {t('paySettings.secret')}
-        <input
+        <PasswordInput
           name="secret"
-          type="password"
           autoComplete="new-password"
           maxLength={512}
           placeholder={t(p.secret_set ? 'paySettings.secretSet' : 'paySettings.secretPlaceholder')}

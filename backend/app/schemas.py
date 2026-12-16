@@ -183,6 +183,7 @@ class PublicBusinessView(BaseModel):
     id: UUID
     name: str
     slug: str
+    owner_user_id: UUID | None = None
     timezone: str
     address: str | None
     description: str | None

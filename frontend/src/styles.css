@@ -1182,7 +1182,7 @@ textarea {
 
 .chat-layout {
   display: grid;
-  grid-template-columns: minmax(240px, 320px) 1fr;
+  grid-template-columns: minmax(300px, 460px) 1fr;
   gap: 16px;
   align-items: start;
 }

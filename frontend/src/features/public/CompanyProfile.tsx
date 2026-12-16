@@ -85,6 +85,11 @@ export function CompanyProfile({ slug }: { slug: string }) {
             <a className="button" href={'/book/' + b.slug}>
               {t('company.book')} <ArrowRight size={16} />
             </a>
+            {b.owner_user_id && (
+              <a className="button soft" href={'/chat?user=' + b.owner_user_id}>
+                {t('admin.openChat')}
+              </a>
+            )}
           </div>
         </div>
       </section>

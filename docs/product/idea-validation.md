@@ -4,7 +4,7 @@
 **Course requirement:** 1.2 AI-Assisted Product Validation (gstack)  
 **Related issue:** #10  
 **Product:** KezekAI  
-**Status:** Reviews documented; formal and market validation gaps remain.
+**Status:** Retrospective formal CEO review completed with concerns; market validation and remaining procedural gaps remain open.
 
 ## 1. Product hypothesis
 
@@ -43,7 +43,38 @@ Installation and execution history: [gstack-run.md](gstack-run.md).
 | Design Review | [Report](design-review.md) | [V2 report](gstack-v2/design-review.md) |
 | Engineering Review | [Report](eng-review.md) | [V2 report](gstack-v2/eng-review.md) |
 
-The updated CEO review explicitly records that the required `sections/review-sections.md` was unavailable. Full compliance with the formal gstack CEO review procedure is therefore not confirmed.
+The historical V2 CEO review explicitly records that the required `sections/review-sections.md` was unavailable during that execution.
+
+### Retrospective formal CEO Review — 2026-12-16
+
+A separate retrospective CEO Review was executed using the original gstack 1.110.3.0 procedure through Codex against commit `9309667`.
+
+| Check | Result |
+|---|---|
+| Review mode | HOLD SCOPE |
+| System Audit and Step 0 | Completed |
+| CEO Review sections | 11/11 completed |
+| Reality Check | 15/15 |
+| Final Exit Gate | 5/5 |
+| Unresolved owner decisions | 0 |
+| Review Log | Recorded and verified |
+| Decision Log | Recorded and verified |
+| Outside Voice | Unavailable — Claude Code not installed |
+| Review status | ISSUES OPEN |
+| Final session status | DONE_WITH_CONCERNS |
+
+Evidence:
+
+- [Execution summary](gstack-retrospective/ceo-review/README.md)
+- [Full CEO Review report](gstack-retrospective/ceo-review/ceo-review-issue-10-9309667.md)
+- [Review Log](gstack-retrospective/ceo-review/main-reviews.jsonl)
+- [Decision Log](gstack-retrospective/ceo-review/decisions.jsonl)
+- [Learnings Log](gstack-retrospective/ceo-review/learnings.jsonl)
+- [Execution Timeline](gstack-retrospective/ceo-review/timeline.jsonl)
+
+The retrospective execution addresses the missing formal CEO review sections in the historical V2 report. Outside Voice remained unavailable, and the Brain Cache refresh reported `refreshed=0 failed=7`.
+
+The review was completed after implementation. It does not establish pre-development compliance or market validation.
 
 Historical reports are preserved without retroactively presenting later decisions as original review output.
 
@@ -77,6 +108,28 @@ This chronology confirms that initial planning artifacts were recorded before th
 - Exclude payments, full CRM, ERP, inventory, payroll, and route optimization from V1.
 - Separate technical readiness from commercial validation.
 - Use a cleaning booking as the primary demonstration scenario.
+
+#### Retrospective CEO Review findings — 2026-12-16
+
+- Retain HOLD SCOPE without expanding the existing booking workflow.
+- Keep critical recovery gap E13 open.
+- Recommend retrying the unchanged booking request with the original idempotency key.
+- Record that the idempotency key is lost after a page reload.
+- Investigate transaction boundaries and booking consistency risks.
+- Keep technical readiness separate from commercial validation.
+- Do not treat review completion as release approval.
+
+Five assumptions remain unverified:
+
+| ID | Assumption |
+|---|---|
+| H1 | The appropriate initial customer segment has been selected. |
+| H2 | Manual booking coordination creates substantial recurring costs. |
+| H3 | KezekAI measurably reduces those costs. |
+| H4 | Businesses are willing to pay 15,000 KZT per month. |
+| H5 | The complete booking workflow works on the latest public deployment. |
+
+The final review status is `ISSUES OPEN`. No implementation changes or corrective tests were performed during this review.
 
 ### Design Review
 
@@ -165,17 +218,28 @@ Any future AI functionality must demonstrate measurable incremental value withou
 - Willingness to pay has not been established.
 - Demand validation before implementation has not been demonstrated.
 - The required seven-day implementation period has not been confirmed.
-- Formal completion of the CEO review procedure remains unverified.
+- The retrospective formal CEO Review completed with concerns on 2026-12-16.
+- Formal CEO Review execution before implementation remains unverified.
+- Independent Outside Voice review was unavailable.
+- Critical recovery gap E13 remains unresolved.
+- Product assumptions H1–H5 remain unverified.
 - Full public end-to-end acceptance on the latest deployed revision remains unverified.
 
 The feedback cycles documented in `iterations.md` originate from the product owner, not external customers.
 
 ## 10. Final decision
 
-**Technical decision:** Continue with the existing narrow booking workflow and avoid unnecessary scope expansion before the course demonstration.
+**Technical decision:** HOLD SCOPE — retain the existing narrow booking workflow and avoid unnecessary scope expansion before the course demonstration.
+
+**Retrospective CEO Review:** DONE_WITH_CONCERNS. All 11 review sections were completed, Reality Check passed 15/15, and Final Exit Gate passed 5/5.
+
+**Review status:** ISSUES OPEN. Critical gap E13 and five unverified assumptions remain open.
 
 **Market decision:** HOLD — insufficient evidence to declare product-market validation.
 
-**Course compliance:** Partial. Review artifacts, scope reductions, technical evidence, and owner-feedback iterations are documented. Remaining procedural, chronology, and market-validation gaps must be reported explicitly.
+**Release decision:** Review completion does not constitute release approval.
 
+**Course compliance:** Partial. Review artifacts, retrospective formal CEO review execution, scope reductions, technical evidence, and owner-feedback iterations are documented. Pre-development chronology, remaining procedural limitations, and market-validation gaps must be reported explicitly.
+
+This document consolidates existing evidence. It is not a new gstack command transcript, customer interview report, or proof of commercial traction.
 This document consolidates existing evidence. It is not a new gstack command transcript, customer interview report, or proof of commercial traction.

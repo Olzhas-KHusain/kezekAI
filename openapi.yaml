@@ -450,6 +450,90 @@ paths:
         '404': {$ref: '#/components/responses/E404'}
         '409': {$ref: '#/components/responses/E409'}
         '502': {description: Платёжный провайдер недоступен или отклонил запрос, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+  /early-slot:
+    get:
+      operationId: earlySlotState
+      summary: Ожидание более раннего времени и активные предложения
+      tags:
+        - customer
+      security:
+        - {SessionCookie: []}
+        - {BearerToken: []}
+      x-role: customer
+      responses:
+        '200': {description: Список записей в ожидании и предложений, content: {application/json: {schema: {$ref: '#/components/schemas/EarlySlotState'}}}}
+        '401': {$ref: '#/components/responses/E401'}
+        '403': {$ref: '#/components/responses/E403'}
+  /bookings/{booking_id}/early-slot:
+    put:
+      operationId: enableEarlySlot
+      summary: Ждать более раннее время для своей записи
+      tags:
+        - customer
+      security:
+        - {SessionCookie: []}
+        - {BearerToken: []}
+      x-role: customer
+      parameters:
+        - {name: booking_id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200': {description: Ожидание включено, content: {application/json: {schema: {$ref: '#/components/schemas/EarlySlotWatch'}}}}
+        '401': {$ref: '#/components/responses/E401'}
+        '403': {$ref: '#/components/responses/E403'}
+        '404': {$ref: '#/components/responses/E404'}
+        '409': {$ref: '#/components/responses/E409'}
+    delete:
+      operationId: disableEarlySlot
+      summary: Выключить ожидание более раннего времени
+      tags:
+        - customer
+      security:
+        - {SessionCookie: []}
+        - {BearerToken: []}
+      x-role: customer
+      parameters:
+        - {name: booking_id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200': {description: Ожидание выключено, content: {application/json: {schema: {$ref: '#/components/schemas/EarlySlotWatch'}}}}
+        '401': {$ref: '#/components/responses/E401'}
+        '403': {$ref: '#/components/responses/E403'}
+        '404': {$ref: '#/components/responses/E404'}
+  /early-slot/offers/{offer_id}/accept:
+    post:
+      operationId: acceptEarlySlotOffer
+      summary: Перенести запись на предложенное раннее время
+      tags:
+        - customer
+      security:
+        - {SessionCookie: []}
+        - {BearerToken: []}
+      x-role: customer
+      parameters:
+        - {name: offer_id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200': {description: Запись перенесена, content: {application/json: {schema: {$ref: '#/components/schemas/Booking'}}}}
+        '401': {$ref: '#/components/responses/E401'}
+        '403': {$ref: '#/components/responses/E403'}
+        '404': {$ref: '#/components/responses/E404'}
+        '409': {$ref: '#/components/responses/E409'}
+  /early-slot/offers/{offer_id}/decline:
+    post:
+      operationId: declineEarlySlotOffer
+      summary: Отклонить предложенное раннее время
+      tags:
+        - customer
+      security:
+        - {SessionCookie: []}
+        - {BearerToken: []}
+      x-role: customer
+      parameters:
+        - {name: offer_id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200': {description: Предложение отклонено, content: {application/json: {schema: {$ref: '#/components/schemas/EarlySlotDeclined'}}}}
+        '401': {$ref: '#/components/responses/E401'}
+        '403': {$ref: '#/components/responses/E403'}
+        '404': {$ref: '#/components/responses/E404'}
+        '409': {$ref: '#/components/responses/E409'}
   /payments/freedompay/result:
     post:
       operationId: freedompayResult
@@ -1439,6 +1523,42 @@ components:
         payment_status: {type: string, enum: [none, pending, paid, failed, expired]}
         payment_expires_at: {type: [string, 'null'], format: date-time}
         paid_at: {type: [string, 'null'], format: date-time}
+    EarlySlotOffer:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - booking_id
+        - service_name
+        - new_start_at
+        - new_end_at
+        - expires_at
+      properties:
+        id: {type: string, format: uuid}
+        booking_id: {type: string, format: uuid}
+        service_name: {type: string, minLength: 1, pattern: \S}
+        new_start_at: {type: string, format: date-time}
+        new_end_at: {type: string, format: date-time}
+        expires_at: {type: string, format: date-time}
+    EarlySlotState:
+      type: object
+      additionalProperties: false
+      required: [watching, offers]
+      properties:
+        watching: {type: array, items: {type: string, format: uuid}}
+        offers: {type: array, items: {$ref: '#/components/schemas/EarlySlotOffer'}}
+    EarlySlotWatch:
+      type: object
+      additionalProperties: false
+      required: [enabled]
+      properties:
+        enabled: {type: boolean}
+    EarlySlotDeclined:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status: {const: declined}
     AdminBooking:
       type: object
       additionalProperties: false

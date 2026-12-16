@@ -1,9 +1,21 @@
 # Project Progress
 
 - **Last updated:** 2026-12-16 (Asia/Almaty)
-- **Active issue:** [#104 — показывать пароль по кнопке в поле ввода](https://github.com/Olzhas-KHusain/kezekAI/issues/104)
-- **Working branch:** `feat/password-visibility`
+- **Active issue:** [#107 — ранний перенос: предлагать клиенту освободившееся время раньше](https://github.com/Olzhas-KHusain/kezekAI/issues/107)
+- **Working branch:** `feat/early-slot-offer`
 - **Deadline:** 2026-12-17 23:59 Asia/Almaty (UTC+5)
+
+## 16 декабря 2026 — ранний перенос записи ([Issue #107](https://github.com/Olzhas-KHusain/kezekAI/issues/107))
+
+Клиент с активной будущей записью может включить ожидание более раннего времени в «Моих записях». Когда другой клиент отменяет запись к тому же сотруднику на ту же услугу, ожидающий клиент получает предложение на конкретное доступное время раньше своей записи (живёт 30 минут) в «Моих записях» и в Telegram. Кнопка «Перенести» переносит запись атомарно с повторной проверкой слота, освобождает старое время и переносит напоминания; «Отклонить» оставляет ожидание активным.
+
+Бэкенд: миграция `016_early_slot_offers` (таблицы `early_slot_watches` и `early_slot_offers`), модуль `backend/app/early_slots.py`, роутер `backend/app/api/early_slot.py`. Новые маршруты: `GET /early-slot`, `PUT`/`DELETE /bookings/{booking_id}/early-slot`, `POST /early-slot/offers/{offer_id}/accept` и `/decline`. Предложения создаются в `workflow.cancel` после отмены записи; новый слот ищется через `available_starts` с исключением самой брони. В уведомлениях Telegram добавлены виды `early_offer` (с новым временем) и `moved`; для `early_offer` воркер проверяет, что предложение ещё активно. Обновлены `openapi.yaml` и типы фронтенда (`npm --prefix frontend run typegen`).
+
+На сайте: в карточке активной записи появились кнопки «Хочу раньше» / «Жду более раннее время» и карточка предложения с временем и кнопками «Перенести» / «Отклонить». Переводы ru/kk/en (`customer.wantEarlier`, `customer.wantingEarlier`, `customer.earlierOffer`, `customer.moveHere`, `customer.declineEarlier`). План: `docs/plans/early-slot-offer.md`.
+
+Проверки: backend pytest в PostgreSQL — 106 passed (2 warnings), включая `test_early_slot.py` (ожидание, чужая запись, предложение после отмены, отклонение, принятие, повторное принятие, освобождение старого слота, истечение, Telegram-текст с новым временем), `test_contract.py`, `test_migrations.py`, `test_telegram.py`; `npm --prefix frontend run typegen`, `typecheck`, `build` — успешно; `git diff --check` — успешно. Playwright с подставным API на собранной сборке проверил карточку предложения, перенос (POST accept), включение и выключение ожидания (PUT/DELETE); снимок экрана осмотрен. Живой Telegram и прод не проверялись.
+
+Скиллы: `writing-plans` — план в `docs/plans/early-slot-offer.md`; `booking-rules`, `role-access`, `status-flow` — проверка слотов, доступа и неизменности статусов; `verification-before-completion` — проверки до отчёта.
 
 ## 16 декабря 2026 — показывать пароль по кнопке ([Issue #104](https://github.com/Olzhas-KHusain/kezekAI/issues/104))
 

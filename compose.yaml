@@ -48,6 +48,9 @@ services:
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
       TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME:-}
       TELEGRAM_REMINDER_MINUTES: ${TELEGRAM_REMINDER_MINUTES:-1440}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      RESEND_FROM: ${RESEND_FROM:-KezekAI <noreply@kezekai.kz>}
+      EMAIL_REMINDER_MINUTES: ${EMAIL_REMINDER_MINUTES:-1440}
       TWOGIS_BASE_URL: ${TWOGIS_BASE_URL:-https://catalog.api.2gis.com/3.0/items/geocode}
       SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-}
       SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
@@ -81,6 +84,16 @@ services:
     profiles: ["telegram"]
     build: ./backend
     command: ["python", "-m", "app.integrations.telegram_worker"]
+    environment: *api-environment
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  email-worker:
+    profiles: ["email"]
+    build: ./backend
+    command: ["python", "-m", "app.integrations.email_worker"]
     environment: *api-environment
     depends_on:
       api:

@@ -12,6 +12,8 @@ LABELS = {
         "reassigned": "Изменён исполнитель",
         "completed": "Услуга выполнена",
         "reminder": "Напоминание о записи",
+        "early_offer": "Освободилось время раньше",
+        "moved": "Запись перенесена",
     },
     "kk": {
         "requested": "Жаңа өтінім",
@@ -20,6 +22,8 @@ LABELS = {
         "reassigned": "Орындаушы өзгертілді",
         "completed": "Қызмет орындалды",
         "reminder": "Жазылу туралы еске салу",
+        "early_offer": "Ертерек бос уақыт пайда болды",
+        "moved": "Жазылу ауыстырылды",
     },
     "en": {
         "requested": "New booking request",
@@ -28,6 +32,8 @@ LABELS = {
         "reassigned": "Staff changed",
         "completed": "Service completed",
         "reminder": "Booking reminder",
+        "early_offer": "An earlier time is free",
+        "moved": "Booking moved",
     },
 }
 
@@ -51,6 +57,10 @@ TEXTS = {
             "Код для смены пароля KezekAI: {code}. Код действует {minutes} минут. "
             "Если вы не запрашивали смену, просто проигнорируйте сообщение."
         ),
+        "early_offer": (
+            "Освободилось время раньше: {name} — {service}, {when} (Алматы). "
+            "Откройте «Мои записи» на KezekAI, чтобы перенести запись. Для отключения отправьте /stop."
+        ),
     },
     "kk": {
         "start_hint": "Хабарламаларды қосу үшін KezekAI жеке кабинетіндегі сілтемені ашыңыз.",
@@ -71,6 +81,11 @@ TEXTS = {
             "KezekAI құпиясөзін өзгерту коды: {code}. Код {minutes} минут жарамды. "
             "Өзгертуді сұрамаған болсаңыз, хабарламаны елемеңіз."
         ),
+        "early_offer": (
+            "Ертерек бос уақыт пайда болды: {name} — {service}, {when} (Алматы). "
+            "Жазылуды ауыстыру үшін KezekAI сайтындағы «Менің жазылуларым» бөлімін ашыңыз. "
+            "Өшіру үшін /stop жіберіңіз."
+        ),
     },
     "en": {
         "start_hint": "To enable notifications, open the link from your KezekAI account.",
@@ -90,6 +105,10 @@ TEXTS = {
         "password_reset": (
             "KezekAI password reset code: {code}. The code is valid for {minutes} minutes. "
             "If you did not request a reset, ignore this message."
+        ),
+        "early_offer": (
+            "An earlier time is free: {name} — {service}, {when} (Almaty). "
+            "Open My bookings on KezekAI to move your booking. To turn off notifications, send /stop."
         ),
     },
 }
@@ -123,5 +142,7 @@ def text(language: str, key: str, **values) -> str:
 
 def notification_body(language: str, kind: str, name: str, service: str, when: str) -> str:
     language = normalize_language(language) or DEFAULT_LANGUAGE
+    if kind == "early_offer":
+        return text(language, "early_offer", name=name, service=service, when=when)
     label = LABELS[language].get(kind) or LABELS[DEFAULT_LANGUAGE][kind]
     return text(language, "notification", label=label, name=name, service=service, when=when)

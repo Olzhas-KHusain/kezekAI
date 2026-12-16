@@ -23,7 +23,11 @@ def record_change(db, booking, actor, kind):
         },
     )
 
-    if not settings.whatsapp_enabled and not settings.telegram_enabled:
+    if (
+        not settings.whatsapp_enabled
+        and not settings.telegram_enabled
+        and not settings.resend_enabled
+    ):
         return
     now = datetime.now(timezone.utc)
     recipients = set()
@@ -33,9 +37,16 @@ def record_change(db, booking, actor, kind):
         )
         recipients.update(uid for (uid,) in admins if uid != actor.id)
     if (
-        kind in ("confirmed", "reassigned", "cancelled", "completed")
+        kind in ("confirmed", "reassigned", "cancelled", "completed", "moved")
         and actor.id != booking.customer_user_id
     ):
+        recipients.add(booking.customer_user_id)
+    if kind == "moved":
+        admins = db.query(Membership.user_id).filter_by(
+            business_id=booking.business_id, role="admin"
+        )
+        recipients.update(uid for (uid,) in admins if uid != actor.id)
+    if kind == "early_offer":
         recipients.add(booking.customer_user_id)
 
     def enqueue(uid, category, due):
@@ -58,11 +69,23 @@ def record_change(db, booking, actor, kind):
             dict(id=uuid4(), event=event_id, uid=uid, kind=category, due=due),
         )
 
+    def enqueue_email(uid, category, due):
+        db.execute(
+            text("""
+            INSERT INTO email_deliveries (id,event_id,user_id,kind,due_at)
+            SELECT :id,:event,id,:kind,:due FROM users
+            WHERE id=:uid AND active=true AND email IS NOT NULL AND email <> ''
+        """),
+            dict(id=uuid4(), event=event_id, uid=uid, kind=category, due=due),
+        )
+
     channels = []
     if settings.whatsapp_enabled:
         channels.append((enqueue, settings.whatsapp_reminder_minutes))
     if settings.telegram_enabled:
         channels.append((enqueue_telegram, settings.telegram_reminder_minutes))
+    if settings.resend_enabled:
+        channels.append((enqueue_email, settings.email_reminder_minutes))
     for put, reminder_minutes in channels:
         for uid in recipients:
             put(uid, kind, now)

@@ -3,9 +3,21 @@ import { RefreshCw } from 'lucide-react'
 import { api, issue, time, money, dateText, useData, type Booking } from '../../api'
 import { Empty, Pill, Wait, ErrorBox } from '../../components/Common'
 import { useI18n } from '../../i18n'
+
+type EarlyOffer = {
+  id: string
+  booking_id: string
+  service_name: string
+  new_start_at: string
+  new_end_at: string
+  expires_at: string
+}
+type EarlyState = { watching: string[]; offers: EarlyOffer[] }
+
 export function CustomerPage() {
   const { t } = useI18n()
   const state = useData<Booking[]>('/bookings/mine')
+  const early = useData<EarlyState>('/early-slot')
   const [error, fail] = useState(''),
     [busy, set] = useState(false),
     [paying, payPending] = useState('')
@@ -18,6 +30,44 @@ export function CustomerPage() {
       fail(issue(e))
     } finally {
       state.reload()
+      set(false)
+    }
+  }
+  async function toggleEarly(b: Booking, watching: boolean) {
+    set(true)
+    fail('')
+    try {
+      await api('/bookings/' + b.id + '/early-slot', watching ? 'DELETE' : 'PUT')
+      early.reload()
+    } catch (e) {
+      fail(issue(e))
+    } finally {
+      set(false)
+    }
+  }
+  async function acceptOffer(offer: EarlyOffer) {
+    set(true)
+    fail('')
+    try {
+      await api('/early-slot/offers/' + offer.id + '/accept', 'POST')
+      state.reload()
+      early.reload()
+    } catch (e) {
+      fail(issue(e))
+      early.reload()
+    } finally {
+      set(false)
+    }
+  }
+  async function declineOffer(offer: EarlyOffer) {
+    set(true)
+    fail('')
+    try {
+      await api('/early-slot/offers/' + offer.id + '/decline', 'POST')
+      early.reload()
+    } catch (e) {
+      fail(issue(e))
+    } finally {
       set(false)
     }
   }
@@ -53,57 +103,101 @@ export function CustomerPage() {
       ) : !state.data.length ? (
         <Empty>{t('customer.empty')}</Empty>
       ) : (
-        state.data.map((b) => (
-          <article className="card stack" key={b.id}>
-            <div className="spread">
-              <h3>
-                {b.service_name} · {money(b.total_price_kzt)}
-              </h3>
-              <Pill status={b.status} />
-            </div>
-            {b.addons.length > 0 && <p>{b.addons.map((x) => x.name).join(' · ')}</p>}
-            <strong>
-              {dateText(b.start_at)} · {time(b.start_at)}–{time(b.end_at)} ·{' '}
-              {t('common.min', { n: b.duration_minutes })}
-            </strong>
-            <p>{b.service_address}</p>
-            {b.payment_required_kzt > 0 && (
-              <p>
-                {b.payment_status === 'paid'
-                  ? t('customer.paid') +
-                    (b.paid_at ? ' ' + dateText(b.paid_at) + ', ' + time(b.paid_at) : '')
-                  : b.payment_status === 'pending'
-                    ? b.payment_expires_at
-                      ? t('customer.pendingUntil', {
-                          amount: money(b.payment_required_kzt),
-                          time: time(b.payment_expires_at),
-                        })
-                      : t('customer.pending', { amount: money(b.payment_required_kzt) })
-                    : b.payment_status === 'expired'
-                      ? t('customer.expired')
-                      : b.payment_status === 'failed'
-                        ? t('customer.failed')
-                        : ''}
-              </p>
-            )}
-            {b.payment_status === 'pending' && b.status !== 'cancelled' && (
-              <div>
-                <button disabled={paying === b.id} onClick={() => pay(b)}>
-                  {paying === b.id
-                    ? t('customer.payOpening')
-                    : t('customer.pay', { amount: money(b.payment_required_kzt) })}
-                </button>
+        state.data.map((b) => {
+          const active =
+            (b.status === 'requested' || b.status === 'confirmed') &&
+            new Date(b.start_at) > new Date()
+          const watching = !!early.data?.watching.includes(b.id)
+          const offer = early.data?.offers.find((o) => o.booking_id === b.id)
+          return (
+            <article className="card stack" key={b.id}>
+              <div className="spread">
+                <h3>
+                  {b.service_name} · {money(b.total_price_kzt)}
+                </h3>
+                <Pill status={b.status} />
               </div>
-            )}
-            {b.can_cancel && (
-              <div>
-                <button disabled={busy} className="link danger" onClick={() => cancel(b)}>
-                  {t('customer.cancelBooking')}
-                </button>
-              </div>
-            )}
-          </article>
-        ))
+              {b.addons.length > 0 && <p>{b.addons.map((x) => x.name).join(' · ')}</p>}
+              <strong>
+                {dateText(b.start_at)} · {time(b.start_at)}–{time(b.end_at)} ·{' '}
+                {t('common.min', { n: b.duration_minutes })}
+              </strong>
+              <p>{b.service_address}</p>
+              {b.payment_required_kzt > 0 && (
+                <p>
+                  {b.payment_status === 'paid'
+                    ? t('customer.paid') +
+                      (b.paid_at ? ' ' + dateText(b.paid_at) + ', ' + time(b.paid_at) : '')
+                    : b.payment_status === 'pending'
+                      ? b.payment_expires_at
+                        ? t('customer.pendingUntil', {
+                            amount: money(b.payment_required_kzt),
+                            time: time(b.payment_expires_at),
+                          })
+                        : t('customer.pending', { amount: money(b.payment_required_kzt) })
+                      : b.payment_status === 'expired'
+                        ? t('customer.expired')
+                        : b.payment_status === 'failed'
+                          ? t('customer.failed')
+                          : ''}
+                </p>
+              )}
+              {offer && (
+                <div className="stack">
+                  <strong>
+                    {t('customer.earlierOffer', {
+                      when:
+                        dateText(offer.new_start_at) +
+                        ' · ' +
+                        time(offer.new_start_at) +
+                        '–' +
+                        time(offer.new_end_at),
+                    })}
+                  </strong>
+                  <div className="row">
+                    <button disabled={busy} onClick={() => acceptOffer(offer)}>
+                      {t('customer.moveHere')}
+                    </button>
+                    <button
+                      disabled={busy}
+                      className="link"
+                      onClick={() => declineOffer(offer)}
+                    >
+                      {t('customer.declineEarlier')}
+                    </button>
+                  </div>
+                </div>
+              )}
+              {b.payment_status === 'pending' && b.status !== 'cancelled' && (
+                <div>
+                  <button disabled={paying === b.id} onClick={() => pay(b)}>
+                    {paying === b.id
+                      ? t('customer.payOpening')
+                      : t('customer.pay', { amount: money(b.payment_required_kzt) })}
+                  </button>
+                </div>
+              )}
+              {active && !offer && (
+                <div>
+                  <button
+                    disabled={busy}
+                    className="link"
+                    onClick={() => toggleEarly(b, watching)}
+                  >
+                    {watching ? t('customer.wantingEarlier') : t('customer.wantEarlier')}
+                  </button>
+                </div>
+              )}
+              {b.can_cancel && (
+                <div>
+                  <button disabled={busy} className="link danger" onClick={() => cancel(b)}>
+                    {t('customer.cancelBooking')}
+                  </button>
+                </div>
+              )}
+            </article>
+          )
+        })
       )}
     </div>
   )

@@ -1,5 +1,11 @@
 # Project Progress
 
+## 16 декабря 2026 — локальная проверка [PR #108](https://github.com/Olzhas-KHusain/kezekAI/pull/108) по [Issue #102](https://github.com/Olzhas-KHusain/kezekAI/issues/102)
+
+`systematic-debugging` помог выявить конфликт импортов и две вершины Alembic после включения main e184f37. Сохранены pricing и early_slot. Обе истории объединяет 018_merge_pricing без изменения таблиц.
+
+По `verification-before-completion` проверены переходы от 016_pricing и 017_email_notifications до единственной вершины, 66 уникальных пар метода и пути FastAPI, `python -m pytest -q --tb=short` (116 passed, 2 предупреждения), typegen, typecheck и build. В Chromium 1255 `npm run e2e -- pricing` с подставным API прошли оба сценария. Реальная отправка писем не проверялась.
+
 ## 16 декабря 2026 — публичный Smoke Test ([Issue #102](https://github.com/Olzhas-KHusain/kezekAI/issues/102))
 
 В рабочей ветке добавлены /pricing, заявки на демо и пилот, одноразовое подтверждение через настраиваемый SMTP, миграция 016_pricing и закрытый агрегированный отчёт. [Протокол и запуск](docs/product/pricing-sales-experiments.md#реализация-102-и-воспроизведение). Публичного запуска, проверки реальной почты и результатов спроса нет. Коммерческая валидация остаётся HOLD.
@@ -7,9 +13,37 @@
 Применены tdd (сначала падающие сценарии API и мобильного экрана), frontend-design (сравнение цен, существующая тема и три языка), role-access (изоляция от кабинетов, агрегаты через CLI), verification-before-completion (повторные проверки). В отдельной PostgreSQL 16 выполнен `python -m pytest -q --tb=short` — 109 passed, два предупреждения зависимостей. `alembic heads` — единственная 016_pricing. `npm --prefix frontend run typegen`, `npm --prefix frontend run typecheck`, `npm --prefix frontend run build` прошли. `npm run e2e -- pricing` из frontend на локальном Vite с Chromium и подставным API — 2 passed. Проверка квалификации использует подставную отправку письма и тестовые данные.
 
 - **Last updated:** 2026-12-16 (Asia/Almaty)
-- **Active issue:** [#104 — показывать пароль по кнопке в поле ввода](https://github.com/Olzhas-KHusain/kezekAI/issues/104)
-- **Working branch:** `feat/password-visibility`
+- **Active issue:** [#111 — Resend: письма-уведомления о записи как третий внешний API](https://github.com/Olzhas-KHusain/kezekAI/issues/111)
+- **Working branch:** `feat/resend-email`
 - **Deadline:** 2026-12-17 23:59 Asia/Almaty (UTC+5)
+
+## 16 декабря 2026 — аудит проекта ([Issue #113](https://github.com/Olzhas-KHusain/kezekAI/issues/113))
+
+Проверены репозиторий, документация, GitHub и публичный сайт. Исправлены несостыковки: README, `SPEC.md`, `PLAN.md` и `docs/deployment/integrations.md` описывали старое состояние (нет оплаты, Telegram, каталога, компании, смены пароля, раннего переноса, Resend и dev-окружения); `CHANGELOG.md` дополнен выпуском 2.2.0. В `early_slots.state` список предложений теперь фильтруется по будущему времени записи. Секретов в репозитории не найдено; на `kezekai.kz` проверены `/`, `/catalog`, `/reset`, `/setup`, страницы 404 и публичный каталог — ошибок страниц нет. Открытые PR (#110, #108, #85, #66, #46) имеют успешные проверки, но не слиты.
+
+Проверки: backend pytest — test_early_slot.py, test_contract.py, test_migrations.py, test_email.py; `git diff --check`.
+
+## 16 декабря 2026 — Resend: письма о записи ([Issue #111](https://github.com/Olzhas-KHusain/kezekAI/issues/111))
+
+Добавлен третий внешний API — Resend. На почту аккаунта отправляются письма о новой заявке, подтверждении, отмене, смене исполнителя, завершении, переносе, раннем предложении и напоминании о записи. Ключ `RESEND_API_KEY`, отправитель `RESEND_FROM` и интервал `EMAIL_REMINDER_MINUTES` задаются только через окружение или Secret `integrations`; пустой ключ выключает канал.
+
+Бэкенд: миграция `017_email_notifications` (таблица `email_deliveries`), `backend/app/integrations/email_messages.py` (темы и тексты на ru/kk/en с новым временем для `early_offer`), `backend/app/integrations/email_worker.py` (отправка через `POST https://api.resend.com/emails` с `Authorization: Bearer`, повторы по `429`, статусы `accepted`/`failed`/`uncertain`/`skipped`). `notices.record_change` ставит письма в очередь в той же транзакции, что и запись. `GET /admin/integrations` отдаёт статус `email`; обновлены `openapi.yaml` и типы фронтенда. Worker добавлен в Compose (профиль `email`), k3s (`email-worker`: 0 реплик в базе, 1 в prod), `network.yaml`, workflow `Integrations secret` (`RESEND_API_KEY`, `RESEND_FROM`, флаг `start_email_worker`) и `scripts/sync-integrations.sh`. План: `docs/plans/resend-email.md`.
+
+Проверки: backend pytest в PostgreSQL — 110 passed (2 warnings), включая `test_email.py` (конфиг, очередь, отправка через мок Resend, язык en, раннее предложение с новым временем, `429`/`403`), `test_contract.py`, `test_migrations.py`; `npm --prefix frontend run typegen`, `typecheck`, `build` — успешно; `bash -n scripts/sync-integrations.sh` — успешно; `docker compose config --quiet` — успешно; `git diff --check` — успешно. Живая отправка письма через Resend не проверялась: нужны реальный `RESEND_API_KEY` и подтверждённый домен отправителя.
+
+Скиллы: `writing-plans` — план в `docs/plans/resend-email.md`; `tdd` — тесты `test_email.py`; `verification-before-completion` — проверки до отчёта.
+
+## 16 декабря 2026 — ранний перенос записи ([Issue #107](https://github.com/Olzhas-KHusain/kezekAI/issues/107))
+
+Клиент с активной будущей записью может включить ожидание более раннего времени в «Моих записях». Когда другой клиент отменяет запись к тому же сотруднику на ту же услугу, ожидающий клиент получает предложение на конкретное доступное время раньше своей записи (живёт 30 минут) в «Моих записях» и в Telegram. Кнопка «Перенести» переносит запись атомарно с повторной проверкой слота, освобождает старое время и переносит напоминания; «Отклонить» оставляет ожидание активным.
+
+Бэкенд: миграция `016_early_slot_offers` (таблицы `early_slot_watches` и `early_slot_offers`), модуль `backend/app/early_slots.py`, роутер `backend/app/api/early_slot.py`. Новые маршруты: `GET /early-slot`, `PUT`/`DELETE /bookings/{booking_id}/early-slot`, `POST /early-slot/offers/{offer_id}/accept` и `/decline`. Предложения создаются в `workflow.cancel` после отмены записи; новый слот ищется через `available_starts` с исключением самой брони. В уведомлениях Telegram добавлены виды `early_offer` (с новым временем) и `moved`; для `early_offer` воркер проверяет, что предложение ещё активно. Обновлены `openapi.yaml` и типы фронтенда (`npm --prefix frontend run typegen`).
+
+На сайте: в карточке активной записи появились кнопки «Хочу раньше» / «Жду более раннее время» и карточка предложения с временем и кнопками «Перенести» / «Отклонить». Переводы ru/kk/en (`customer.wantEarlier`, `customer.wantingEarlier`, `customer.earlierOffer`, `customer.moveHere`, `customer.declineEarlier`). План: `docs/plans/early-slot-offer.md`.
+
+Проверки: backend pytest в PostgreSQL — 106 passed (2 warnings), включая `test_early_slot.py` (ожидание, чужая запись, предложение после отмены, отклонение, принятие, повторное принятие, освобождение старого слота, истечение, Telegram-текст с новым временем), `test_contract.py`, `test_migrations.py`, `test_telegram.py`; `npm --prefix frontend run typegen`, `typecheck`, `build` — успешно; `git diff --check` — успешно. Playwright с подставным API на собранной сборке проверил карточку предложения, перенос (POST accept), включение и выключение ожидания (PUT/DELETE); снимок экрана осмотрен. Живой Telegram и прод не проверялись.
+
+Скиллы: `writing-plans` — план в `docs/plans/early-slot-offer.md`; `booking-rules`, `role-access`, `status-flow` — проверка слотов, доступа и неизменности статусов; `verification-before-completion` — проверки до отчёта.
 
 ## 16 декабря 2026 — показывать пароль по кнопке ([Issue #104](https://github.com/Olzhas-KHusain/kezekAI/issues/104))
 
@@ -437,3 +471,23 @@ Telegram заменён записью событий и адаптером What
 - `kubectl kustomize` для observability, prod, dev и обоих edge overlays. `kubeconform -strict -summary -kubernetes-version 1.32.0` со схемами Traefik и cert-manager и ручными RoleBinding — 100 ресурсов валидны, 0 ошибок и пропусков. Конфиги Collector, Loki, Tempo, Promtail, Prometheus и Alertmanager проверены инструментами соответствующих образов. Сбор диагностических данных responder и ответ AI проверены на синтетических ответах без внешних запросов.
 - Навыки brainstorming и writing-plans использованы для [плана](docs/superpowers/plans/2026-12-14-observability.md), build-check и verification-before-completion для сборки и проверок. Systematic-debugging помог воспроизвести несовместимость определения маршрута при ленивом включении роутеров FastAPI и добавить регрессионный тест для безопасного шаблона.
 - Выкладка на CX23, выдача сертификата для Grafana, метрики живого Traefik/k3s и реальная доставка Telegram с AI остаются критериями проверки [Issue #30](https://github.com/Olzhas-KHusain/kezekAI/issues/30). Порядок применения, smoke-проверки и откат описаны в [инструкции](k8s/observability/README.md).
+
+## 2026-12-16 · Локальная проверка AI On-Call Responder · Issue #72
+
+- Добавлены автономные тесты Python 3.12 для webhook, Kubernetes, Loki, Tempo, AI и Telegram. Использованы синтетические ответы, сетевые вызовы заблокированы. [Issue #72](https://github.com/Olzhas-KHusain/kezekAI/issues/72) · [Issue #30](https://github.com/Olzhas-KHusain/kezekAI/issues/30)
+- `python3.12 -B -m unittest discover -s k8s/observability/tests -p 'test_responder.py' -v`: первый полный прогон — 18 успешных тестов и 3 ошибки (код 1). Итоговый прогон — 18 успешных тестов и 3 ожидаемых сбоя (код 0). Сбои воспроизведены на ответах с JSON `null` от Kubernetes, Loki и Telegram. Код responder и манифесты не менялись. Живые сервисы и кластер не проверялись.
+- Навыки code-review, writing-plans, tdd и verification-before-completion использованы для сверки ограничений доступа, согласования сценариев, воспроизведения сбоев через webhook и фиксации результатов команд. [Отчёт QA](docs/qa/oncall-responder.md)
+
+### Повторная проверка QA после независимого ревью · Issue #72
+
+- Вместо широкого `expectedFailure` три известных дефекта отмечаются в выводе только после совпадения типа, сообщения и места исключения, а также проверки вызовов до сбоя. Проверки с подстановкой постороннего исключения, ошибки утверждения и совпадающего исключения из другой точки завершились кодом 1 без пропусков.
+- Для Loki проверены оба порядка валидных записей и выбор трассы по времени. Принудительный выбор первой или последней записи дал по одному сбою (код 1). Для отказов Kubernetes, Loki, Tempo и OpenAI сверены сохранённые факты и точные количества вызовов.
+- `python3.12 -B -m unittest discover -s k8s/observability/tests -v` — 21 тест, 18 успешных, три отмеченных известных дефекта, код 0. Сетевые обращения заблокированы. Проверены область изменений в Git и побайтовое сохранение предыдущих записей. [Отчёт QA](docs/qa/oncall-responder.md) · [Issue #72](https://github.com/Olzhas-KHusain/kezekAI/issues/72)
+- Применены systematic-debugging для воспроизведения маскировки ошибок, tdd для проверки отрицательных сценариев через существующую границу webhook и verification-before-completion для полного прогона и сверки Git. Изменения готовы к согласованию.
+
+### Исправление обработки ответов провайдеров · Issue #72
+
+- Добавлены проверки формы ответа для Warning-событий Kubernetes, данных Loki и подтверждения Telegram. Сбой диагностики сохраняет собранные факты, добавляет признак недоступности и позволяет отправить отчёт. Некорректное подтверждение Telegram приводит к HTTP 502 и одной общей записи об ошибке.
+- `python3.12 -B -m unittest discover -s k8s/observability/tests -v -k test_null`: до исправления три ошибки и ноль пропусков (код 1), после исправления три успешных теста и ноль пропусков (код 0). Три проверки выполняются без исключений для известных дефектов.
+- `python3.12 -B -m unittest discover -s k8s/observability/tests -v`: 21 успешный тест, ноль ошибок, провалов и пропусков (код 0). Проверены авторизация webhook, чтение Kubernetes в разрешённых пространствах имён и состав данных для OpenAI и Telegram. Использованы синтетические ответы и заглушки транспорта. Сетевые обращения заблокированы.
+- tdd использован для проверки до и после исправления, systematic-debugging для сверки трёх исключений с исходными выражениями, verification-before-completion для полного локального прогона и сверки сохранности журнала. [Отчёт QA](docs/qa/oncall-responder.md#defensive-response-handling-repair) · [Issue #72](https://github.com/Olzhas-KHusain/kezekAI/issues/72)

@@ -1,9 +1,19 @@
 # Project Progress
 
 - **Last updated:** 2026-12-16 (Asia/Almaty)
-- **Active issue:** [#107 — ранний перенос: предлагать клиенту освободившееся время раньше](https://github.com/Olzhas-KHusain/kezekAI/issues/107)
-- **Working branch:** `feat/early-slot-offer`
+- **Active issue:** [#111 — Resend: письма-уведомления о записи как третий внешний API](https://github.com/Olzhas-KHusain/kezekAI/issues/111)
+- **Working branch:** `feat/resend-email`
 - **Deadline:** 2026-12-17 23:59 Asia/Almaty (UTC+5)
+
+## 16 декабря 2026 — Resend: письма о записи ([Issue #111](https://github.com/Olzhas-KHusain/kezekAI/issues/111))
+
+Добавлен третий внешний API — Resend. На почту аккаунта отправляются письма о новой заявке, подтверждении, отмене, смене исполнителя, завершении, переносе, раннем предложении и напоминании о записи. Ключ `RESEND_API_KEY`, отправитель `RESEND_FROM` и интервал `EMAIL_REMINDER_MINUTES` задаются только через окружение или Secret `integrations`; пустой ключ выключает канал.
+
+Бэкенд: миграция `017_email_notifications` (таблица `email_deliveries`), `backend/app/integrations/email_messages.py` (темы и тексты на ru/kk/en с новым временем для `early_offer`), `backend/app/integrations/email_worker.py` (отправка через `POST https://api.resend.com/emails` с `Authorization: Bearer`, повторы по `429`, статусы `accepted`/`failed`/`uncertain`/`skipped`). `notices.record_change` ставит письма в очередь в той же транзакции, что и запись. `GET /admin/integrations` отдаёт статус `email`; обновлены `openapi.yaml` и типы фронтенда. Worker добавлен в Compose (профиль `email`), k3s (`email-worker`: 0 реплик в базе, 1 в prod), `network.yaml`, workflow `Integrations secret` (`RESEND_API_KEY`, `RESEND_FROM`, флаг `start_email_worker`) и `scripts/sync-integrations.sh`. План: `docs/plans/resend-email.md`.
+
+Проверки: backend pytest в PostgreSQL — 110 passed (2 warnings), включая `test_email.py` (конфиг, очередь, отправка через мок Resend, язык en, раннее предложение с новым временем, `429`/`403`), `test_contract.py`, `test_migrations.py`; `npm --prefix frontend run typegen`, `typecheck`, `build` — успешно; `bash -n scripts/sync-integrations.sh` — успешно; `docker compose config --quiet` — успешно; `git diff --check` — успешно. Живая отправка письма через Resend не проверялась: нужны реальный `RESEND_API_KEY` и подтверждённый домен отправителя.
+
+Скиллы: `writing-plans` — план в `docs/plans/resend-email.md`; `tdd` — тесты `test_email.py`; `verification-before-completion` — проверки до отчёта.
 
 ## 16 декабря 2026 — ранний перенос записи ([Issue #107](https://github.com/Olzhas-KHusain/kezekAI/issues/107))
 

@@ -1325,6 +1325,8 @@ export interface components {
             /** @enum {string} */
             telegram: "configured" | "not_configured";
             /** @enum {string} */
+            email: "configured" | "not_configured";
+            /** @enum {string} */
             payments: "configured" | "not_configured";
             /** @enum {string} */
             calendar: "not_configured";

@@ -17,6 +17,7 @@ import { PublicBooking } from './features/public/PublicBooking'
 import { CompanyProfile } from './features/public/CompanyProfile'
 import { PaymentSimulator } from './features/payments/PaymentSimulator'
 import { ChatPage } from './features/chat/ChatPage'
+import { PublicClientProfile } from './features/public/PublicClientProfile'
 
 export function Workspace() {
   const { t } = useI18n()
@@ -34,6 +35,7 @@ export function Workspace() {
   const slug = path.match(/^\/book\/([\w-]+)/)?.[1]
   const payment = path.match(/^\/pay\/([\w-]+)/)?.[1]
   const company = path.match(/^\/company\/([\w-]+)/)?.[1]
+  const clientProfile = path.match(/^\/client\/([\w-]+)/)?.[1]
   const catalog = path === '/' || path === '/catalog'
   useEffect(() => {
     if (!user || !['/account', '/my-bookings'].includes(path)) return
@@ -52,7 +54,7 @@ export function Workspace() {
       </main>
     )
   if (!user && path === '/reset') return <ResetPassword />
-  if (!user && !slug && !payment && !company && path !== '/catalog')
+  if (!user && !slug && !payment && !company && !clientProfile && path !== '/catalog')
     return path === '/setup' ? (
       <Setup />
     ) : (
@@ -101,12 +103,19 @@ export function Workspace() {
           !payment &&
           !catalog &&
           !company &&
+          !clientProfile &&
           path !== '/chat' && <NotificationSettings />}
-        {user && !slug && !payment && !catalog && !company && path !== '/chat' && (
-          <AccountSettings user={user} />
-        )}
+        {user &&
+          !slug &&
+          !payment &&
+          !catalog &&
+          !company &&
+          !clientProfile &&
+          path !== '/chat' && <AccountSettings user={user} />}
         {payment ? (
           <PaymentSimulator id={payment} />
+        ) : clientProfile ? (
+          <PublicClientProfile id={clientProfile} />
         ) : company ? (
           <CompanyProfile slug={company} />
         ) : slug ? (

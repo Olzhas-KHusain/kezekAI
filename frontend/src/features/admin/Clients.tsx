@@ -45,9 +45,14 @@ export function Clients() {
           <article className="card stack" key={c.user_id}>
             <div className="spread">
               <h3>{c.name}</h3>
-              <a className="link" href={'/chat?user=' + c.user_id}>
-                {t('admin.openChat')}
-              </a>
+              <span className="row">
+                <a className="link" href={'/client/' + c.user_id}>
+                  {t('clientProfile.viewProfile')}
+                </a>
+                <a className="link" href={'/chat?user=' + c.user_id}>
+                  {t('admin.openChat')}
+                </a>
+              </span>
             </div>
             <p>{c.email}</p>
             <div className="fields">

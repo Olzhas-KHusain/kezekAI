@@ -205,7 +205,12 @@ export function ChatPage({ user }: { user: User }) {
             </Empty>
           ) : (
             <>
-              <h3>{active.user.name}</h3>
+              <div className="spread">
+                <h3>{active.user.name}</h3>
+                <a className="link" href={'/client/' + active.user.id}>
+                  {t('clientProfile.viewProfile')}
+                </a>
+              </div>
               <div className="chat-messages">
                 {messages === null ? (
                   <p role="status">{t('common.loading')}</p>

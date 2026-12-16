@@ -1108,6 +1108,70 @@ paths:
         '404': {$ref: '#/components/responses/E404'}
         '409': {$ref: '#/components/responses/E409'}
         '422': {$ref: '#/components/responses/E422'}
+  /profile/me:
+    get:
+      operationId: myClientProfile
+      summary: Профиль текущего пользователя
+      security: [{SessionCookie: []}, {BearerToken: []}]
+      responses:
+        '200': {description: Профиль, content: {application/json: {schema: {$ref: '#/components/schemas/ClientProfile'}}}}
+        '401': {$ref: '#/components/responses/E401'}
+    put:
+      operationId: updateClientProfile
+      summary: Обновить профиль пользователя
+      security: [{SessionCookie: []}, {BearerToken: []}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ClientProfileInput'}}}}
+      responses:
+        '200': {description: Профиль, content: {application/json: {schema: {$ref: '#/components/schemas/ClientProfile'}}}}
+        '401': {$ref: '#/components/responses/E401'}
+        '422': {$ref: '#/components/responses/E422'}
+  /profile/me/photo:
+    post:
+      operationId: uploadClientPhoto
+      summary: Загрузить фото профиля
+      security: [{SessionCookie: []}, {BearerToken: []}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/PhotoInput'}}}}
+      responses:
+        '200': {description: Профиль, content: {application/json: {schema: {$ref: '#/components/schemas/ClientProfile'}}}}
+        '401': {$ref: '#/components/responses/E401'}
+        '422': {$ref: '#/components/responses/E422'}
+    get:
+      operationId: myClientPhoto
+      summary: Фото своего профиля
+      security: [{SessionCookie: []}, {BearerToken: []}]
+      responses:
+        '200': {description: Фото}
+        '401': {$ref: '#/components/responses/E401'}
+        '404': {$ref: '#/components/responses/E404'}
+    delete:
+      operationId: deleteClientPhoto
+      summary: Удалить фото профиля
+      security: [{SessionCookie: []}, {BearerToken: []}]
+      responses:
+        '200': {description: Профиль, content: {application/json: {schema: {$ref: '#/components/schemas/ClientProfile'}}}}
+        '401': {$ref: '#/components/responses/E401'}
+  /public/clients/{user_id}:
+    get:
+      operationId: publicClientProfile
+      summary: Публичный профиль пользователя
+      security: []
+      parameters:
+        - {name: user_id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200': {description: Профиль, content: {application/json: {schema: {$ref: '#/components/schemas/PublicClientProfile'}}}}
+        '404': {$ref: '#/components/responses/E404'}
+        '422': {$ref: '#/components/responses/E422'}
+  /public/clients/{user_id}/photo:
+    get:
+      operationId: publicClientPhoto
+      summary: Фото публичного профиля
+      security: []
+      parameters:
+        - {name: user_id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200': {description: Фото}
+        '404': {$ref: '#/components/responses/E404'}
+        '422': {$ref: '#/components/responses/E422'}
   /history/bookings:
     get:
       operationId: clientHistory
@@ -1981,6 +2045,52 @@ components:
         payments: {type: string, enum: [configured, not_configured]}
         calendar: {type: string, enum: [not_configured]}
         maps: {type: string, enum: [not_configured]}
+    ClientProfileInput:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 160}
+        description: {type: [string, 'null'], maxLength: 2000}
+        city_id: {type: [integer, 'null'], minimum: 1}
+        phone: {type: [string, 'null'], maxLength: 40}
+        instagram: {type: [string, 'null'], maxLength: 300}
+        telegram: {type: [string, 'null'], maxLength: 300}
+        whatsapp: {type: [string, 'null'], maxLength: 300}
+        website: {type: [string, 'null'], maxLength: 300}
+        profile_visible: {type: boolean}
+    ClientProfile:
+      type: object
+      additionalProperties: false
+      required: [id, name, role, description, city_id, phone, instagram, telegram, whatsapp, website, profile_visible, photo_url]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        role: {type: string}
+        description: {type: [string, 'null']}
+        city_id: {type: [integer, 'null']}
+        phone: {type: [string, 'null']}
+        instagram: {type: [string, 'null']}
+        telegram: {type: [string, 'null']}
+        whatsapp: {type: [string, 'null']}
+        website: {type: [string, 'null']}
+        profile_visible: {type: boolean}
+        photo_url: {type: [string, 'null']}
+    PublicClientProfile:
+      type: object
+      additionalProperties: false
+      required: [id, name, description, city_id, phone, instagram, telegram, whatsapp, website, photo_url]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        description: {type: [string, 'null']}
+        city_id: {type: [integer, 'null']}
+        phone: {type: [string, 'null']}
+        instagram: {type: [string, 'null']}
+        telegram: {type: [string, 'null']}
+        whatsapp: {type: [string, 'null']}
+        website: {type: [string, 'null']}
+        photo_url: {type: [string, 'null']}
     ClientHistoryItem:
       type: object
       additionalProperties: false

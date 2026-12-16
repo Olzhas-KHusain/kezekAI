@@ -1,5 +1,13 @@
 # Project Progress
 
+## 17 декабря 2026 — профили клиентов ([Issue #135](https://github.com/Olzhas-KHusain/kezekAI/issues/135))
+
+Добавлены профили пользователей, как у бизнесов: фото (JPEG/PNG/WebP до 2 МБ), имя, описание, город, телефон, ссылки на Instagram, Telegram, WhatsApp и сайт, а также переключатель видимости профиля. Миграция `020_client_profiles`: новые поля `users` и таблица `client_photos`.
+
+API: `GET/PUT /profile/me`, `POST/GET/DELETE /profile/me/photo`, публичные `GET /public/clients/{user_id}` и `/public/clients/{user_id}/photo` (скрытый профиль отдаёт 404, email не публикуется). В кабинете появился блок «Профиль пользователя» с редактированием и загрузкой фото, публичная страница `/client/{id}`, ссылки на профиль из чата и истории клиентов.
+
+Проверки: backend pytest — `test_client_profiles.py`, `test_history.py`, `test_chat.py`, `test_contract.py`, `test_migrations.py` (12 passed, 2 warnings); `npm --prefix frontend run typegen`, `typecheck`, `build` — успешно; `git diff --check`.
+
 ## 17 декабря 2026 — история записей и клиентов ([Issue #133](https://github.com/Olzhas-KHusain/kezekAI/issues/133))
 
 Для клиента добавлен `GET /history/bookings` — прошедшие и завершённые/отменённые записи с названием бизнеса, услугой, ценой, датой и статусом оплаты. На странице «Мои записи» активные записи отделены от раздела «История».
@@ -73,9 +81,9 @@ TDD применён к API и расчётам, systematic-debugging — к о�
 
 Применены tdd (сначала падающие сценарии API и мобильного экрана), frontend-design (сравнение цен, существующая тема и три языка), role-access (изоляция от кабинетов, агрегаты через CLI), verification-before-completion (повторные проверки). В отдельной PostgreSQL 16 выполнен `python -m pytest -q --tb=short` — 109 passed, два предупреждения зависимостей. `alembic heads` — единственная 016_pricing. `npm --prefix frontend run typegen`, `npm --prefix frontend run typecheck`, `npm --prefix frontend run build` прошли. `npm run e2e -- pricing` из frontend на локальном Vite с Chromium и подставным API — 2 passed. Проверка квалификации использует подставную отправку письма и тестовые данные.
 
-- **Last updated:** 2026-12-16 (Asia/Almaty)
-- **Active issue:** [#133 — История записей и клиентов](https://github.com/Olzhas-KHusain/kezekAI/issues/133)
-- **Working branch:** `feature/133-history`
+- **Last updated:** 2026-12-17 (Asia/Almaty)
+- **Active issue:** нет (Issues #131, #133, #135 закрыты)
+- **Working branch:** `main`
 - **Deadline:** 2026-12-17 23:59 Asia/Almaty (UTC+5)
 
 ## 16 декабря 2026 — аудит проекта ([Issue #113](https://github.com/Olzhas-KHusain/kezekAI/issues/113))

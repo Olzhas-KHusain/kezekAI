@@ -1108,6 +1108,37 @@ paths:
         '404': {$ref: '#/components/responses/E404'}
         '409': {$ref: '#/components/responses/E409'}
         '422': {$ref: '#/components/responses/E422'}
+  /history/bookings:
+    get:
+      operationId: clientHistory
+      summary: История записей и полученных услуг клиента
+      security: [{SessionCookie: []}, {BearerToken: []}]
+      responses:
+        '200': {description: История, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ClientHistoryItem'}}}}}
+        '401': {$ref: '#/components/responses/E401'}
+  /admin/clients:
+    get:
+      operationId: adminClients
+      summary: Клиенты бизнеса с агрегированной историей
+      tags: [admin]
+      security: [{SessionCookie: []}, {BearerToken: []}]
+      responses:
+        '200': {description: Клиенты, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/AdminClient'}}}}}
+        '401': {$ref: '#/components/responses/E401'}
+        '403': {$ref: '#/components/responses/E403'}
+  /admin/clients/{customer_id}/bookings:
+    get:
+      operationId: adminClientHistory
+      summary: История записей клиента в бизнесе
+      tags: [admin]
+      security: [{SessionCookie: []}, {BearerToken: []}]
+      parameters:
+        - {name: customer_id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200': {description: Записи клиента, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/AdminBooking'}}}}}
+        '401': {$ref: '#/components/responses/E401'}
+        '403': {$ref: '#/components/responses/E403'}
+        '422': {$ref: '#/components/responses/E422'}
   /chat/users:
     get:
       operationId: chatUsers
@@ -1950,6 +1981,34 @@ components:
         payments: {type: string, enum: [configured, not_configured]}
         calendar: {type: string, enum: [not_configured]}
         maps: {type: string, enum: [not_configured]}
+    ClientHistoryItem:
+      type: object
+      additionalProperties: false
+      required: [id, business_name, service_name, total_price_kzt, start_at, end_at, status, payment_status, paid_at]
+      properties:
+        id: {type: string, format: uuid}
+        business_name: {type: string}
+        service_name: {type: string}
+        total_price_kzt: {type: integer}
+        start_at: {type: string, format: date-time}
+        end_at: {type: string, format: date-time}
+        status: {type: string}
+        payment_status: {type: string}
+        paid_at: {type: [string, 'null'], format: date-time}
+    AdminClient:
+      type: object
+      additionalProperties: false
+      required: [user_id, name, email, visits_completed, visits_cancelled, visits_total, total_spent_kzt, last_visit_at, next_visit_at]
+      properties:
+        user_id: {type: string, format: uuid}
+        name: {type: string}
+        email: {type: string, format: email}
+        visits_completed: {type: integer}
+        visits_cancelled: {type: integer}
+        visits_total: {type: integer}
+        total_spent_kzt: {type: integer}
+        last_visit_at: {type: [string, 'null'], format: date-time}
+        next_visit_at: {type: [string, 'null'], format: date-time}
     ChatStartInput:
       type: object
       additionalProperties: false

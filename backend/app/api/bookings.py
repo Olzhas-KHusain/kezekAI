@@ -1,6 +1,7 @@
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Request
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app import payments
@@ -10,7 +11,7 @@ from app.db import get_db
 from app.models import Booking, Business, User
 from app.payments import expire_overdue
 from app.reservations import reserve
-from app.schemas import BookingInput, CustomerBooking, PaymentInitView
+from app.schemas import BookingInput, ClientHistoryItem, CustomerBooking, PaymentInitView
 from app.security import current_user
 
 router = APIRouter()
@@ -34,6 +35,31 @@ def create_booking(
     booking = reserve(db, user, payload, key)
     attribute(tasks, request, user.id, booking.id)
     return booking
+
+
+@router.get("/history/bookings", response_model=list[ClientHistoryItem])
+def my_history(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    expire_overdue(db)
+    rows = (
+        db.execute(
+            text(
+                """
+                SELECT b.id, biz.name AS business_name, b.service_name,
+                       b.total_price_kzt, b.start_at, b.end_at, b.status,
+                       b.payment_status, b.paid_at
+                FROM bookings b
+                JOIN businesses biz ON biz.id=b.business_id
+                WHERE b.customer_user_id=:uid
+                  AND (b.status IN ('completed', 'cancelled') OR b.start_at < now())
+                ORDER BY b.start_at DESC, b.id DESC
+            """
+            ),
+            {"uid": user.id},
+        )
+        .mappings()
+        .all()
+    )
+    return [dict(row) for row in rows]
 
 
 @router.get("/bookings/mine", response_model=list[CustomerBooking])

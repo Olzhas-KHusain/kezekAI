@@ -9,6 +9,7 @@ import { DiscoverySettings } from '../public/Catalog'
 import { Services } from './Services'
 import { Bookings } from './Bookings'
 import { PaymentSettings } from './PaymentSettings'
+import { Clients } from './Clients'
 
 function Profile({ b, hours, refresh }: { b: S['Business']; hours: S['Hours']; refresh: () => void }) {
   const { t } = useI18n()
@@ -193,9 +194,9 @@ function Profile({ b, hours, refresh }: { b: S['Business']; hours: S['Hours']; r
     </form>
   )
 }
-type Page = 'calendar' | 'bookings' | 'services' | 'team' | 'payment' | 'business'
+type Page = 'calendar' | 'bookings' | 'clients' | 'services' | 'team' | 'payment' | 'business'
 const setupPages: Page[] = ['business', 'services', 'team']
-const tabs: Page[] = ['calendar', 'bookings', 'services', 'team', 'payment', 'business']
+const tabs: Page[] = ['calendar', 'bookings', 'clients', 'services', 'team', 'payment', 'business']
 export function AdminPage() {
   const { t } = useI18n()
   const profile = useData<S['Business']>('/admin/business'),
@@ -281,6 +282,7 @@ export function AdminPage() {
       {(page === 'calendar' || page === 'bookings') && (
         <Bookings team={team} calendar={page === 'calendar'} />
       )}
+      {page === 'clients' && <Clients />}
       <ErrorBox error={error} />
       {!b.published && (
         <div className="spread foot">

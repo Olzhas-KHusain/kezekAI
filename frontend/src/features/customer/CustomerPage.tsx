@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { RefreshCw } from 'lucide-react'
-import { api, issue, time, money, dateText, useData, type Booking } from '../../api'
+import { api, issue, time, money, dateText, useData, type Booking, type S } from '../../api'
 import { Empty, Pill, Wait, ErrorBox } from '../../components/Common'
 import { useI18n } from '../../i18n'
 
@@ -17,6 +17,7 @@ type EarlyState = { watching: string[]; offers: EarlyOffer[] }
 export function CustomerPage() {
   const { t } = useI18n()
   const state = useData<Booking[]>('/bookings/mine')
+  const history = useData<S['ClientHistoryItem'][]>('/history/bookings')
   const early = useData<EarlyState>('/early-slot')
   const [error, fail] = useState(''),
     [busy, set] = useState(false),
@@ -88,11 +89,20 @@ export function CustomerPage() {
       payPending('')
     }
   }
+  const isPast = (b: Booking) =>
+    b.status === 'completed' || b.status === 'cancelled' || new Date(b.start_at) < new Date()
+  const current = state.data?.filter((b) => !isPast(b)) || []
   return (
     <div className="stack">
       <div className="spread">
         <h1>{t('customer.title')}</h1>
-        <button className="link" onClick={state.reload}>
+        <button
+          className="link"
+          onClick={() => {
+            state.reload()
+            history.reload()
+          }}
+        >
           <RefreshCw size={16} />
           {t('common.refresh')}
         </button>
@@ -100,10 +110,10 @@ export function CustomerPage() {
       <ErrorBox error={error} />
       {!state.data ? (
         <Wait state={state} />
-      ) : !state.data.length ? (
+      ) : !current.length ? (
         <Empty>{t('customer.empty')}</Empty>
       ) : (
-        state.data.map((b) => {
+        current.map((b) => {
           const active =
             (b.status === 'requested' || b.status === 'confirmed') &&
             new Date(b.start_at) > new Date()
@@ -198,6 +208,33 @@ export function CustomerPage() {
             </article>
           )
         })
+      )}
+      <h2>{t('history.title')}</h2>
+      {!history.data ? (
+        <Wait state={history} />
+      ) : !history.data.length ? (
+        <p className="hint">{t('history.empty')}</p>
+      ) : (
+        history.data.map((h) => (
+          <article className="card stack" key={h.id}>
+            <div className="spread">
+              <h3>
+                {h.service_name} · {money(h.total_price_kzt)}
+              </h3>
+              <Pill status={h.status} />
+            </div>
+            <p>{h.business_name}</p>
+            <strong>
+              {dateText(h.start_at)} · {time(h.start_at)}–{time(h.end_at)}
+            </strong>
+            {h.payment_status === 'paid' && (
+              <p>
+                {t('customer.paid')}
+                {h.paid_at ? ' ' + dateText(h.paid_at) + ', ' + time(h.paid_at) : ''}
+              </p>
+            )}
+          </article>
+        ))
       )}
     </div>
   )

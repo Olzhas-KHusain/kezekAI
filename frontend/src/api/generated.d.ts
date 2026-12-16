@@ -100,6 +100,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/notifications/telegram/language": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["setTelegramLanguage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/notifications/telegram/unsubscribe": {
         parameters: {
             query?: never;
@@ -719,6 +735,14 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        TelegramLanguageInput: {
+            /** @enum {string} */
+            language: "ru" | "kk" | "en";
+        };
+        TelegramLinkInput: {
+            /** @enum {string} */
+            language: "ru" | "kk" | "en";
+        };
         DiscoveryInput: {
             city_id: number;
             categories?: {
@@ -1425,6 +1449,8 @@ export interface operations {
                     "application/json": {
                         available: boolean;
                         subscribed: boolean;
+                        /** @enum {string} */
+                        language: "ru" | "kk" | "en";
                     };
                 };
             };
@@ -1459,7 +1485,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TelegramLinkInput"];
+            };
+        };
         responses: {
             /** @description Ссылка для подключения Telegram */
             200: {
@@ -1496,6 +1526,66 @@ export interface operations {
             };
             /** @description Ошибка */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        detail: string;
+                    };
+                };
+            };
+        };
+    };
+    setTelegramLanguage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TelegramLanguageInput"];
+            };
+        };
+        responses: {
+            /** @description Выбранный язык уведомлений Telegram */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        language: "ru" | "kk" | "en";
+                    };
+                };
+            };
+            /** @description Ошибка */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        detail: string;
+                    };
+                };
+            };
+            /** @description Ошибка */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        detail: string;
+                    };
+                };
+            };
+            /** @description Ошибка */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

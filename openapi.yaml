@@ -85,16 +85,18 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [available, subscribed]
+                required: [available, subscribed, language]
                 properties:
                   available: {type: boolean}
                   subscribed: {type: boolean}
+                  language: {type: string, enum: [ru, kk, en]}
         '401': {description: Ошибка, content: {application/json: {schema: {type: object, required: [detail], properties: {detail: {type: string}}}}}}
         '403': {description: Ошибка, content: {application/json: {schema: {type: object, required: [detail], properties: {detail: {type: string}}}}}}
   /notifications/telegram/link:
     post:
       operationId: linkTelegram
       security: [{SessionCookie: []}, {BearerToken: []}]
+      requestBody: {required: false, content: {application/json: {schema: {$ref: '#/components/schemas/TelegramLinkInput'}}}}
       responses:
         '200':
           description: Ссылка для подключения Telegram
@@ -108,6 +110,24 @@ paths:
         '401': {description: Ошибка, content: {application/json: {schema: {type: object, required: [detail], properties: {detail: {type: string}}}}}}
         '403': {description: Ошибка, content: {application/json: {schema: {type: object, required: [detail], properties: {detail: {type: string}}}}}}
         '503': {description: Ошибка, content: {application/json: {schema: {type: object, required: [detail], properties: {detail: {type: string}}}}}}
+  /notifications/telegram/language:
+    post:
+      operationId: setTelegramLanguage
+      security: [{SessionCookie: []}, {BearerToken: []}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/TelegramLanguageInput'}}}}
+      responses:
+        '200':
+          description: Выбранный язык уведомлений Telegram
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [language]
+                properties:
+                  language: {type: string, enum: [ru, kk, en]}
+        '401': {description: Ошибка, content: {application/json: {schema: {type: object, required: [detail], properties: {detail: {type: string}}}}}}
+        '403': {description: Ошибка, content: {application/json: {schema: {type: object, required: [detail], properties: {detail: {type: string}}}}}}
+        '422': {description: Ошибка, content: {application/json: {schema: {type: object, required: [detail], properties: {detail: {type: string}}}}}}
   /notifications/telegram/unsubscribe:
     post:
       operationId: unsubscribeTelegram
@@ -859,6 +879,18 @@ components:
       content:
         application/json: {schema: {$ref: '#/components/schemas/Error'}}
   schemas:
+    TelegramLanguageInput:
+      type: object
+      additionalProperties: false
+      required: [language]
+      properties:
+        language: {type: string, enum: [ru, kk, en]}
+    TelegramLinkInput:
+      type: object
+      additionalProperties: false
+      required: [language]
+      properties:
+        language: {type: string, enum: [ru, kk, en]}
     DiscoveryInput:
       type: object
       required: [city_id]

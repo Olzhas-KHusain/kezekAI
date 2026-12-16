@@ -1,5 +1,9 @@
 # Project Progress
 
+## 16 декабря 2026 — статус проекта и решения владельца ([Issue #125](https://github.com/Olzhas-KHusain/kezekAI/issues/125))
+
+Владелец подтвердил получение тестового письма Resend на `240103101@sdu.edu.kz` (ранее Resend принял письмо с HTTP 200 и id `01a27fcd-dd8b-7bf3-8f2c-145c2c91a7fd`). Решения владельца на 16.12.2026: WhatsApp к дедлайну 17.12.2026 не реализуем; статус системы оплаты — 50/50, живой провайдер не проверен. Обновлены `docs/deployment/integrations.md` и `docs/OPEN_QUESTIONS.md`; шапка ниже актуализирована.
+
 ## 16 декабря 2026 — кнопка тарифов и проверка готовности [Issue #102](https://github.com/Olzhas-KHusain/kezekAI/issues/102)
 
 На экране входа под созданием бизнеса добавлена полноразмерная кнопка на трёх языках. Ответ inactive при отправке теперь блокирует все шесть действий. [Проверка SMTP](docs/deployment/pricing.md) использует общий с доставкой TLS-вход без отправки письма. Тарифы и правила подсчёта не менялись. При проверке имён в GitHub Environment prod ключей PRICING_* не было. Рабочий кластер, доставка и доступ к production-аналитике не проверены. Эксперимент не запускали, HOLD.
@@ -38,8 +42,8 @@
 Применены tdd (сначала падающие сценарии API и мобильного экрана), frontend-design (сравнение цен, существующая тема и три языка), role-access (изоляция от кабинетов, агрегаты через CLI), verification-before-completion (повторные проверки). В отдельной PostgreSQL 16 выполнен `python -m pytest -q --tb=short` — 109 passed, два предупреждения зависимостей. `alembic heads` — единственная 016_pricing. `npm --prefix frontend run typegen`, `npm --prefix frontend run typecheck`, `npm --prefix frontend run build` прошли. `npm run e2e -- pricing` из frontend на локальном Vite с Chromium и подставным API — 2 passed. Проверка квалификации использует подставную отправку письма и тестовые данные.
 
 - **Last updated:** 2026-12-16 (Asia/Almaty)
-- **Active issue:** [#116 — Resend: проверить живую отправку после подтверждения домена](https://github.com/Olzhas-KHusain/kezekAI/issues/116)
-- **Working branch:** `docs/resend-live`
+- **Active issue:** нет (Issue #116 и #120 закрыты)
+- **Working branch:** `main`
 - **Deadline:** 2026-12-17 23:59 Asia/Almaty (UTC+5)
 
 ## 16 декабря 2026 — аудит проекта ([Issue #113](https://github.com/Olzhas-KHusain/kezekAI/issues/113))

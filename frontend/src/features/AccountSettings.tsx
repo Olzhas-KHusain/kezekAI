@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { api, issue, useData, type User } from '../api'
-import { ErrorBox } from '../components/Common'
+import { ErrorBox, PasswordInput } from '../components/Common'
 import { useI18n } from '../i18n'
 
 type TelegramState = { available: boolean; subscribed: boolean }
@@ -40,8 +40,7 @@ export function AccountSettings({ user }: { user: User }) {
       <form className="stack" onSubmit={changePassword}>
         <label>
           {t('account.currentPassword')}
-          <input
-            type="password"
+          <PasswordInput
             name="current_password"
             required
             maxLength={256}
@@ -50,8 +49,7 @@ export function AccountSettings({ user }: { user: User }) {
         </label>
         <label>
           {t('account.newPassword')}
-          <input
-            type="password"
+          <PasswordInput
             name="new_password"
             required
             minLength={8}

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Plus } from 'lucide-react'
 import { api, issue, type Service, type S, type Hours } from '../../api'
-import { Empty, ErrorBox } from '../../components/Common'
+import { Empty, ErrorBox, PasswordInput } from '../../components/Common'
 import { Schedule } from '../onboarding/Setup'
 import { useI18n } from '../../i18n'
 
@@ -66,8 +66,7 @@ function Editor({
           </label>
           <label>
             {t('team.tempPassword')}
-            <input
-              type="password"
+            <PasswordInput
               name="password"
               autoComplete="new-password"
               minLength={8}

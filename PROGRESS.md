@@ -1,9 +1,15 @@
 # Project Progress
 
 - **Last updated:** 2026-12-16 (Asia/Almaty)
-- **Active issue:** [#93 — сброс пароля через Telegram](https://github.com/Olzhas-KHusain/kezekAI/issues/93)
-- **Working branch:** `feat/password-reset`
+- **Active issue:** [#104 — показывать пароль по кнопке в поле ввода](https://github.com/Olzhas-KHusain/kezekAI/issues/104)
+- **Working branch:** `feat/password-visibility`
 - **Deadline:** 2026-12-17 23:59 Asia/Almaty (UTC+5)
+
+## 16 декабря 2026 — показывать пароль по кнопке ([Issue #104](https://github.com/Olzhas-KHusain/kezekAI/issues/104))
+
+В поле пароля справа появилась кнопка с иконкой глаза: нажатие показывает вводимые символы, повторное нажатие снова скрывает их. Добавлен общий компонент `PasswordInput` в `frontend/src/components/Common.tsx`; он заменяет поле пароля на входе и регистрации, на странице `/reset`, в смене пароля в кабинете, в форме временного пароля сотрудника и в секрете Freedom Pay. Стили кнопки в `frontend/src/styles.css`, подписи «Показать пароль» / «Скрыть пароль» переведены на ru/kk/en (`auth.showPassword`, `auth.hidePassword`).
+
+Проверки: `npm --prefix frontend run typecheck`, `build`, `git diff --check` — успешно. Playwright на собранной сборке (`vite preview`) проверил переключение `password` → `text` → `password`, подпись и `aria-pressed` кнопки; снимки экрана на 1280 и 390 px осмотрены.
 
 ## 16 декабря 2026 — сброс пароля через Telegram ([Issue #93](https://github.com/Olzhas-KHusain/kezekAI/issues/93))
 

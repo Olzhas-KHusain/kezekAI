@@ -210,6 +210,7 @@ def _update_reminders(db: Session, booking: Booking):
     for table, minutes in (
         ("telegram_deliveries", settings.telegram_reminder_minutes),
         ("whatsapp_deliveries", settings.whatsapp_reminder_minutes),
+        ("email_deliveries", settings.email_reminder_minutes),
     ):
         due = booking.start_at - timedelta(minutes=minutes)
         db.execute(

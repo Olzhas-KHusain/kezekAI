@@ -5,6 +5,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from app import pricing
 from app.api import admin, auth, bookings, employee, public, telegram, whatsapp
 from app.api import payments as payments_api
 from app.config import settings
@@ -37,6 +38,7 @@ def health():
     return {"status": "ok"}
 
 
+app.include_router(pricing.router, prefix=API_PREFIX)
 app.include_router(discovery_router, prefix=API_PREFIX)
 app.include_router(whatsapp.webhook)
 app.include_router(whatsapp.router, prefix=API_PREFIX)

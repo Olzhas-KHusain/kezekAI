@@ -8,6 +8,95 @@ info:
 servers:
   - url: http://localhost:8000/api/v1
 paths:
+  /public/pricing/view:
+    post:
+      operationId: pricingView
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PricingView'}
+      responses:
+        '200':
+          description: Processing result
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                additionalProperties: false
+                properties:
+                  status: {type: string, enum: [ok, inactive]}
+        '422': {$ref: '#/components/responses/E422'}
+        '429': {description: Rate limit exceeded}
+  /public/pricing/click:
+    post:
+      operationId: pricingClick
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PricingClick'}
+      responses:
+        '200':
+          description: Processing result
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                additionalProperties: false
+                properties:
+                  status: {type: string, enum: [ok]}
+        '422': {$ref: '#/components/responses/E422'}
+        '429': {description: Rate limit exceeded}
+  /public/pricing/leads:
+    post:
+      operationId: pricingLead
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PricingLead'}
+      responses:
+        '200':
+          description: Processing result
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                additionalProperties: false
+                properties:
+                  status: {type: string, enum: [accepted, unavailable, inactive]}
+        '422': {$ref: '#/components/responses/E422'}
+        '429': {description: Rate limit exceeded}
+        '503': {description: Storage unavailable}
+  /public/pricing/confirm:
+    post:
+      operationId: pricingConfirmation
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PricingConfirmation'}
+      responses:
+        '200':
+          description: Processing result
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                additionalProperties: false
+                properties:
+                  status: {type: string, enum: [ok]}
+        '422': {$ref: '#/components/responses/E422'}
+        '429': {description: Rate limit exceeded}
   /public/directory:
     get:
       operationId: discoveryDirectory
@@ -936,6 +1025,10 @@ components:
       content:
         application/json: {schema: {$ref: '#/components/schemas/Error'}}
   schemas:
+    PricingView: {"additionalProperties": false, "properties": {"visitor": {"format": "uuid4", "title": "Visitor", "type": "string"}, "test": {"title": "Test", "type": "boolean"}, "plan": {"anyOf": [{"enum": ["Starter", "Business", "Pro"], "type": "string"}, {"type": "null"}], "default": null, "title": "Plan"}}, "required": ["visitor", "test"], "title": "PricingView", "type": "object"}
+    PricingClick: {"additionalProperties": false, "properties": {"visitor": {"format": "uuid4", "title": "Visitor", "type": "string"}, "test": {"title": "Test", "type": "boolean"}, "plan": {"enum": ["Starter", "Business", "Pro"], "title": "Plan", "type": "string"}, "intent": {"enum": ["demo", "pilot"], "title": "Intent", "type": "string"}}, "required": ["visitor", "test", "plan", "intent"], "title": "PricingClick", "type": "object"}
+    PricingLead: {"additionalProperties": false, "properties": {"visitor": {"format": "uuid4", "title": "Visitor", "type": "string"}, "test": {"title": "Test", "type": "boolean"}, "plan": {"enum": ["Starter", "Business", "Pro"], "title": "Plan", "type": "string"}, "intent": {"enum": ["demo", "pilot"], "title": "Intent", "type": "string"}, "city": {"enum": ["almaty", "other"], "title": "City", "type": "string"}, "business": {"enum": ["cleaning", "other"], "title": "Business", "type": "string"}, "team": {"maximum": 100000, "minimum": 1, "title": "Team", "type": "integer"}, "role": {"enum": ["owner", "admin", "other"], "title": "Role", "type": "string"}, "email": {"format": "email", "maxLength": 254, "title": "Email", "type": "string"}, "consent": {"title": "Consent", "type": "boolean"}}, "required": ["visitor", "test", "plan", "intent", "city", "business", "team", "role", "email", "consent"], "title": "PricingLead", "type": "object"}
+    PricingConfirmation: {"properties": {"token": {"pattern": "^[a-f0-9]{64}$", "title": "Token", "type": "string"}}, "required": ["token"], "title": "PricingConfirmation", "type": "object"}
     TelegramLanguageInput:
       type: object
       additionalProperties: false

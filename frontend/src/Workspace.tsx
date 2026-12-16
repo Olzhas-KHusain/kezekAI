@@ -78,6 +78,7 @@ export function Workspace() {
           ) : (
             <>
               <a href="/">{t('nav.login')}</a>
+              <a href="/pricing">{t('pricing.title')}</a>
               <a href="/setup">{t('nav.addBusiness')}</a>
             </>
           )}

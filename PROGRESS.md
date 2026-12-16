@@ -1,5 +1,11 @@
 # Project Progress
 
+## 16 декабря 2026 — публичный Smoke Test ([Issue #102](https://github.com/Olzhas-KHusain/kezekAI/issues/102))
+
+В рабочей ветке добавлены /pricing, заявки на демо и пилот, одноразовое подтверждение через настраиваемый SMTP, миграция 016_pricing и закрытый агрегированный отчёт. [Протокол и запуск](docs/product/pricing-sales-experiments.md#реализация-102-и-воспроизведение). Публичного запуска, проверки реальной почты и результатов спроса нет. Коммерческая валидация остаётся HOLD.
+
+Применены tdd (сначала падающие сценарии API и мобильного экрана), frontend-design (сравнение цен, существующая тема и три языка), role-access (изоляция от кабинетов, агрегаты через CLI), verification-before-completion (повторные проверки). В отдельной PostgreSQL 16 выполнен `python -m pytest -q --tb=short` — 109 passed, два предупреждения зависимостей. `alembic heads` — единственная 016_pricing. `npm --prefix frontend run typegen`, `npm --prefix frontend run typecheck`, `npm --prefix frontend run build` прошли. `npm run e2e -- pricing` из frontend на локальном Vite с Chromium и подставным API — 2 passed. Проверка квалификации использует подставную отправку письма и тестовые данные.
+
 - **Last updated:** 2026-12-16 (Asia/Almaty)
 - **Active issue:** [#104 — показывать пароль по кнопке в поле ввода](https://github.com/Olzhas-KHusain/kezekAI/issues/104)
 - **Working branch:** `feat/password-visibility`

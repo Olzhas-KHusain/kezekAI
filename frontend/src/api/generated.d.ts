@@ -4,6 +4,70 @@
  */
 
 export interface paths {
+    "/public/pricing/view": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pricingView"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/pricing/click": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pricingClick"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/pricing/leads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pricingLead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/pricing/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pricingConfirmation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/public/directory": {
         parameters: {
             query?: never;
@@ -803,6 +867,90 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** PricingView */
+        PricingView: {
+            /**
+             * Visitor
+             * Format: uuid4
+             */
+            visitor: string;
+            /** Test */
+            test: boolean;
+            /**
+             * Plan
+             * @default null
+             */
+            plan: ("Starter" | "Business" | "Pro") | null;
+        };
+        /** PricingClick */
+        PricingClick: {
+            /**
+             * Visitor
+             * Format: uuid4
+             */
+            visitor: string;
+            /** Test */
+            test: boolean;
+            /**
+             * Plan
+             * @enum {string}
+             */
+            plan: "Starter" | "Business" | "Pro";
+            /**
+             * Intent
+             * @enum {string}
+             */
+            intent: "demo" | "pilot";
+        };
+        /** PricingLead */
+        PricingLead: {
+            /**
+             * Visitor
+             * Format: uuid4
+             */
+            visitor: string;
+            /** Test */
+            test: boolean;
+            /**
+             * Plan
+             * @enum {string}
+             */
+            plan: "Starter" | "Business" | "Pro";
+            /**
+             * Intent
+             * @enum {string}
+             */
+            intent: "demo" | "pilot";
+            /**
+             * City
+             * @enum {string}
+             */
+            city: "almaty" | "other";
+            /**
+             * Business
+             * @enum {string}
+             */
+            business: "cleaning" | "other";
+            /** Team */
+            team: number;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "owner" | "admin" | "other";
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /** Consent */
+            consent: boolean;
+        };
+        /** PricingConfirmation */
+        PricingConfirmation: {
+            /** Token */
+            token: string;
+        };
         TelegramLanguageInput: {
             /** @enum {string} */
             language: "ru" | "kk" | "en";
@@ -1296,6 +1444,153 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    pricingView: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PricingView"];
+            };
+        };
+        responses: {
+            /** @description Processing result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        status: "ok" | "inactive";
+                    };
+                };
+            };
+            422: components["responses"]["E422"];
+            /** @description Rate limit exceeded */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    pricingClick: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PricingClick"];
+            };
+        };
+        responses: {
+            /** @description Processing result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        status: "ok";
+                    };
+                };
+            };
+            422: components["responses"]["E422"];
+            /** @description Rate limit exceeded */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    pricingLead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PricingLead"];
+            };
+        };
+        responses: {
+            /** @description Processing result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        status: "accepted" | "unavailable" | "inactive";
+                    };
+                };
+            };
+            422: components["responses"]["E422"];
+            /** @description Rate limit exceeded */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Storage unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    pricingConfirmation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PricingConfirmation"];
+            };
+        };
+        responses: {
+            /** @description Processing result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        status: "ok";
+                    };
+                };
+            };
+            422: components["responses"]["E422"];
+            /** @description Rate limit exceeded */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     discoveryDirectory: {
         parameters: {
             query?: never;

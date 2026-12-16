@@ -1418,6 +1418,8 @@ export interface components {
             photo_url: string | null;
             hours: components["schemas"]["HoursEntry"][];
             services: components["schemas"]["Service"][];
+            /** Format: uuid */
+            owner_user_id?: string | null;
         };
         EmployeeInput: {
             /** Format: email */

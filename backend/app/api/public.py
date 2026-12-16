@@ -38,6 +38,7 @@ def public_business(slug: str, db: Session = Depends(get_db)):
         id=b.id,
         name=b.name,
         slug=slug,
+        owner_user_id=b.creator_id,
         mode=b.mode,
         timezone=b.timezone,
         address=b.address if b.mode == "at_business" else None,

@@ -1637,6 +1637,7 @@ components:
         photo_url: {type: [string, 'null'], maxLength: 300}
         hours: {type: array, items: {$ref: '#/components/schemas/HoursEntry'}}
         services: {type: array, items: {$ref: '#/components/schemas/Service'}}
+        owner_user_id: {type: [string, 'null'], format: uuid}
     EmployeeInput:
       type: object
       additionalProperties: false

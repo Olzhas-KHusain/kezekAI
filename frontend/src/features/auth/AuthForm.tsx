@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, Tag } from 'lucide-react'
 import { api, issue, type Session, type User } from '../../api'
-import { Brand, ErrorBox, LangSwitch, ThemeSwitch } from '../../components/Common'
+import { Brand, ErrorBox, LangSwitch, PasswordInput, ThemeSwitch } from '../../components/Common'
 import { useI18n } from '../../i18n'
 
 export function Credentials({ register }: { register: boolean }) {
@@ -26,8 +26,7 @@ export function Credentials({ register }: { register: boolean }) {
       </label>
       <label>
         {t('auth.password')}
-        <input
-          type="password"
+        <PasswordInput
           name="password"
           required
           minLength={register ? 8 : 1}
@@ -82,6 +81,11 @@ export function AuthForm({ done, compact = false }: { done: (u: User) => void; c
         {pending ? t('auth.waiting') : register ? t('auth.createAccount') : t('auth.login')}
         <ArrowRight size={17} />
       </button>
+      {!register && (
+        <a className="link" href="/reset">
+          {t('auth.forgot')}
+        </a>
+      )}
       <button
         type="button"
         className="link"
@@ -137,6 +141,9 @@ export function AuthScreen({ done }: { done: (u: User) => void }) {
           <p>{t('welcome.provider')}</p>
           <a className="button soft" href="/setup">
             {t('welcome.createBusiness')} <ArrowRight size={16} />
+          </a>
+          <a className="button view-pricing" href="/pricing">
+            <Tag size={18} aria-hidden="true" /> {t('welcome.viewPricing')}
           </a>
         </div>
       </div>

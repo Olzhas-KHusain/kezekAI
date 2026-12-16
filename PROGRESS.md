@@ -1,9 +1,94 @@
 # Project Progress
 
+## 16 декабря 2026 — статус проекта и решения владельца ([Issue #125](https://github.com/Olzhas-KHusain/kezekAI/issues/125))
+
+Владелец подтвердил получение тестового письма Resend на `240103101@sdu.edu.kz` (ранее Resend принял письмо с HTTP 200 и id `01a27fcd-dd8b-7bf3-8f2c-145c2c91a7fd`). Решения владельца на 16.12.2026: WhatsApp к дедлайну 17.12.2026 не реализуем; статус системы оплаты — 50/50, живой провайдер не проверен. Обновлены `docs/deployment/integrations.md` и `docs/OPEN_QUESTIONS.md`; шапка ниже актуализирована.
+
+## 16 декабря 2026 — кнопка тарифов и проверка готовности [Issue #102](https://github.com/Olzhas-KHusain/kezekAI/issues/102)
+
+На экране входа под созданием бизнеса добавлена полноразмерная кнопка на трёх языках. Ответ inactive при отправке теперь блокирует все шесть действий. [Проверка SMTP](docs/deployment/pricing.md) использует общий с доставкой TLS-вход без отправки письма. Тарифы и правила подсчёта не менялись. При проверке имён в GitHub Environment prod ключей PRICING_* не было. Рабочий кластер, доставка и доступ к production-аналитике не проверены. Эксперимент не запускали, HOLD.
+
+Применены tdd (сначала воспроизведены отсутствие кнопки и шесть активных действий после закрытия), frontend-design (контурная кнопка со значком в стиле сайта), webapp-testing (проверены переходы в Chromium, осмотрены снимки) и verification-before-completion. В локальной PostgreSQL `python -m pytest -q --tb=short tests/test_pricing.py tests/test_migrations.py tests/test_contract.py` — 13 passed, два предупреждения зависимостей. Подмена транспорта SMTP проверила вход, повтор после таймаута, подтверждение и отсутствие двойного учёта для демо и пилота. Это тестовые данные из отдельной схемы. При отсутствии хоста `python -m app.pricing --check-smtp` завершился с ожидаемым кодом 1. `alembic heads` — 018_merge_pricing. Прошли `bash scripts/test-pricing-config.sh`, `npm --prefix frontend run typecheck`, `npm --prefix frontend run build`, `npm run e2e -- pricing --max-failures=1` из frontend на preview с подставным API — 15 passed, включая ru/kk/en, обе темы, 390 и 1440 px. `git diff --check` прошёл.
+
+## 16 декабря 2026 — навигация и подготовка SMTP ([Issue #102](https://github.com/Olzhas-KHusain/kezekAI/issues/102))
+
+Локальная ветка `102-pricing-smoke-test-followup` от `6e02e00`. Общая ссылка на /pricing для всех ролей и ссылка над формой входа используют существующий перевод `pricing.title`. В [инструкции](docs/deployment/pricing.md) описаны Secret только для API, раздельные режимы prepare и schedule и доступ к агрегатам. Тарифы, API и модель данных не менялись. Эксперимент не запущен, статус HOLD.
+
+Применены tdd (сначала тест не нашёл ссылку у администратора, затем прошёл), frontend-design (перенос пунктов шапки без сокращения текста на мобильном), webapp-testing (Chromium с перехватом API) и verification-before-completion. `npm --prefix frontend run typecheck` и `npm --prefix frontend run build` прошли. [Тест навигации](frontend/e2e/pricing-navigation.spec.ts) на локальном Vite preview через `npm run e2e -- pricing-navigation --max-failures=1` из frontend прошёл 12 раз, 60 переходов для трёх ролей, гостя каталога и экрана входа на ru/kk/en, 390 и 1440 px, в обеих темах. Просмотрены снимки шапки. Ответ Pricing был локальным inactive.
+
+`bash scripts/test-pricing-config.sh` проверяет подготовку без даты, неверные параметры, изолированный выбор Secret и прежний режим с подставным kubectl. Прошли `bash -n scripts/sync-integrations.sh`, разбор YAML через PyYAML, проверка единственного потребителя pricing в манифесте, bash -n для блока run и `git diff --check`. GitHub Actions, кластер, SMTP и production-БД не использовались. Серверные тесты с созданием заявок и событий не запускались.
+## 16 декабря 2026 — ранний перенос: email-напоминание пересчитывается ([Issue #120](https://github.com/Olzhas-KHusain/kezekAI/issues/120))
+
+`early_slots._update_reminders` теперь обновляет `due_at` и пропускает прошедшие напоминания также в `email_deliveries` по `EMAIL_REMINDER_MINUTES`, наравне с Telegram и WhatsApp. Добавлен тест `test_email_reminder_moves_with_early_slot`: после подтверждения запись-напоминание встаёт на новое время минус интервал, затем после принятия раннего предложения переезжает на более раннее время.
+
+Проверки: backend pytest — `test_email.py` и `test_early_slot.py`; `git diff --check`.
+
+## 16 декабря 2026 — Resend: живая отправка проверена ([Issue #116](https://github.com/Olzhas-KHusain/kezekAI/issues/116))
+
+Домен `kezekai.kz` подтверждён в Resend; DNS-записи проверены: DKIM `resend._domainkey.kezekai.kz`, CNAME `rsend`/`send`, TXT `_dmarc`. Тестовое письмо на `240103101@sdu.edu.kz` отправлено через workflow `Resend test` (ручной запуск, Environment `prod`): Resend ответил HTTP 200, id `01a27fcd-dd8b-7bf3-8f2c-145c2c91a7fd`. Первая попытка из GitHub Actions получила HTTP 403 error code 1010 от Cloudflare из-за User-Agent Python-urllib; workflow переведён на curl, worker отправляет `User-Agent: KezekAI-email/1.0`. Доставку в ящик получателя нужно подтвердить вручную.
+
+Проверки: DNS через Google DoH; workflow `Resend test` (success); PR #117, #118 смержены; `git diff --check`. Секреты и `email-worker` на dev синхронизированы 16.12.2026 (workflow `Integrations secret`, success).
+
+## 16 декабря 2026 — локальная проверка [PR #108](https://github.com/Olzhas-KHusain/kezekAI/pull/108) по [Issue #102](https://github.com/Olzhas-KHusain/kezekAI/issues/102)
+
+`systematic-debugging` помог выявить конфликт импортов и две вершины Alembic после включения main e184f37. Сохранены pricing и early_slot. Обе истории объединяет 018_merge_pricing без изменения таблиц.
+
+По `verification-before-completion` проверены переходы от 016_pricing и 017_email_notifications до единственной вершины, 66 уникальных пар метода и пути FastAPI, `python -m pytest -q --tb=short` (116 passed, 2 предупреждения), typegen, typecheck и build. В Chromium 1255 `npm run e2e -- pricing` с подставным API прошли оба сценария. Реальная отправка писем не проверялась.
+
+## 16 декабря 2026 — публичный Smoke Test ([Issue #102](https://github.com/Olzhas-KHusain/kezekAI/issues/102))
+
+В рабочей ветке добавлены /pricing, заявки на демо и пилот, одноразовое подтверждение через настраиваемый SMTP, миграция 016_pricing и закрытый агрегированный отчёт. [Протокол и запуск](docs/product/pricing-sales-experiments.md#реализация-102-и-воспроизведение). Публичного запуска, проверки реальной почты и результатов спроса нет. Коммерческая валидация остаётся HOLD.
+
+Применены tdd (сначала падающие сценарии API и мобильного экрана), frontend-design (сравнение цен, существующая тема и три языка), role-access (изоляция от кабинетов, агрегаты через CLI), verification-before-completion (повторные проверки). В отдельной PostgreSQL 16 выполнен `python -m pytest -q --tb=short` — 109 passed, два предупреждения зависимостей. `alembic heads` — единственная 016_pricing. `npm --prefix frontend run typegen`, `npm --prefix frontend run typecheck`, `npm --prefix frontend run build` прошли. `npm run e2e -- pricing` из frontend на локальном Vite с Chromium и подставным API — 2 passed. Проверка квалификации использует подставную отправку письма и тестовые данные.
+
 - **Last updated:** 2026-12-16 (Asia/Almaty)
-- **Active issue:** [#89 — Telegram-воркер в prod и dev](https://github.com/Olzhas-KHusain/kezekAI/issues/89)
+- **Active issue:** нет (Issue #116 и #120 закрыты)
 - **Working branch:** `main`
 - **Deadline:** 2026-12-17 23:59 Asia/Almaty (UTC+5)
+
+## 16 декабря 2026 — аудит проекта ([Issue #113](https://github.com/Olzhas-KHusain/kezekAI/issues/113))
+
+Проверены репозиторий, документация, GitHub и публичный сайт. Исправлены несостыковки: README, `SPEC.md`, `PLAN.md` и `docs/deployment/integrations.md` описывали старое состояние (нет оплаты, Telegram, каталога, компании, смены пароля, раннего переноса, Resend и dev-окружения); `CHANGELOG.md` дополнен выпуском 2.2.0. В `early_slots.state` список предложений теперь фильтруется по будущему времени записи. Секретов в репозитории не найдено; на `kezekai.kz` проверены `/`, `/catalog`, `/reset`, `/setup`, страницы 404 и публичный каталог — ошибок страниц нет. Открытые PR (#110, #108, #85, #66, #46) имеют успешные проверки, но не слиты.
+
+Проверки: backend pytest — test_early_slot.py, test_contract.py, test_migrations.py, test_email.py; `git diff --check`.
+
+## 16 декабря 2026 — Resend: письма о записи ([Issue #111](https://github.com/Olzhas-KHusain/kezekAI/issues/111))
+
+Добавлен третий внешний API — Resend. На почту аккаунта отправляются письма о новой заявке, подтверждении, отмене, смене исполнителя, завершении, переносе, раннем предложении и напоминании о записи. Ключ `RESEND_API_KEY`, отправитель `RESEND_FROM` и интервал `EMAIL_REMINDER_MINUTES` задаются только через окружение или Secret `integrations`; пустой ключ выключает канал.
+
+Бэкенд: миграция `017_email_notifications` (таблица `email_deliveries`), `backend/app/integrations/email_messages.py` (темы и тексты на ru/kk/en с новым временем для `early_offer`), `backend/app/integrations/email_worker.py` (отправка через `POST https://api.resend.com/emails` с `Authorization: Bearer`, повторы по `429`, статусы `accepted`/`failed`/`uncertain`/`skipped`). `notices.record_change` ставит письма в очередь в той же транзакции, что и запись. `GET /admin/integrations` отдаёт статус `email`; обновлены `openapi.yaml` и типы фронтенда. Worker добавлен в Compose (профиль `email`), k3s (`email-worker`: 0 реплик в базе, 1 в prod), `network.yaml`, workflow `Integrations secret` (`RESEND_API_KEY`, `RESEND_FROM`, флаг `start_email_worker`) и `scripts/sync-integrations.sh`. План: `docs/plans/resend-email.md`.
+
+Проверки: backend pytest в PostgreSQL — 110 passed (2 warnings), включая `test_email.py` (конфиг, очередь, отправка через мок Resend, язык en, раннее предложение с новым временем, `429`/`403`), `test_contract.py`, `test_migrations.py`; `npm --prefix frontend run typegen`, `typecheck`, `build` — успешно; `bash -n scripts/sync-integrations.sh` — успешно; `docker compose config --quiet` — успешно; `git diff --check` — успешно. Живая отправка письма через Resend не проверялась: нужны реальный `RESEND_API_KEY` и подтверждённый домен отправителя.
+
+Скиллы: `writing-plans` — план в `docs/plans/resend-email.md`; `tdd` — тесты `test_email.py`; `verification-before-completion` — проверки до отчёта.
+
+## 16 декабря 2026 — ранний перенос записи ([Issue #107](https://github.com/Olzhas-KHusain/kezekAI/issues/107))
+
+Клиент с активной будущей записью может включить ожидание более раннего времени в «Моих записях». Когда другой клиент отменяет запись к тому же сотруднику на ту же услугу, ожидающий клиент получает предложение на конкретное доступное время раньше своей записи (живёт 30 минут) в «Моих записях» и в Telegram. Кнопка «Перенести» переносит запись атомарно с повторной проверкой слота, освобождает старое время и переносит напоминания; «Отклонить» оставляет ожидание активным.
+
+Бэкенд: миграция `016_early_slot_offers` (таблицы `early_slot_watches` и `early_slot_offers`), модуль `backend/app/early_slots.py`, роутер `backend/app/api/early_slot.py`. Новые маршруты: `GET /early-slot`, `PUT`/`DELETE /bookings/{booking_id}/early-slot`, `POST /early-slot/offers/{offer_id}/accept` и `/decline`. Предложения создаются в `workflow.cancel` после отмены записи; новый слот ищется через `available_starts` с исключением самой брони. В уведомлениях Telegram добавлены виды `early_offer` (с новым временем) и `moved`; для `early_offer` воркер проверяет, что предложение ещё активно. Обновлены `openapi.yaml` и типы фронтенда (`npm --prefix frontend run typegen`).
+
+На сайте: в карточке активной записи появились кнопки «Хочу раньше» / «Жду более раннее время» и карточка предложения с временем и кнопками «Перенести» / «Отклонить». Переводы ru/kk/en (`customer.wantEarlier`, `customer.wantingEarlier`, `customer.earlierOffer`, `customer.moveHere`, `customer.declineEarlier`). План: `docs/plans/early-slot-offer.md`.
+
+Проверки: backend pytest в PostgreSQL — 106 passed (2 warnings), включая `test_early_slot.py` (ожидание, чужая запись, предложение после отмены, отклонение, принятие, повторное принятие, освобождение старого слота, истечение, Telegram-текст с новым временем), `test_contract.py`, `test_migrations.py`, `test_telegram.py`; `npm --prefix frontend run typegen`, `typecheck`, `build` — успешно; `git diff --check` — успешно. Playwright с подставным API на собранной сборке проверил карточку предложения, перенос (POST accept), включение и выключение ожидания (PUT/DELETE); снимок экрана осмотрен. Живой Telegram и прод не проверялись.
+
+Скиллы: `writing-plans` — план в `docs/plans/early-slot-offer.md`; `booking-rules`, `role-access`, `status-flow` — проверка слотов, доступа и неизменности статусов; `verification-before-completion` — проверки до отчёта.
+
+## 16 декабря 2026 — показывать пароль по кнопке ([Issue #104](https://github.com/Olzhas-KHusain/kezekAI/issues/104))
+
+В поле пароля справа появилась кнопка с иконкой глаза: нажатие показывает вводимые символы, повторное нажатие снова скрывает их. Добавлен общий компонент `PasswordInput` в `frontend/src/components/Common.tsx`; он заменяет поле пароля на входе и регистрации, на странице `/reset`, в смене пароля в кабинете, в форме временного пароля сотрудника и в секрете Freedom Pay. Стили кнопки в `frontend/src/styles.css`, подписи «Показать пароль» / «Скрыть пароль» переведены на ru/kk/en (`auth.showPassword`, `auth.hidePassword`).
+
+Проверки: `npm --prefix frontend run typecheck`, `build`, `git diff --check` — успешно. Playwright на собранной сборке (`vite preview`) проверил переключение `password` → `text` → `password`, подпись и `aria-pressed` кнопки; снимки экрана на 1280 и 390 px осмотрены.
+
+## 16 декабря 2026 — сброс пароля через Telegram ([Issue #93](https://github.com/Olzhas-KHusain/kezekAI/issues/93))
+
+По решению владельца телефона в задаче нет: регистрация и вход остаются только по почте. Добавлен сброс пароля через уже подключённого Telegram-бота `@kezekAI_bot`. Миграция `015_password_reset` создаёт таблицу `password_resets`; код из 6 цифр хранится только как SHA-256 хеш, живёт 10 минут, одноразовый, до 5 попыток ввода и до 3 запросов за 15 минут. Новый код отменяет предыдущий. `POST /auth/password/reset` всегда отвечает `202`, чтобы не раскрывать наличие аккаунта; сообщение уходит только при привязанном Telegram, текст — на языке пользователя из `users.telegram_language` (ru/kk/en). Добавлены `POST /auth/password/reset/confirm`, `POST /auth/password/change` и тестовый `POST /auth/password/reset/test-code` (только при `APP_ENV=test`). Обновлены `openapi.yaml`, типы фронтенда и переводы.
+
+На сайте: ссылка «Забыли пароль?» на входе, страница `/reset` (почта, затем код и новый пароль), блок «Пароль и безопасность» в кабинете с подсказкой привязать Telegram, если он не подключён. Ограничение: восстановление доступно только аккаунтам с привязанным Telegram; почта кодом не подтверждается.
+
+Проверки: backend pytest в PostgreSQL — 103 passed (2 warnings), включая `test_password_reset.py`, `test_contract.py`, `test_migrations.py`; `npm --prefix frontend run typegen`, `typecheck`, `build`, `git diff --check` — успешно; Playwright e2e на изолированном стенде (`APP_ENV=test`) — 12 passed, включая новый `auth.spec.ts` (сброс пароля по коду и смена пароля в кабинете). Живой Telegram-бот и прод не проверялись.
+
+Скиллы: `implement`, `tdd`, `verification-before-completion` применены при разработке и проверках.
 
 ## 16 декабря 2026 — язык сообщений Telegram-бота и уведомлений ([Issue #100](https://github.com/Olzhas-KHusain/kezekAI/issues/100))
 
@@ -415,6 +500,26 @@ Telegram заменён записью событий и адаптером What
 - `kubectl kustomize` для observability, prod, dev и обоих edge overlays. `kubeconform -strict -summary -kubernetes-version 1.32.0` со схемами Traefik и cert-manager и ручными RoleBinding — 100 ресурсов валидны, 0 ошибок и пропусков. Конфиги Collector, Loki, Tempo, Promtail, Prometheus и Alertmanager проверены инструментами соответствующих образов. Сбор диагностических данных responder и ответ AI проверены на синтетических ответах без внешних запросов.
 - Навыки brainstorming и writing-plans использованы для [плана](docs/superpowers/plans/2026-12-14-observability.md), build-check и verification-before-completion для сборки и проверок. Systematic-debugging помог воспроизвести несовместимость определения маршрута при ленивом включении роутеров FastAPI и добавить регрессионный тест для безопасного шаблона.
 - Выкладка на CX23, выдача сертификата для Grafana, метрики живого Traefik/k3s и реальная доставка Telegram с AI остаются критериями проверки [Issue #30](https://github.com/Olzhas-KHusain/kezekAI/issues/30). Порядок применения, smoke-проверки и откат описаны в [инструкции](k8s/observability/README.md).
+
+## 2026-12-16 · Локальная проверка AI On-Call Responder · Issue #72
+
+- Добавлены автономные тесты Python 3.12 для webhook, Kubernetes, Loki, Tempo, AI и Telegram. Использованы синтетические ответы, сетевые вызовы заблокированы. [Issue #72](https://github.com/Olzhas-KHusain/kezekAI/issues/72) · [Issue #30](https://github.com/Olzhas-KHusain/kezekAI/issues/30)
+- `python3.12 -B -m unittest discover -s k8s/observability/tests -p 'test_responder.py' -v`: первый полный прогон — 18 успешных тестов и 3 ошибки (код 1). Итоговый прогон — 18 успешных тестов и 3 ожидаемых сбоя (код 0). Сбои воспроизведены на ответах с JSON `null` от Kubernetes, Loki и Telegram. Код responder и манифесты не менялись. Живые сервисы и кластер не проверялись.
+- Навыки code-review, writing-plans, tdd и verification-before-completion использованы для сверки ограничений доступа, согласования сценариев, воспроизведения сбоев через webhook и фиксации результатов команд. [Отчёт QA](docs/qa/oncall-responder.md)
+
+### Повторная проверка QA после независимого ревью · Issue #72
+
+- Вместо широкого `expectedFailure` три известных дефекта отмечаются в выводе только после совпадения типа, сообщения и места исключения, а также проверки вызовов до сбоя. Проверки с подстановкой постороннего исключения, ошибки утверждения и совпадающего исключения из другой точки завершились кодом 1 без пропусков.
+- Для Loki проверены оба порядка валидных записей и выбор трассы по времени. Принудительный выбор первой или последней записи дал по одному сбою (код 1). Для отказов Kubernetes, Loki, Tempo и OpenAI сверены сохранённые факты и точные количества вызовов.
+- `python3.12 -B -m unittest discover -s k8s/observability/tests -v` — 21 тест, 18 успешных, три отмеченных известных дефекта, код 0. Сетевые обращения заблокированы. Проверены область изменений в Git и побайтовое сохранение предыдущих записей. [Отчёт QA](docs/qa/oncall-responder.md) · [Issue #72](https://github.com/Olzhas-KHusain/kezekAI/issues/72)
+- Применены systematic-debugging для воспроизведения маскировки ошибок, tdd для проверки отрицательных сценариев через существующую границу webhook и verification-before-completion для полного прогона и сверки Git. Изменения готовы к согласованию.
+
+### Исправление обработки ответов провайдеров · Issue #72
+
+- Добавлены проверки формы ответа для Warning-событий Kubernetes, данных Loki и подтверждения Telegram. Сбой диагностики сохраняет собранные факты, добавляет признак недоступности и позволяет отправить отчёт. Некорректное подтверждение Telegram приводит к HTTP 502 и одной общей записи об ошибке.
+- `python3.12 -B -m unittest discover -s k8s/observability/tests -v -k test_null`: до исправления три ошибки и ноль пропусков (код 1), после исправления три успешных теста и ноль пропусков (код 0). Три проверки выполняются без исключений для известных дефектов.
+- `python3.12 -B -m unittest discover -s k8s/observability/tests -v`: 21 успешный тест, ноль ошибок, провалов и пропусков (код 0). Проверены авторизация webhook, чтение Kubernetes в разрешённых пространствах имён и состав данных для OpenAI и Telegram. Использованы синтетические ответы и заглушки транспорта. Сетевые обращения заблокированы.
+- tdd использован для проверки до и после исправления, systematic-debugging для сверки трёх исключений с исходными выражениями, verification-before-completion для полного локального прогона и сверки сохранности журнала. [Отчёт QA](docs/qa/oncall-responder.md#defensive-response-handling-repair) · [Issue #72](https://github.com/Olzhas-KHusain/kezekAI/issues/72)
 
 
 ## Early feature-branch planning archive

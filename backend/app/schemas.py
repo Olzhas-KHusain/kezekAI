@@ -30,6 +30,33 @@ class LoginInput(Input):
     password: str
 
 
+class PasswordChangeInput(Input):
+    current_password: str
+    new_password: str = Field(min_length=8, max_length=256)
+
+
+class PasswordResetInput(Input):
+    email: EmailStr
+
+
+class PasswordResetConfirmInput(Input):
+    email: EmailStr
+    code: str = Field(min_length=6, max_length=6, pattern=r"^\d{6}$")
+    password: str = Field(min_length=8, max_length=256)
+
+
+class PasswordResetSent(BaseModel):
+    status: Literal["sent"] = "sent"
+
+
+class PasswordResetTestCode(BaseModel):
+    code: str
+
+
+class PasswordChanged(BaseModel):
+    status: Literal["changed"] = "changed"
+
+
 class UserView(BaseModel):
     id: UUID
     name: str

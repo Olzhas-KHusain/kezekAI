@@ -108,7 +108,8 @@ export function Pricing() {
         const { status } = await api<{status: 'accepted' | 'unavailable' | 'inactive'}>(
           path + 'leads', 'POST', lead,
         )
-        notify(`pricing.${status}`)
+        if (status === 'inactive') close(true)
+        else notify(`pricing.${status}`)
         choose(undefined)
       }
     } catch (e) {

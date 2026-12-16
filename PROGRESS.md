@@ -1,5 +1,11 @@
 # Project Progress
 
+## 16 декабря 2026 — кнопка тарифов и проверка готовности [Issue #102](https://github.com/Olzhas-KHusain/kezekAI/issues/102)
+
+На экране входа под созданием бизнеса добавлена полноразмерная кнопка на трёх языках. Ответ inactive при отправке теперь блокирует все шесть действий. [Проверка SMTP](docs/deployment/pricing.md) использует общий с доставкой TLS-вход без отправки письма. Тарифы и правила подсчёта не менялись. При проверке имён в GitHub Environment prod ключей PRICING_* не было. Рабочий кластер, доставка и доступ к production-аналитике не проверены. Эксперимент не запускали, HOLD.
+
+Применены tdd (сначала воспроизведены отсутствие кнопки и шесть активных действий после закрытия), frontend-design (контурная кнопка со значком в стиле сайта), webapp-testing (проверены переходы в Chromium, осмотрены снимки) и verification-before-completion. В локальной PostgreSQL `python -m pytest -q --tb=short tests/test_pricing.py tests/test_migrations.py tests/test_contract.py` — 13 passed, два предупреждения зависимостей. Подмена транспорта SMTP проверила вход, повтор после таймаута, подтверждение и отсутствие двойного учёта для демо и пилота. Это тестовые данные из отдельной схемы. При отсутствии хоста `python -m app.pricing --check-smtp` завершился с ожидаемым кодом 1. `alembic heads` — 018_merge_pricing. Прошли `bash scripts/test-pricing-config.sh`, `npm --prefix frontend run typecheck`, `npm --prefix frontend run build`, `npm run e2e -- pricing --max-failures=1` из frontend на preview с подставным API — 15 passed, включая ru/kk/en, обе темы, 390 и 1440 px. `git diff --check` прошёл.
+
 ## 16 декабря 2026 — навигация и подготовка SMTP ([Issue #102](https://github.com/Olzhas-KHusain/kezekAI/issues/102))
 
 Локальная ветка `102-pricing-smoke-test-followup` от `6e02e00`. Общая ссылка на /pricing для всех ролей и ссылка над формой входа используют существующий перевод `pricing.title`. В [инструкции](docs/deployment/pricing.md) описаны Secret только для API, раздельные режимы prepare и schedule и доступ к агрегатам. Тарифы, API и модель данных не менялись. Эксперимент не запущен, статус HOLD.

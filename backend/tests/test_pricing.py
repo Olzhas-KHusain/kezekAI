@@ -146,3 +146,43 @@ def test_full_window_thresholds():
             VALUES (:start,gen_random_uuid(),'view',:start)
         """), {"start":start})
         assert not pricing.report(db,start)["thresholds_met"]
+
+
+@pytest.mark.parametrize("intent", ["demo", "pilot"])
+def test_smtp_preflight_retry_and_confirmation(client, monkeypatch, intent):
+    from unittest.mock import MagicMock
+    from app import pricing
+
+    for key, value in dict(HOST="smtp.example.com", FROM="sender@example.com",
+                           USER="local", PASSWORD="unused").items():
+        monkeypatch.setenv("PRICING_SMTP_" + key, value)
+    transport = MagicMock()
+    monkeypatch.setattr(pricing.smtplib, "SMTP_SSL", transport)
+    smtp = transport.return_value.__enter__.return_value
+    monkeypatch.delenv("PRICING_START", raising=False)
+    pricing.check_smtp()
+    assert transport.call_args.args == ("smtp.example.com", 465)
+    assert transport.call_args.kwargs["context"].check_hostname
+    smtp.login.assert_called_once_with("local", "unused")
+    smtp.send_message.assert_not_called()
+
+    start = datetime.now(timezone.utc) - timedelta(minutes=1)
+    monkeypatch.setattr(pricing, "window", lambda: start)
+    browser = visitor()
+    click = browser | choice | {"intent": intent}
+    lead = click | details
+    client.post(base + "view", json=browser)
+    client.post(base + "click", json=click)
+    smtp.send_message.side_effect = [TimeoutError(), None]
+    assert client.post(base + "leads", json=lead).json()["status"] == "unavailable"
+    assert client.post(base + "leads", json=lead).json()["status"] == "accepted"
+    message = smtp.send_message.call_args.args[0]
+    assert message["To"] == details["email"]
+    url = message.get_content().strip().splitlines()[-1]
+    prefix = pricing.settings.web_origin + "/pricing#confirm="
+    assert url.startswith(prefix)
+    assert client.post(base + "confirm", json={"token": url[len(prefix):]}).status_code == 200
+    with SessionLocal() as db:
+        report = pricing.report(db, start)
+        assert report["submitted"] == report["qualified"] == 1
+        assert details["email"] not in str(report)

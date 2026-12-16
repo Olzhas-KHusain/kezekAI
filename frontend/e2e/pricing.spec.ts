@@ -46,3 +46,18 @@ test('email confirmation requires an explicit action and sends no view', async (
   await expect(page.getByRole('status')).toContainText('Адрес подтверждён')
   expect(requests).toEqual(['confirm'])
 })
+
+test('closing the campaign while filling the form disables further requests', async ({page}) => {
+  await page.route('**/api/v1/public/pricing/*', route =>
+    route.fulfill({json: {status: route.request().url().endsWith('/leads') ? 'inactive' : 'ok'}}))
+  await page.goto('/pricing')
+  await page.getByRole('button', {name: 'Записаться на демо'}).first().click()
+  await expect(page.locator('form select')).toHaveCount(3)
+  for (const field of await page.locator('form select').all()) await field.selectOption({index: 1})
+  await page.getByLabel('Число сотрудников').fill('2')
+  await page.getByLabel('Электронная почта').fill('qa@example.com')
+  await page.getByRole('checkbox').check()
+  await page.getByRole('button', {name: 'Отправить заявку'}).click()
+  await expect(page.locator('form')).toHaveCount(0)
+  await expect(page.locator('.price-sheet button:enabled')).toHaveCount(0)
+})

@@ -17,4 +17,4 @@
 
 - `backend/tests/test_email.py`: конфигурация, постановка писем в очередь, отправка через Resend с мок-транспортом (URL, заголовок, отправитель, тема на английском), раннее предложение с новым временем, повтор по `429` и `failed` по `403`.
 - Полный backend pytest, `typegen`, `typecheck`, `build`, `bash -n scripts/sync-integrations.sh`, `docker compose config --quiet`, `git diff --check`.
-- Живая отправка письма проверяется после добавления реального `RESEND_API_KEY` и подтверждённого домена отправителя.
+- Живая отправка проверена 16.12.2026 после подтверждения домена `kezekai.kz`: workflow `Resend test` получил HTTP 200 (id `01a27fcd-dd8b-7bf3-8f2c-145c2c91a7fd`); worker и workflow используют явный `User-Agent: KezekAI-email/1.0`.

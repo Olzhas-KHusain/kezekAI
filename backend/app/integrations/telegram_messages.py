@@ -47,6 +47,10 @@ TEXTS = {
             "{label}. {name} — {service}. Дата и время по Алматы — {when}. "
             "Управлять записью можно в личном кабинете KezekAI. Для отключения отправьте /stop."
         ),
+        "password_reset": (
+            "Код для смены пароля KezekAI: {code}. Код действует {minutes} минут. "
+            "Если вы не запрашивали смену, просто проигнорируйте сообщение."
+        ),
     },
     "kk": {
         "start_hint": "Хабарламаларды қосу үшін KezekAI жеке кабинетіндегі сілтемені ашыңыз.",
@@ -63,6 +67,10 @@ TEXTS = {
             "{label}. {name} — {service}. Күні мен уақыты Алматы бойынша — {when}. "
             "Жазылуды KezekAI жеке кабинетінде басқаруға болады. Өшіру үшін /stop жіберіңіз."
         ),
+        "password_reset": (
+            "KezekAI құпиясөзін өзгерту коды: {code}. Код {minutes} минут жарамды. "
+            "Өзгертуді сұрамаған болсаңыз, хабарламаны елемеңіз."
+        ),
     },
     "en": {
         "start_hint": "To enable notifications, open the link from your KezekAI account.",
@@ -78,6 +86,10 @@ TEXTS = {
         "notification": (
             "{label}. {name} — {service}. Date and time in Almaty — {when}. "
             "You can manage the booking in your KezekAI account. To turn off notifications, send /stop."
+        ),
+        "password_reset": (
+            "KezekAI password reset code: {code}. The code is valid for {minutes} minutes. "
+            "If you did not request a reset, ignore this message."
         ),
     },
 }

@@ -2,9 +2,11 @@ import { useState, useEffect } from 'react'
 import { LogOut } from 'lucide-react'
 import { api, issue, RequestError, type User } from './api'
 import { NotificationSettings } from './features/NotificationSettings'
+import { AccountSettings } from './features/AccountSettings'
 import { Brand, ErrorBox, LangSwitch, ThemeSwitch } from './components/Common'
 import { useI18n } from './i18n'
 import { AuthScreen } from './features/auth/AuthForm'
+import { ResetPassword } from './features/auth/ResetPassword'
 import { AdminPage } from './features/admin/AdminPage'
 import { EmployeePage } from './features/employee/EmployeePage'
 import { CustomerPage } from './features/customer/CustomerPage'
@@ -41,6 +43,7 @@ export function Workspace() {
         )}
       </main>
     )
+  if (!user && path === '/reset') return <ResetPassword />
   if (!user && !slug && !payment && !company && path !== '/catalog')
     return path === '/setup' ? (
       <Setup />
@@ -85,6 +88,7 @@ export function Workspace() {
         {user && user.role !== 'employee' && !slug && !payment && !catalog && !company && (
           <NotificationSettings />
         )}
+        {user && !slug && !payment && !catalog && !company && <AccountSettings user={user} />}
         {payment ? (
           <PaymentSimulator id={payment} />
         ) : company ? (

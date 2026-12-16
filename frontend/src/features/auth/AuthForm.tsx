@@ -82,6 +82,11 @@ export function AuthForm({ done, compact = false }: { done: (u: User) => void; c
         {pending ? t('auth.waiting') : register ? t('auth.createAccount') : t('auth.login')}
         <ArrowRight size={17} />
       </button>
+      {!register && (
+        <a className="link" href="/reset">
+          {t('auth.forgot')}
+        </a>
+      )}
       <button
         type="button"
         className="link"

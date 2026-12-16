@@ -32,6 +32,10 @@ class Settings(BaseSettings):
     telegram_bot_username: str = ""
     telegram_api_base: str = "https://api.telegram.org"
     telegram_reminder_minutes: int = Field(default=1440, gt=0, le=10080)
+    password_reset_ttl_minutes: int = Field(default=10, ge=1, le=120)
+    password_reset_requests_per_window: int = Field(default=3, ge=1, le=100)
+    password_reset_window_minutes: int = Field(default=15, ge=1, le=1440)
+    password_reset_max_attempts: int = Field(default=5, ge=1, le=100)
 
     @property
     def telegram_enabled(self) -> bool:

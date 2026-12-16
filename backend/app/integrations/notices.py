@@ -33,9 +33,16 @@ def record_change(db, booking, actor, kind):
         )
         recipients.update(uid for (uid,) in admins if uid != actor.id)
     if (
-        kind in ("confirmed", "reassigned", "cancelled", "completed")
+        kind in ("confirmed", "reassigned", "cancelled", "completed", "moved")
         and actor.id != booking.customer_user_id
     ):
+        recipients.add(booking.customer_user_id)
+    if kind == "moved":
+        admins = db.query(Membership.user_id).filter_by(
+            business_id=booking.business_id, role="admin"
+        )
+        recipients.update(uid for (uid,) in admins if uid != actor.id)
+    if kind == "early_offer":
         recipients.add(booking.customer_user_id)
 
     def enqueue(uid, category, due):

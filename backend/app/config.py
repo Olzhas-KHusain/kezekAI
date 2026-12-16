@@ -36,6 +36,7 @@ class Settings(BaseSettings):
     password_reset_requests_per_window: int = Field(default=3, ge=1, le=100)
     password_reset_window_minutes: int = Field(default=15, ge=1, le=1440)
     password_reset_max_attempts: int = Field(default=5, ge=1, le=100)
+    early_slot_offer_minutes: int = Field(default=30, ge=1, le=1440)
 
     @property
     def telegram_enabled(self) -> bool:

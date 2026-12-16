@@ -211,13 +211,22 @@ def deliver_one(client):
             db.execute(
                 text("""
             SELECT d.id,d.kind,d.attempts,c.chat_id,b.start_at,b.status,b.service_name,
-                   biz.name,e.created_at,c.consent_at,u.active,u.telegram_language
+                   biz.name,e.created_at,c.consent_at,u.active,u.telegram_language,
+                   o.new_start_at AS offer_start, o.status AS offer_status,
+                   o.expires_at > now() AS offer_valid
             FROM telegram_deliveries d
             JOIN booking_notice_events e ON e.id=d.event_id
             JOIN bookings b ON b.id=e.booking_id AND b.business_id=e.business_id
             JOIN businesses biz ON biz.id=b.business_id
             JOIN users u ON u.id=d.user_id
             LEFT JOIN telegram_contacts c ON c.user_id=d.user_id
+            LEFT JOIN LATERAL (
+                SELECT o.new_start_at, o.status, o.expires_at
+                FROM early_slot_offers o
+                WHERE o.booking_id=b.id
+                ORDER BY o.created_at DESC, o.id DESC
+                LIMIT 1
+            ) o ON true
             WHERE d.status='pending' AND d.due_at<=now()
             ORDER BY d.due_at,d.id LIMIT 1 FOR UPDATE OF d SKIP LOCKED
         """)
@@ -241,14 +250,21 @@ def deliver_one(client):
             completed="completed",
             cancelled="cancelled",
         )
-        timely = row["kind"] not in ("reminder", "confirmed", "reassigned") or db.scalar(
-            text("SELECT :start > now()"), {"start": row["start_at"]}
-        )
-        state = (
-            "sending"
-            if permitted and timely and current[row["kind"]] == row["status"]
-            else "skipped"
-        )
+        if row["kind"] == "early_offer":
+            valid = (
+                permitted
+                and row["status"] in ("requested", "confirmed")
+                and row["offer_status"] == "offered"
+                and bool(row["offer_valid"])
+            )
+        elif row["kind"] == "moved":
+            valid = permitted and row["status"] in ("requested", "confirmed")
+        else:
+            timely = row["kind"] not in ("reminder", "confirmed", "reassigned") or db.scalar(
+                text("SELECT :start > now()"), {"start": row["start_at"]}
+            )
+            valid = permitted and timely and current[row["kind"]] == row["status"]
+        state = "sending" if valid else "skipped"
         db.execute(
             text(
                 "UPDATE telegram_deliveries SET status=:state, due_at=now(), attempts=attempts+1 WHERE id=:id"
@@ -257,7 +273,8 @@ def deliver_one(client):
         )
     if state == "skipped":
         return True
-    when = row["start_at"].astimezone(ZoneInfo("Asia/Almaty")).strftime("%d.%m.%Y %H:%M")
+    shown_at = row["offer_start"] if row["kind"] == "early_offer" else row["start_at"]
+    when = shown_at.astimezone(ZoneInfo("Asia/Almaty")).strftime("%d.%m.%Y %H:%M")
     language = normalize_language(row["telegram_language"]) or DEFAULT_LANGUAGE
     body = notification_body(language, row["kind"], row["name"], row["service_name"], when)
     provider_id = None

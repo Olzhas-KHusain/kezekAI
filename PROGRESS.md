@@ -5,6 +5,14 @@
 - **Working branch:** `main`
 - **Deadline:** 2026-12-17 23:59 Asia/Almaty (UTC+5)
 
+## 16 декабря 2026 — язык сообщений Telegram-бота и уведомлений ([Issue #100](https://github.com/Olzhas-KHusain/kezekAI/issues/100))
+
+Пользователь теперь может выбрать язык сообщений Telegram-бота и уведомлений о записях: русский, казахский или английский. Выбор хранится в `users.telegram_language` (по умолчанию `ru`), миграция `014_telegram_language`. В `openapi.yaml` добавлены поле `language` в `GET /notifications/telegram`, новый `POST /notifications/telegram/language` и необязательное поле `language` у `POST /notifications/telegram/link`; типы фронтенда перегенерированы.
+
+В боте команды `/language` и `/lang` показывают текущий язык и меняют его на `ru`, `kk` или `en` (`kz` считается алиасом `kk`). Для несвязанного чата бот отвечает подсказкой на языке клиента Telegram. Все ответы бота и тексты уведомлений вынесены в `backend/app/integrations/telegram_messages.py` на трёх языках; воркер берёт язык получателя из `users.telegram_language`. В настройках уведомлений Telegram на сайте добавлен выбор языка, выбор сохраняется через API и передаётся при подключении. Новые строки интерфейса переведены на ru/kk/en.
+
+Проверки: backend pytest в PostgreSQL — 88 passed (2 warnings), включая `test_telegram.py` (выбор языка, команды бота, уведомления на kk/en), `test_contract.py` и `test_migrations.py`; `npm --prefix frontend run typegen`, `npm --prefix frontend run typecheck`, `npm --prefix frontend run build`, `git diff --check` — успешно. Живой бот Telegram и живой API не проверялись.
+
 ## 16 декабря 2026 — ретроспективный формальный gstack CEO Review ([Issue #10](https://github.com/Olzhas-KHusain/kezekAI/issues/10))
 
 - Выполнен ретроспективный формальный `plan-ceo-review` через Codex CLI с использованием gstack v1.110.3.0 в режиме HOLD SCOPE.

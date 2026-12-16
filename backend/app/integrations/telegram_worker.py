@@ -9,24 +9,14 @@ from sqlalchemy import text
 
 from app.config import settings
 from app.db import SessionLocal
-
-LABELS = {
-    "requested": "Новая заявка",
-    "confirmed": "Запись подтверждена",
-    "cancelled": "Запись отменена",
-    "reassigned": "Изменён исполнитель",
-    "completed": "Услуга выполнена",
-    "reminder": "Напоминание о записи",
-}
-
-START_HINT = (
-    "Чтобы подключить уведомления, откройте ссылку из личного кабинета KezekAI."
+from app.integrations.telegram_messages import (
+    DEFAULT_LANGUAGE,
+    LANGUAGE_NAMES,
+    language_from_code,
+    normalize_language,
+    notification_body,
+    text as message_text,
 )
-START_DONE = "Telegram подключён. Уведомления о записях включены. Отключить: /stop."
-START_INVALID = "Ссылка недействительна или истекла. Откройте новую ссылку в личном кабинете KezekAI."
-CHAT_BUSY = "Этот чат Telegram уже подключён к другому аккаунту."
-ACCOUNT_INACTIVE = "Аккаунт недоступен."
-STOP_DONE = "Уведомления отключены."
 
 
 def apply_update(db, update) -> str | None:
@@ -44,11 +34,24 @@ def apply_update(db, update) -> str | None:
     body = (message.get("text") or "").strip()
     if not body:
         return None
+    sender = message.get("from")
+    sender_language = language_from_code(sender.get("language_code") if isinstance(sender, dict) else None)
+    linked_uid = db.scalar(
+        text("SELECT user_id FROM telegram_contacts WHERE chat_id=:chat"),
+        {"chat": chat_id},
+    )
+    if linked_uid is not None:
+        stored = db.scalar(
+            text("SELECT telegram_language FROM users WHERE id=:uid"), {"uid": linked_uid}
+        )
+        chat_language = normalize_language(stored) or DEFAULT_LANGUAGE
+    else:
+        chat_language = sender_language
     parts = body.split(maxsplit=1)
     command = parts[0].split("@")[0].lower()
     if command == "/start":
         if len(parts) < 2 or not parts[1].strip():
-            return START_HINT
+            return message_text(chat_language, "start_hint")
         digest = hashlib.sha256(parts[1].strip().encode()).hexdigest()
         row = (
             db.execute(
@@ -60,11 +63,17 @@ def apply_update(db, update) -> str | None:
             .first()
         )
         if not row:
-            return START_INVALID
+            return message_text(sender_language, "start_invalid")
         uid = row[0]
-        active = db.scalar(text("SELECT active FROM users WHERE id=:uid"), {"uid": uid})
-        if not active:
-            return ACCOUNT_INACTIVE
+        user_row = (
+            db.execute(
+                text("SELECT active, telegram_language FROM users WHERE id=:uid"), {"uid": uid}
+            )
+            .first()
+        )
+        if not user_row or not user_row[0]:
+            return message_text(sender_language, "account_inactive")
+        user_language = normalize_language(user_row[1]) or DEFAULT_LANGUAGE
         busy = db.scalar(
             text(
                 "SELECT user_id FROM telegram_contacts WHERE chat_id=:chat AND user_id<>:uid"
@@ -72,7 +81,7 @@ def apply_update(db, update) -> str | None:
             {"chat": chat_id, "uid": uid},
         )
         if busy:
-            return CHAT_BUSY
+            return message_text(sender_language, "chat_busy")
         db.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:chat, 0))"), {"chat": str(chat_id)})
         result = db.execute(
             text("""
@@ -86,25 +95,37 @@ def apply_update(db, update) -> str | None:
             {"chat": chat_id, "uid": uid, "digest": digest},
         )
         if result.rowcount == 0:
-            return CHAT_BUSY
-        return START_DONE
+            return message_text(sender_language, "chat_busy")
+        return message_text(user_language, "start_done")
+    if command in ("/language", "/lang"):
+        if len(parts) < 2 or not parts[1].strip():
+            if linked_uid is None:
+                return message_text(sender_language, "language_unlinked")
+            return message_text(
+                chat_language, "language_current", name=LANGUAGE_NAMES[chat_language]
+            )
+        requested = normalize_language(parts[1])
+        if requested is None:
+            return message_text(chat_language, "language_invalid")
+        if linked_uid is None:
+            return message_text(requested, "language_unlinked")
+        db.execute(
+            text("UPDATE users SET telegram_language=:lang WHERE id=:uid"),
+            {"lang": requested, "uid": linked_uid},
+        )
+        return message_text(requested, "language_changed", name=LANGUAGE_NAMES[requested])
     if command == "/stop":
-        uid = db.scalar(
-            text("SELECT user_id FROM telegram_contacts WHERE chat_id=:chat"),
-            {"chat": chat_id},
-        )
-        if uid is None:
-            return STOP_DONE
-        db.execute(
-            text(
-                "UPDATE telegram_deliveries SET status='skipped' WHERE user_id=:uid AND status='pending'"
-            ),
-            {"uid": uid},
-        )
-        db.execute(
-            text("DELETE FROM telegram_contacts WHERE chat_id=:chat"), {"chat": chat_id}
-        )
-        return STOP_DONE
+        if linked_uid is not None:
+            db.execute(
+                text(
+                    "UPDATE telegram_deliveries SET status='skipped' WHERE user_id=:uid AND status='pending'"
+                ),
+                {"uid": linked_uid},
+            )
+            db.execute(
+                text("DELETE FROM telegram_contacts WHERE chat_id=:chat"), {"chat": chat_id}
+            )
+        return message_text(chat_language, "stop_done")
     return None
 
 
@@ -190,7 +211,7 @@ def deliver_one(client):
             db.execute(
                 text("""
             SELECT d.id,d.kind,d.attempts,c.chat_id,b.start_at,b.status,b.service_name,
-                   biz.name,e.created_at,c.consent_at,u.active
+                   biz.name,e.created_at,c.consent_at,u.active,u.telegram_language
             FROM telegram_deliveries d
             JOIN booking_notice_events e ON e.id=d.event_id
             JOIN bookings b ON b.id=e.booking_id AND b.business_id=e.business_id
@@ -237,11 +258,8 @@ def deliver_one(client):
     if state == "skipped":
         return True
     when = row["start_at"].astimezone(ZoneInfo("Asia/Almaty")).strftime("%d.%m.%Y %H:%M")
-    body = (
-        f"{LABELS[row['kind']]}. {row['name']} — {row['service_name']}. "
-        f"Дата и время по Алматы — {when}. "
-        "Управлять записью можно в личном кабинете KezekAI. Для отключения отправьте /stop."
-    )
+    language = normalize_language(row["telegram_language"]) or DEFAULT_LANGUAGE
+    body = notification_body(language, row["kind"], row["name"], row["service_name"], when)
     provider_id = None
     state = "uncertain"
     retry_after = 60

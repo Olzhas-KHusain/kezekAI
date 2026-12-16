@@ -5,7 +5,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app import pricing
+from app import analytics, pricing
 from app.api import admin, auth, bookings, early_slot, employee, public, telegram, whatsapp
 from app.api import payments as payments_api
 from app.config import settings
@@ -28,7 +28,7 @@ app.add_middleware(
     allow_origins=[settings.web_origin],
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type", "Idempotency-Key"],
+    allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-Journey"],
     expose_headers=["X-Trace-Id"],
 )
 
@@ -38,6 +38,7 @@ def health():
     return {"status": "ok"}
 
 
+app.include_router(analytics.router, prefix=API_PREFIX)
 app.include_router(pricing.router, prefix=API_PREFIX)
 app.include_router(discovery_router, prefix=API_PREFIX)
 app.include_router(whatsapp.webhook)

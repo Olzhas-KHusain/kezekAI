@@ -1,3 +1,4 @@
+import { startBooking } from '../../analytics'
 import { useState } from 'react'
 import { ArrowRight, Check, MapPin, Clock, CalendarDays } from 'lucide-react'
 import {
@@ -188,6 +189,7 @@ export function PublicBooking({
                   className="choice"
                   aria-pressed={s.id === id}
                   onClick={() => {
+                    startBooking()
                     pick(s.id)
                     set([])
                     clear()
@@ -221,6 +223,7 @@ export function PublicBooking({
                     aria-pressed={extras.includes(a.id)}
                     onClick={() => {
                       clear()
+                      startBooking()
                       set(extras.includes(a.id) ? extras.filter((x) => x !== a.id) : [...extras, a.id])
                     }}
                   >
@@ -263,6 +266,7 @@ export function PublicBooking({
                         className="soft"
                         aria-pressed={slot === x.starts_at}
                         onClick={() => {
+                          startBooking()
                           choose(x.starts_at)
                           reset(crypto.randomUUID())
                         }}

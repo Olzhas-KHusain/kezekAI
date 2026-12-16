@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { accountOpened } from './analytics'
 import { LogOut } from 'lucide-react'
 import { api, issue, RequestError, type User } from './api'
 import { NotificationSettings } from './features/NotificationSettings'
@@ -33,6 +34,12 @@ export function Workspace() {
   const payment = path.match(/^\/pay\/([\w-]+)/)?.[1]
   const company = path.match(/^\/company\/([\w-]+)/)?.[1]
   const catalog = path === '/' || path === '/catalog'
+  useEffect(() => {
+    if (!user || !['/account', '/my-bookings'].includes(path)) return
+    accountOpened()
+    document.addEventListener('visibilitychange', accountOpened)
+    return () => document.removeEventListener('visibilitychange', accountOpened)
+  }, [user, path])
   if (user === undefined)
     return (
       <main>

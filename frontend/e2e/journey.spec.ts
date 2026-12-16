@@ -59,6 +59,11 @@ for (const width of [360, 1280]) {
       const link = p.getByRole('link', { name: 'Открыть', exact: true })
       await expect(link).toHaveAttribute('href', '/book/' + slug)
       const c = await browser.newPage(opts)
+      const tracked: string[] = []
+      c.on('response', response => {
+        if (response.url().endsWith('/analytics/events') && response.request().method() === 'POST'
+            && response.ok()) tracked.push(response.request().postDataJSON().event)
+      })
       c.setDefaultTimeout(7500)
       await c.goto((await link.getAttribute('href'))!)
       const choose = async () => {
@@ -131,6 +136,7 @@ for (const width of [360, 1280]) {
       await c.goto('/account')
       await expect(c.getByText('Завершено')).toBeVisible()
       await expect(c.getByText(/10:00–/)).toContainText(cleaning ? '12:00' : '10:45')
+      await expect.poll(() => tracked).toEqual(['page_view', 'booking_started', 'user_active'])
       await p.reload()
       await click(p, 'Записи')
       await expect(p.getByText('Завершено')).toBeVisible()

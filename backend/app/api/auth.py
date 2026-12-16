@@ -1,15 +1,39 @@
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from app import password_reset
 from app.api.deps import make_session_response, user_view
 from app.config import settings
 from app.db import get_db
 from app.models import User
 from app.onboarding import register_owner
-from app.schemas import LoginInput, OwnerInput, RegisterInput, SessionView, UserView
+from app.schemas import (
+    LoginInput,
+    OwnerInput,
+    PasswordChangeInput,
+    PasswordChanged,
+    PasswordResetConfirmInput,
+    PasswordResetInput,
+    PasswordResetSent,
+    PasswordResetTestCode,
+    RegisterInput,
+    SessionView,
+    UserView,
+)
 from app.security import current_user, hash_password, verify_password
 
 router = APIRouter()
+
+WRONG_CODE = "Код неверен или истёк"
+
+
+def find_user(db: Session, email: str) -> User | None:
+    return (
+        db.query(User)
+        .filter(func.lower(User.email) == email.strip().lower(), User.active.is_(True))
+        .first()
+    )
 
 
 @router.post("/auth/register", response_model=SessionView, status_code=201)
@@ -31,8 +55,7 @@ def register(payload: RegisterInput, response: Response, db: Session = Depends(g
 
 @router.post("/auth/token", response_model=SessionView)
 def login(payload: LoginInput, response: Response, db: Session = Depends(get_db)):
-    email = str(payload.email).strip().lower()
-    user = db.query(User).filter_by(email=email, active=True).first()
+    user = find_user(db, str(payload.email))
     if user is None or not verify_password(payload.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Почта или пароль неверны")
     return make_session_response(user, db, response)
@@ -53,6 +76,57 @@ def logout(response: Response, user: User = Depends(current_user)):
 @router.get("/auth/me", response_model=UserView)
 def me(user: User = Depends(current_user), db: Session = Depends(get_db)):
     return user_view(db, user)
+
+
+@router.post("/auth/password/change", response_model=PasswordChanged)
+def change_password(
+    payload: PasswordChangeInput,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    if not verify_password(payload.current_password, user.password_hash):
+        raise HTTPException(status_code=401, detail="Текущий пароль неверен")
+    if payload.current_password == payload.new_password:
+        raise HTTPException(status_code=422, detail="Новый пароль совпадает с текущим")
+    user.password_hash = hash_password(payload.new_password)
+    db.commit()
+    return PasswordChanged()
+
+
+@router.post("/auth/password/reset", response_model=PasswordResetSent, status_code=202)
+def request_password_reset(
+    payload: PasswordResetInput,
+    tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+):
+    user = find_user(db, str(payload.email))
+    result = password_reset.request_code(db, user) if user else None
+    if result:
+        code, chat_id, language = result
+        if chat_id is not None:
+            tasks.add_task(password_reset.deliver, chat_id, code, language)
+    return PasswordResetSent()
+
+
+@router.post("/auth/password/reset/confirm", response_model=PasswordChanged)
+def confirm_password_reset(payload: PasswordResetConfirmInput, db: Session = Depends(get_db)):
+    user = find_user(db, str(payload.email))
+    if user is None or not password_reset.consume(db, user, payload.code):
+        raise HTTPException(status_code=401, detail=WRONG_CODE)
+    user.password_hash = hash_password(payload.password)
+    db.commit()
+    return PasswordChanged()
+
+
+@router.post("/auth/password/reset/test-code", response_model=PasswordResetTestCode)
+def password_reset_test_code(payload: PasswordResetInput, db: Session = Depends(get_db)):
+    if settings.app_env != "test":
+        raise HTTPException(status_code=404, detail="Не найдено")
+    user = find_user(db, str(payload.email))
+    code = password_reset.issued_code(user) if user else None
+    if not code:
+        raise HTTPException(status_code=404, detail="Код ещё не запрашивался")
+    return PasswordResetTestCode(code=code)
 
 
 @router.post("/auth/register-owner", response_model=SessionView, status_code=201)

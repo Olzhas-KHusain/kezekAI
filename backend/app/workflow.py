@@ -1,5 +1,6 @@
 from fastapi import HTTPException
 
+from app.early_slots import offer_earlier_slots
 from app.integrations.notices import record_change
 from app.models import Booking, Job, Payment, StatusEvent, User
 from app.payments import expire_overdue
@@ -114,6 +115,8 @@ def cancel(db, user, b, key):
     if b.status != "cancelled":
         event(db, b, "cancelled", user, key)
         record_change(db, b, user, "cancelled")
+        db.flush()
+        offer_earlier_slots(db, user, b)
         if b.payment_status == "pending":
             b.payment_status = "expired"
             db.query(Payment).filter(

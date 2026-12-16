@@ -104,6 +104,7 @@ The following usage records combine historical evidence from
 | code-review | Independent Standards and Spec reviews using parallel Codex sub-agents | [Issue #1 Code Review Report](evidence/issue-1-code-review.md) |
 | codebase-design | Architecture review and comparison of three independently proposed interfaces | [Issue #1 Codebase Design Report](evidence/issue-1-codebase-design.md) |
 | agent-browser | Public website smoke testing and mobile viewport verification | [Issue #1 Agent Browser Report](evidence/issue-1-agent-browser.md) |
+| research | OpenTelemetry incident diagnosis research using a fresh background agent and primary sources | [Issue #1 Research Report](evidence/issue-1-research.md) |
 
 ### Supporting artifacts
 
@@ -114,20 +115,22 @@ The following usage records combine historical evidence from
 - [V2 QA report](../qa/v2.md)
 - [PR #14](https://github.com/Olzhas-KHusain/kezekAI/pull/14)
 
-Ten external skills have documented usage evidence:
+Eleven external skills have documented usage evidence:
 
 - Seven historical usage records are project-reported.
 - Three skills were directly exercised on 2026-12-15:
   code-review, codebase-design, and agent-browser.
 
-Nine other provenance-verified external skills do not yet
+The research skill was directly exercised on 2026-12-16.
+
+Eight other provenance-verified external skills do not yet
 have complete usage evidence.
 
 ### Partial usage evidence
 
 The domain-modeling skill was used for domain analysis and
 glossary preparation. Final domain decisions remain unresolved.
-This skill is not included in the ten completed usage records.
+This skill is not included in the eleven completed usage records.
 
 - [Domain Modeling Report](evidence/issue-1-domain-modeling.md)
 - [Proposed Glossary](evidence/proposed-glossary.md)
@@ -139,7 +142,7 @@ This skill is not included in the ten completed usage records.
 | grill-me | grilling | Missing from project skill directories |
 | grill-with-docs | grilling, domain-modeling | grilling missing; domain-modeling present |
 | implement | tdd, code-review | Both present; execution not verified |
-| research | Background agent with fresh context | Execution not verified |
+| research | Background agent with fresh context | Execution documented in Issue #1 Research Report |
 
 Agent Browser CLI 0.45.1 and Chrome 159.0.8154.59
 were installed locally for public UI smoke testing.
@@ -189,7 +192,7 @@ gstack is excluded from the external skill count.
 
 - Verify provenance for the remaining external skills.
 - Resolve missing runtime dependencies.
-- Extend usage evidence beyond the ten documented skills.
+- Extend usage evidence beyond the eleven documented skills.
 - Resolve outstanding domain-modeling decisions.
 - Address the remaining skill categories requested in Issue #1.
 - Verify remaining license and notice obligations.

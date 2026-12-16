@@ -513,3 +513,12 @@ Agent Browser CLI 0.45.1, Chrome 159.0.8154.59.
   and 10 documented usage records.
 - No new skills installed or external scripts executed.
 - Full review, approval, integration and usage verification remain pending.
+
+## Issue #1 — Research skill usage (2026-12-16)
+
+- Applied the research skill using a fresh background agent.
+- Investigated OpenTelemetry incident diagnosis using primary documentation and pinned repository source.
+- Recorded findings in [Research Report](docs/agents/evidence/issue-1-research.md).
+- The research report records 21 passing offline responder tests with synthetic fixtures.
+- External skills with documented usage evidence: 11 of 19 provenance-verified skills.
+- Live AI diagnosis, deployment and alert delivery remain unverified.

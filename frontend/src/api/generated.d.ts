@@ -100,6 +100,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/notifications/telegram/language": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["setTelegramLanguage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/notifications/telegram/unsubscribe": {
         parameters: {
             query?: never;
@@ -283,6 +299,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/businesses/{slug}/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Фото профиля опубликованного бизнеса */
+        get: operations["getPublicBusinessPhoto"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/public/businesses/{slug}/availability": {
         parameters: {
             query?: never;
@@ -433,6 +466,25 @@ export interface paths {
         put: operations["updateBusiness"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/business/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Фото профиля своего бизнеса для предпросмотра */
+        get: operations["getAdminBusinessPhoto"];
+        put?: never;
+        /** Загрузить фото профиля (JPEG, PNG или WebP до 2 МБ) */
+        post: operations["uploadBusinessPhoto"];
+        /** Удалить фото профиля */
+        delete: operations["deleteBusinessPhoto"];
         options?: never;
         head?: never;
         patch?: never;
@@ -683,6 +735,14 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        TelegramLanguageInput: {
+            /** @enum {string} */
+            language: "ru" | "kk" | "en";
+        };
+        TelegramLinkInput: {
+            /** @enum {string} */
+            language: "ru" | "kk" | "en";
+        };
         DiscoveryInput: {
             city_id: number;
             categories?: {
@@ -745,6 +805,12 @@ export interface components {
             /** @enum {string} */
             mode: "at_business" | "at_customer";
             address: string | null;
+            description?: string | null;
+            phone?: string | null;
+            instagram?: string | null;
+            telegram?: string | null;
+            whatsapp?: string | null;
+            website?: string | null;
         };
         Business: {
             /** Format: uuid */
@@ -758,6 +824,18 @@ export interface components {
             timezone: "Asia/Almaty";
             published: boolean;
             booking_path: string;
+            description: string | null;
+            phone: string | null;
+            instagram: string | null;
+            telegram: string | null;
+            whatsapp: string | null;
+            website: string | null;
+            photo_url: string | null;
+        };
+        PhotoInput: {
+            /** @enum {string} */
+            content_type: "image/jpeg" | "image/png" | "image/webp";
+            data: string;
         };
         AddonInput: {
             name: string;
@@ -818,6 +896,14 @@ export interface components {
             slug: string;
             /** @constant */
             timezone: "Asia/Almaty";
+            description: string | null;
+            phone: string | null;
+            instagram: string | null;
+            telegram: string | null;
+            whatsapp: string | null;
+            website: string | null;
+            photo_url: string | null;
+            hours: components["schemas"]["HoursEntry"][];
             services: components["schemas"]["Service"][];
         };
         EmployeeInput: {
@@ -1363,6 +1449,8 @@ export interface operations {
                     "application/json": {
                         available: boolean;
                         subscribed: boolean;
+                        /** @enum {string} */
+                        language: "ru" | "kk" | "en";
                     };
                 };
             };
@@ -1397,7 +1485,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TelegramLinkInput"];
+            };
+        };
         responses: {
             /** @description Ссылка для подключения Telegram */
             200: {
@@ -1434,6 +1526,66 @@ export interface operations {
             };
             /** @description Ошибка */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        detail: string;
+                    };
+                };
+            };
+        };
+    };
+    setTelegramLanguage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TelegramLanguageInput"];
+            };
+        };
+        responses: {
+            /** @description Выбранный язык уведомлений Telegram */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        language: "ru" | "kk" | "en";
+                    };
+                };
+            };
+            /** @description Ошибка */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        detail: string;
+                    };
+                };
+            };
+            /** @description Ошибка */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        detail: string;
+                    };
+                };
+            };
+            /** @description Ошибка */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1819,6 +1971,32 @@ export interface operations {
             422: components["responses"]["E422"];
         };
     };
+    getPublicBusinessPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Фото профиля в JPEG, PNG или WebP */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                    "image/png": string;
+                    "image/webp": string;
+                };
+            };
+            404: components["responses"]["E404"];
+            422: components["responses"]["E422"];
+        };
+    };
     listAvailableSlots: {
         parameters: {
             query: {
@@ -2114,6 +2292,80 @@ export interface operations {
             401: components["responses"]["E401"];
             403: components["responses"]["E403"];
             422: components["responses"]["E422"];
+        };
+    };
+    getAdminBusinessPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Фото профиля в JPEG, PNG или WebP */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                    "image/png": string;
+                    "image/webp": string;
+                };
+            };
+            401: components["responses"]["E401"];
+            403: components["responses"]["E403"];
+            404: components["responses"]["E404"];
+        };
+    };
+    uploadBusinessPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhotoInput"];
+            };
+        };
+        responses: {
+            /** @description Фото сохранено */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Business"];
+                };
+            };
+            401: components["responses"]["E401"];
+            403: components["responses"]["E403"];
+            422: components["responses"]["E422"];
+        };
+    };
+    deleteBusinessPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Фото удалено */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Business"];
+                };
+            };
+            401: components["responses"]["E401"];
+            403: components["responses"]["E403"];
         };
     };
     publishBusiness: {

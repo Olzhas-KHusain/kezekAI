@@ -1,17 +1,40 @@
 import { useState } from 'react'
 import { api, issue, useData } from '../api'
 import { ErrorBox } from '../components/Common'
-import { useI18n } from '../i18n'
+import { useI18n, type Lang } from '../i18n'
 
 type Preferences = { available: boolean; subscribed: boolean }
+type TelegramPreferences = Preferences & { language: Lang }
+
+const LANGUAGES: { value: Lang; label: string }[] = [
+  { value: 'ru', label: 'Русский' },
+  { value: 'kk', label: 'Қазақша' },
+  { value: 'en', label: 'English' },
+]
 
 function Telegram() {
   const { t } = useI18n()
-  const state = useData<Preferences>('/notifications/telegram')
+  const state = useData<TelegramPreferences>('/notifications/telegram')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [url, setUrl] = useState('')
+  const [chosen, setChosen] = useState<Lang | null>(null)
   if (!state.data) return null
+  const language = chosen ?? state.data.language
+  async function changeLanguage(next: Lang) {
+    setBusy(true)
+    setError('')
+    setChosen(next)
+    try {
+      await api('/notifications/telegram/language', 'POST', { language: next })
+      state.reload()
+    } catch (e) {
+      setError(issue(e))
+      setChosen(null)
+    } finally {
+      setBusy(false)
+    }
+  }
   async function update() {
     setBusy(true)
     setError('')
@@ -23,6 +46,7 @@ function Telegram() {
         const result = await api<{ url: string }>(
           '/notifications/telegram/link',
           'POST',
+          { language },
         )
         setUrl(result.url)
       }
@@ -42,6 +66,22 @@ function Telegram() {
         <p>{t('notif.enabled')}</p>
       ) : (
         <p>{t('notif.telegramHint')}</p>
+      )}
+      {state.data.available && (
+        <label>
+          <span>{t('notif.language')}</span>
+          <select
+            value={language}
+            disabled={busy}
+            onChange={(e) => changeLanguage(e.target.value as Lang)}
+          >
+            {LANGUAGES.map((item) => (
+              <option key={item.value} value={item.value}>
+                {item.label}
+              </option>
+            ))}
+          </select>
+        </label>
       )}
       {state.data.available && (
         <button className="soft" disabled={busy} onClick={update}>

@@ -1,9 +1,67 @@
 # Project Progress
 
 - **Last updated:** 2026-12-16 (Asia/Almaty)
-- **Active issue:** [#52 — отчёт о кластере без Grafana](https://github.com/Olzhas-KHusain/kezekAI/issues/52)
+- **Active issue:** [#89 — Telegram-воркер в prod и dev](https://github.com/Olzhas-KHusain/kezekAI/issues/89)
 - **Working branch:** `main`
 - **Deadline:** 2026-12-17 23:59 Asia/Almaty (UTC+5)
+
+## 16 декабря 2026 — язык сообщений Telegram-бота и уведомлений ([Issue #100](https://github.com/Olzhas-KHusain/kezekAI/issues/100))
+
+Пользователь теперь может выбрать язык сообщений Telegram-бота и уведомлений о записях: русский, казахский или английский. Выбор хранится в `users.telegram_language` (по умолчанию `ru`), миграция `014_telegram_language`. В `openapi.yaml` добавлены поле `language` в `GET /notifications/telegram`, новый `POST /notifications/telegram/language` и необязательное поле `language` у `POST /notifications/telegram/link`; типы фронтенда перегенерированы.
+
+В боте команды `/language` и `/lang` показывают текущий язык и меняют его на `ru`, `kk` или `en` (`kz` считается алиасом `kk`). Для несвязанного чата бот отвечает подсказкой на языке клиента Telegram. Все ответы бота и тексты уведомлений вынесены в `backend/app/integrations/telegram_messages.py` на трёх языках; воркер берёт язык получателя из `users.telegram_language`. В настройках уведомлений Telegram на сайте добавлен выбор языка, выбор сохраняется через API и передаётся при подключении. Новые строки интерфейса переведены на ru/kk/en.
+
+Проверки: backend pytest в PostgreSQL — 88 passed (2 warnings), включая `test_telegram.py` (выбор языка, команды бота, уведомления на kk/en), `test_contract.py` и `test_migrations.py`; `npm --prefix frontend run typegen`, `npm --prefix frontend run typecheck`, `npm --prefix frontend run build`, `git diff --check` — успешно. Живой бот Telegram и живой API не проверялись.
+
+## 16 декабря 2026 — ретроспективный формальный gstack CEO Review ([Issue #10](https://github.com/Olzhas-KHusain/kezekAI/issues/10))
+
+- Выполнен ретроспективный формальный `plan-ceo-review` через Codex CLI с использованием gstack v1.110.3.0 в режиме HOLD SCOPE.
+- Проверенная ревизия проекта: `9309667`.
+- Пройдены все 11 формальных секций CEO Review. Reality Check — 15/15, Final Exit Gate — 5/5.
+- Итоговый статус сессии: `DONE_WITH_CONCERNS`. Статус обзора: `ISSUES OPEN`.
+- Сохранены [полный отчёт и артефакты выполнения](docs/product/gstack-retrospective/ceo-review/README.md), включая Review Log, Decision Log, Learnings Log и Execution Timeline.
+- Обновлены [Idea Validation](docs/product/idea-validation.md) и [история запусков gstack](docs/product/gstack-run.md). Исторические отчёты сохранены.
+- Ограничения: Outside Voice недоступен из-за отсутствия Claude Code; Brain Cache завершился с `refreshed=0 failed=7`. Критический пробел E13 и пять продуктовых предпосылок H1–H5 остаются открытыми.
+- Ретроспективный запуск устраняет пробел отсутствующих формальных секций CEO Review, но не подтверждает выполнение обзора до начала разработки.
+- Изменения относятся только к документации и доказательствам выполнения обзора. Backend, frontend и инфраструктура не изменялись.
+- Рыночная валидация, интервью и подтверждение willingness to pay остаются открытыми. Issue #10 не закрывается до выполнения оставшихся критериев.
+
+
+## 16 декабря 2026 — перевод категорий услуг ([Issue #97](https://github.com/Olzhas-KHusain/kezekAI/issues/97))
+
+Названия категорий услуг теперь переводятся вместе с языком интерфейса. Добавлен `frontend/src/categories.ts`: переводы на ru/kk/en для десяти категорий из `backend/app/discovery.py` (`CATEGORY_NAMES`) и функция `categoryName`. В каталоге и в форме владельца «Город и категории в общем каталоге» список категорий показывается на выбранном языке; если ID категории неизвестен, остаётся название с сервера. Значения, которые отправляются в API (`beauty`, `health` и другие), не изменились. Бэкенд и API не менялись.
+
+Скилл `verification-before-completion` применён для проверок до отчёта. Проверки: `npm --prefix frontend run typecheck`, `npm --prefix frontend run build`, `git diff --check` — успешно. Playwright с подставным API на собранной сборке проверил список категорий в каталоге на ru/kk/en: все 10 названий переводятся, на русском остались прежними. Живой API и форма владельца в браузере не проверялись (форма использует ту же функцию `categoryName`).
+
+## 16 декабря 2026 — перевод городов и областей ([Issue #95](https://github.com/Olzhas-KHusain/kezekAI/issues/95))
+
+Названия городов и областей теперь переводятся вместе с языком интерфейса. Добавлен `frontend/src/geo.ts`: словари казахских и английских названий для всех 90 городов и 18 регионов справочника `kz_cities.csv` (города сопоставлены по `id`), функции `cityName`, `regionName` и `cityMatches`. В каталоге переведены список городов, выбранный город, подсказка геолокации и город в карточке услуги; то же в форме владельца «Город и категории в общем каталоге». Поиск города ищет по русскому, казахскому и английскому названию, а также по области на всех трёх языках. На русском названия не изменились. Бэкенд и API не менялись.
+
+Скилл `verification-before-completion` применён для проверок до отчёта. Проверки: `npm --prefix frontend run typecheck`, `npm --prefix frontend run build`, `git diff --check` — успешно; скрипт сверил, что в `geo.ts` есть все 90 ID городов и все 18 регионов из `cities.json`. Playwright с подставным API на собранной сборке проверил каталог на ru/kk/en: список городов с областями, город в карточке и поиск по «Almaty» и «Өскемен» находят нужный город на каждом языке; снимок на казахском осмотрен. Живой API не проверялся.
+
+## 16 декабря 2026 — профиль компании для клиентов ([Issue #92](https://github.com/Olzhas-KHusain/kezekAI/issues/92))
+
+Компания получила публичную страницу `/company/{slug}` без входа: фото профиля, название, описание, адрес (или «Выезд к вам»), телефон, ссылки на Instagram, Telegram, WhatsApp и сайт, часы работы и список услуг с ценой и кнопкой «Записаться». Ссылки на профиль добавлены в карточку каталога и на страницу записи. Владелец заполняет описание, телефон и ссылки в кабинете на вкладке «Бизнес», загружает фото (JPEG, PNG или WebP до 2 МБ) и может его удалить.
+
+Бэкенд: в `businesses` добавлены `description`, `phone`, `instagram`, `telegram`, `whatsapp`, `website`; фото хранится в таблице `business_photos` (bytea, тип и время обновления), миграция `013_company_profile`. Публичный `GET /public/businesses/{slug}` отдаёт новые поля и часы работы; фото отдаётся по `GET /public/businesses/{slug}/photo` (и `/admin/business/photo` для предпросмотра владельца), загрузка — `POST /admin/business/photo` в base64, удаление — `DELETE /admin/business/photo`. Ссылки проверяются на `http(s)://`, телефон — по шаблону, файл — по сигнатуре и размеру; повторная загрузка заменяет фото. Обновлены `openapi.yaml` и типы фронтенда, в CORS добавлен `DELETE`, а middleware не затирает `Cache-Control` фото. Переводы новых строк — ru/kk/en.
+
+Скиллы: `tdd` — сначала тесты API в `backend/tests/test_company_profile.py`, затем реализация; `frontend-design` — вёрстка страницы компании в фирменных цветах и в тёмной теме; `verification-before-completion` — проверки до отчёта. Проверки: `docker compose -p kezekai-cp run --rm --no-deps -T api sh -c 'TEST_DATABASE_URL="${DATABASE_URL}_test" python -m pytest -q'` — 85 passed (2 warnings); `npm --prefix frontend run typecheck`, `npm --prefix frontend run build`, `git diff --check` — успешно. Playwright с подставным API на собранном `dist` проверил страницу компании и форму владельца в светлой и тёмной теме на 1280 и 390 px, загрузку фото и сообщение «Фото сохранено»; снимки осмотрены. На живом API и в реальном кабинете не проверялось.
+
+## 16 декабря 2026 — Telegram-воркер включён в prod ([Issue #89](https://github.com/Olzhas-KHusain/kezekAI/issues/89))
+
+Воркер уведомлений Telegram в prod был выключен: `replicas: 0` в `k8s/base/app.yaml`, поэтому процесса, который читает бота и отправляет сообщения, на проде не было. В dev воркер работал только благодаря ручному `kubectl scale`; манифест продолжал говорить `0`, а деплой после #63 применяет рендеренный overlay — следующий деплой тихо вернул бы dev в ноль. При этом `telegram_enabled` включён в обоих окружениях, то есть `notices.py` уже ставит доставки в очередь: на проде они копились бы в `pending` без отправки.
+
+Изменено: overlay `k8s/prod` поднимает `telegram-worker` до одной реплики, overlay `k8s/dev` опускает его до нуля явно, с комментарием. Причина: токен бота один на оба окружения, а Telegram разрешает только один `getUpdates` на токен — второй поллер получает `409 Conflict` и обновления случайно распределяются между окружениями. Воркер теперь печатает `409 Conflict` в лог вместо тихого `return 0`, чтобы такая ошибка была видна. `k8s/README.md` больше не предлагает ручной `scale` для Telegram.
+
+Скилл `verification-before-completion` применён для проверок до отчёта. Проверки: `kubectl kustomize k8s/prod` даёт `telegram-worker` с `replicas: 1`, `kubectl kustomize k8s/dev` — с `replicas: 0`; backend pytest — 79 passed; `tests/test_telegram.py` — 9 passed, код возврата 0.
+
+Ограничение: отдельного бота для dev нет, поэтому dev-поллинг выключен намеренно. Для его включения нужен второй токен от @BotFather и отдельное значение `TELEGRAM_BOT_TOKEN` в Secret `integrations` окружения dev.
+
+## 16 декабря 2026 — тёмная тема сайта ([Issue #87](https://github.com/Olzhas-KHusain/kezekAI/issues/87))
+
+Сайт получил тёмную тему. Добавлен `frontend/src/theme.tsx`: `ThemeProvider`, хук `useTheme` и `initTheme`; выбор хранится в `localStorage` (`kezekai-theme`), без сохранённого выбора берётся тема системы (`prefers-color-scheme`). Атрибут `data-theme` на `<html>` включает тёмные значения цветовых переменных в `frontend/src/styles.css`; заодно все жёстко заданные цвета вынесены в переменные, `color-scheme` и `meta theme-color` меняются вместе с темой. Переключатель `ThemeSwitch` (луна/солнце) стоит рядом с переключателем языка в шапке, на экране входа и в мастере настройки; подпись переведена на ru/kk/en (ключ `theme.toggle`).
+
+Скиллы: `frontend-design` — для палитры тёмной темы на основе фирменных цветов `#103c34`/`#d7f889` и компактной кнопки-переключателя; `verification-before-completion` — проверки до отчёта. Проверки: `npm --prefix frontend run typecheck`, `npm --prefix frontend run build`, `git diff --check` прошли. Playwright с подставным API на собранном `dist` проверил переключение темы на экране входа, в каталоге и в кабинете владельца, `data-theme`, `aria-pressed`, `meta theme-color`, сохранение после перезагрузки и тему системы в новом контексте; снимки экрана на 1280 и 390 px в обеих темах осмотрены. Вход в реальный кабинет и формы с живым API не проверялись.
 
 ## 16 декабря 2026 — три языка интерфейса ([Issue #84](https://github.com/Olzhas-KHusain/kezekAI/issues/84))
 

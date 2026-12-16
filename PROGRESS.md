@@ -1,5 +1,13 @@
 # Project Progress
 
+## 17 декабря 2026 — история записей и клиентов ([Issue #133](https://github.com/Olzhas-KHusain/kezekAI/issues/133))
+
+Для клиента добавлен `GET /history/bookings` — прошедшие и завершённые/отменённые записи с названием бизнеса, услугой, ценой, датой и статусом оплаты. На странице «Мои записи» активные записи отделены от раздела «История».
+
+Для бизнеса добавлены `GET /admin/clients` (агрегированная история клиентов: визиты, выполненные, отменённые, сумма, последний и следующий визит) и `GET /admin/clients/{customer_id}/bookings` (все записи клиента в этом бизнесе). В кабинете владельца появилась вкладка «Клиенты» с раскрываемой историей и ссылкой «Написать» в чат.
+
+Проверки: backend pytest — `test_history.py`, `test_contract.py`, `test_migrations.py` (7 passed, 2 warnings); `npm --prefix frontend run typegen`, `typecheck`, `build` — успешно; `git diff --check`.
+
 ## 17 декабря 2026 — чат между пользователями ([Issue #131](https://github.com/Olzhas-KHusain/kezekAI/issues/131))
 
 Добавлен личный чат между любыми активными пользователями KezekAI: поиск пользователя по имени или почте, список диалогов, непрочитанные сообщения и отметка о прочтении. Новый диалог создаётся в `chat_conversations`, сообщения хранятся в `chat_messages` (миграция `019_chat`). API: `/chat/users`, `/chat/conversations`, `/chat/conversations/{id}/messages`. В интерфейсе появился раздел `/chat` в шапке для всех ролей.
@@ -66,8 +74,8 @@ TDD применён к API и расчётам, systematic-debugging — к о�
 Применены tdd (сначала падающие сценарии API и мобильного экрана), frontend-design (сравнение цен, существующая тема и три языка), role-access (изоляция от кабинетов, агрегаты через CLI), verification-before-completion (повторные проверки). В отдельной PostgreSQL 16 выполнен `python -m pytest -q --tb=short` — 109 passed, два предупреждения зависимостей. `alembic heads` — единственная 016_pricing. `npm --prefix frontend run typegen`, `npm --prefix frontend run typecheck`, `npm --prefix frontend run build` прошли. `npm run e2e -- pricing` из frontend на локальном Vite с Chromium и подставным API — 2 passed. Проверка квалификации использует подставную отправку письма и тестовые данные.
 
 - **Last updated:** 2026-12-16 (Asia/Almaty)
-- **Active issue:** [#131 — Чат между пользователями](https://github.com/Olzhas-KHusain/kezekAI/issues/131)
-- **Working branch:** `feature/131-user-chat`
+- **Active issue:** [#133 — История записей и клиентов](https://github.com/Olzhas-KHusain/kezekAI/issues/133)
+- **Working branch:** `feature/133-history`
 - **Deadline:** 2026-12-17 23:59 Asia/Almaty (UTC+5)
 
 ## 16 декабря 2026 — аудит проекта ([Issue #113](https://github.com/Olzhas-KHusain/kezekAI/issues/113))

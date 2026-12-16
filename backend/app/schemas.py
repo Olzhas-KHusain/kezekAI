@@ -253,6 +253,30 @@ class ConfirmInput(Input):
     employee_user_id: UUID
 
 
+class ClientHistoryItem(BaseModel):
+    id: UUID
+    business_name: str
+    service_name: str
+    total_price_kzt: int
+    start_at: datetime
+    end_at: datetime
+    status: str
+    payment_status: str
+    paid_at: datetime | None
+
+
+class AdminClientView(BaseModel):
+    user_id: UUID
+    name: str
+    email: EmailStr
+    visits_completed: int
+    visits_cancelled: int
+    visits_total: int
+    total_spent_kzt: int
+    last_visit_at: datetime | None
+    next_visit_at: datetime | None
+
+
 class PaymentInitView(BaseModel):
     payment_id: UUID
     booking_id: UUID

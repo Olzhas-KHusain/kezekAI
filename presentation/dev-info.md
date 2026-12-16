@@ -35,11 +35,11 @@ Implementation → Automated QA → Code Review → PR → CI/CD.
 |---|---|
 | Внешние Skills с проверенным происхождением | 19 |
 | Проверенные upstream-файлы | 87 |
-| Документированные случаи использования | 10 |
+| Документированные случаи использования | 11 |
 | Custom Skills | 3 |
 
 Custom Skills: booking-rules, role-access, status-flow.
-Из 10 записей использования 7 исторические и 3 непосредственно проверенные.
+Из 11 записей использования 7 исторические и 4 непосредственно проверенные.
 Полное подтверждение использования остальных Skills отсутствует.
 
 Evidence: [Issue #1](https://github.com/Olzhas-KHusain/kezekAI/issues/1),
@@ -89,15 +89,18 @@ Alertmanager → Read-only Responder → Diagnostics → Telegram.
 - Диагностика на основе Kubernetes и observability-данных.
 - Проверены обработка ошибок, fallback и минимизация данных.
 - Исправлены три ошибки обработки некорректных ответов.
-- 21/21 локальных тестов с mock-провайдерами.
+- 21/21 тестов с mock-провайдерами; PR #74 merged.
+- Deployment Context: 18/18 тестов на синтетических Git-данных.
 
 Есть исторический Telegram-алерт; live delivery PR #74 не проверена.
-Сбор recent Git diff и deployment history отсутствует.
+Офлайн-прототип сравнивает SHA и число изменённых файлов.
+Реальный Git diff и deployment history не подключены.
 Live AI-диагностика и точность рекомендаций не подтверждены.
 
 Evidence: [Issue #30](https://github.com/Olzhas-KHusain/kezekAI/issues/30),
 [Issue #72](https://github.com/Olzhas-KHusain/kezekAI/issues/72),
-[PR #74](https://github.com/Olzhas-KHusain/kezekAI/pull/74).
+[PR #74](https://github.com/Olzhas-KHusain/kezekAI/pull/74),
+[Issue #115](https://github.com/Olzhas-KHusain/kezekAI/issues/115), [PR #123](https://github.com/Olzhas-KHusain/kezekAI/pull/123).
 
 ## 7. Verification Summary — 16.12.2026
 
@@ -107,18 +110,20 @@ Evidence: [Issue #30](https://github.com/Olzhas-KHusain/kezekAI/issues/30),
 | Skills audit | 19 skills verified | #66 | 2/2 |
 | On-Call Responder | 21/21 | #74 | 2/2 |
 | Mobile Intake | 7/7 | #85 | 2/2 |
-| Total | 92/92 tests | 4 PRs | 8/8 |
+| Deployment Context | 18/18 | #123 | 2/2 |
+| Final Documentation | Docs only | #110 | 2/2 |
+| Total | 110/110 tests | 6 PRs | 12/12 |
 
 Результаты относятся к отдельным проверенным feature branches,
 а не к единому интеграционному прогону приложения.
 
 ## 8. Status and limitations
 
-На момент проверки 16.12.2026 все четыре PR открыты,
-CI прошёл, merge conflicts не обнаружены.
-PR #46 остаётся Draft. Одобрение команды ожидается.
+Проверка 16.12.2026: CI 12/12 на опубликованных ревизиях.
+PR #74 merged; остальные открыты, #46 остаётся Draft.
+Одобрение команды и актуальная mergeability ожидаются.
 
-Основная ветка на момент подготовки: 2731acd.
+Исходный baseline: 2731acd; синхронизация: 910a806.
 Результаты открытых PR не считаются объединёнными или развёрнутыми.
 
 Сведения об инфраструктуре и нагрузочных экспериментах:

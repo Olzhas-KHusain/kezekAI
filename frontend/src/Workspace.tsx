@@ -60,11 +60,12 @@ export function Workspace() {
   }
   return (
     <>
-      <header>
+      <header className="workspace-header">
         <Brand />
         <div className="row">
           <LangSwitch />
           <ThemeSwitch />
+          <a className="pricing-link" href="/pricing">{t('pricing.title')}</a>
           {user ? (
             <>
               <a href="/">{t('nav.catalog')}</a>

@@ -1,0 +1,27 @@
+.pricing-nav { flex-wrap: wrap; }
+.pricing > p { max-width: 72ch; }
+.price-sheet {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  overflow: hidden;
+  margin: 2rem 0 1rem;
+}
+.price-sheet section {
+  display: grid;
+  grid-template-rows: auto 1fr auto auto auto;
+  gap: 12px;
+  padding: clamp(16px, 2vw, 30px);
+}
+.price-sheet section + section { border-inline-start: 1px solid var(--line); }
+.price-sheet h2, .price-sheet p { margin: 0; }
+.price-sheet p { color: var(--muted); }
+.price-sheet strong { font-size: 1.65rem; color: var(--green); white-space: nowrap; }
+.price-sheet button { white-space: normal; height: auto; }
+.pricing-consent { grid-template-columns: auto 1fr; gap: 12px; }
+@media (max-width: 880px) {
+  .price-sheet { grid-template-columns: 1fr; }
+  .price-sheet section + section { border-inline-start: none; border-top: 1px solid var(--line); }
+}

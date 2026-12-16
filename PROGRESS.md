@@ -1,5 +1,11 @@
 # Project Progress
 
+## 16 декабря 2026 — ранний перенос: email-напоминание пересчитывается ([Issue #120](https://github.com/Olzhas-KHusain/kezekAI/issues/120))
+
+`early_slots._update_reminders` теперь обновляет `due_at` и пропускает прошедшие напоминания также в `email_deliveries` по `EMAIL_REMINDER_MINUTES`, наравне с Telegram и WhatsApp. Добавлен тест `test_email_reminder_moves_with_early_slot`: после подтверждения запись-напоминание встаёт на новое время минус интервал, затем после принятия раннего предложения переезжает на более раннее время.
+
+Проверки: backend pytest — `test_email.py` и `test_early_slot.py`; `git diff --check`.
+
 ## 16 декабря 2026 — Resend: живая отправка проверена ([Issue #116](https://github.com/Olzhas-KHusain/kezekAI/issues/116))
 
 Домен `kezekai.kz` подтверждён в Resend; DNS-записи проверены: DKIM `resend._domainkey.kezekai.kz`, CNAME `rsend`/`send`, TXT `_dmarc`. Тестовое письмо на `240103101@sdu.edu.kz` отправлено через workflow `Resend test` (ручной запуск, Environment `prod`): Resend ответил HTTP 200, id `01a27fcd-dd8b-7bf3-8f2c-145c2c91a7fd`. Первая попытка из GitHub Actions получила HTTP 403 error code 1010 от Cloudflare из-за User-Agent Python-urllib; workflow переведён на curl, worker отправляет `User-Agent: KezekAI-email/1.0`. Доставку в ящик получателя нужно подтвердить вручную.

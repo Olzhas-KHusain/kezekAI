@@ -19,6 +19,7 @@
 
 - Аудит документации: README, SPEC, PLAN и инструкция по интеграциям приведены к текущему состоянию; предложения раннего переноса скрываются для прошедших записей. ([#113](https://github.com/Olzhas-KHusain/kezekAI/issues/113))
 - Resend API: явный `User-Agent: KezekAI-email/1.0` в worker и тестовом workflow — Cloudflare отклонял прежний User-Agent с `403 error code 1010`. Добавлен ручной workflow `Resend test`. ([#116](https://github.com/Olzhas-KHusain/kezekAI/issues/116))
+- Ранний перенос записи пересчитывает и письмо-напоминание в `email_deliveries` на новое время. ([#120](https://github.com/Olzhas-KHusain/kezekAI/issues/120))
 
 ## 2.1.0 — 15.12.2026
 

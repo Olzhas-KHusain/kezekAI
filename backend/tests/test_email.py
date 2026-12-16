@@ -1,6 +1,6 @@
 import json
-from datetime import datetime
-from uuid import uuid4
+from datetime import datetime, timedelta
+from uuid import UUID, uuid4
 
 import httpx
 from fastapi.testclient import TestClient
@@ -138,6 +138,49 @@ def test_email_early_offer_uses_new_time(monkeypatch):
     assert offer_mail[0]["to"] == [email]
     expected = datetime.fromisoformat(first).strftime("%d.%m.%Y %H:%M")
     assert expected in offer_mail[0]["text"]
+
+
+def test_email_reminder_moves_with_early_slot(monkeypatch):
+    enable(monkeypatch)
+    admin, slug, service, team, first, later = early_setup()
+    early_customer, _ = customer_account()
+    waiting, email = customer_account()
+    early = make_booking(early_customer, slug, service, first)
+    target = make_booking(waiting, slug, service, later)
+    for booking in (early, target):
+        assert post(
+            admin,
+            {"employee_user_id": team[0][0]},
+            path="/admin/bookings/" + booking["id"] + "/confirm",
+        ).is_success
+    booking_id = UUID(target["id"])
+
+    def reminder_due_at():
+        with SessionLocal.begin() as db:
+            return db.scalar(
+                text("""
+                    SELECT d.due_at FROM email_deliveries d
+                    JOIN booking_notice_events e ON e.id=d.event_id
+                    JOIN users u ON u.id=d.user_id
+                    WHERE d.kind='reminder' AND e.booking_id=:bid
+                      AND u.email=:email
+                """),
+                {"bid": booking_id, "email": email},
+            )
+
+    assert reminder_due_at() == datetime.fromisoformat(later) - timedelta(
+        minutes=settings.email_reminder_minutes
+    )
+    assert waiting.put(f"/api/v1/bookings/{target['id']}/early-slot").is_success
+    assert post(
+        early_customer, None, uuid4().hex, "/bookings/" + early["id"] + "/cancel"
+    ).is_success
+    offers = waiting.get("/api/v1/early-slot").json()["offers"]
+    assert len(offers) == 1
+    assert waiting.post(f"/api/v1/early-slot/offers/{offers[0]['id']}/accept").is_success
+    assert reminder_due_at() == datetime.fromisoformat(first) - timedelta(
+        minutes=settings.email_reminder_minutes
+    )
 
 
 def test_email_retry_and_failure(monkeypatch):

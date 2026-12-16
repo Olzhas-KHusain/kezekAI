@@ -28,26 +28,33 @@ def enable(monkeypatch):
         monkeypatch.setattr(settings, field, value)
 
 
-def start_link(account):
-    response = account.post(API + "/notifications/telegram/link")
+START_DONE = {
+    "ru": "Telegram подключён. Уведомления о записях включены. Отключить: /stop. Язык: /language.",
+    "kk": "Telegram қосылды. Жазылулар туралы хабарламалар қосулы. Өшіру: /stop. Тіл: /language.",
+    "en": "Telegram connected. Booking notifications are on. Turn off: /stop. Language: /language.",
+}
+
+
+def start_link(account, language=None):
+    if language:
+        response = account.post(API + "/notifications/telegram/link", json={"language": language})
+    else:
+        response = account.post(API + "/notifications/telegram/link")
     assert response.is_success, response.text
     url = response.json()["url"]
     assert url.startswith("https://t.me/" + USERNAME + "?start=")
     return url, parse_qs(urlsplit(url).query)["start"][0]
 
 
-def start_chat(code, chat_id):
+def start_chat(code, chat_id, language_code=None):
+    message = {
+        "chat": {"id": chat_id, "type": "private"},
+        "text": "/start " + code,
+    }
+    if language_code:
+        message["from"] = {"language_code": language_code}
     with SessionLocal.begin() as db:
-        return apply_update(
-            db,
-            {
-                "update_id": 1,
-                "message": {
-                    "chat": {"id": chat_id, "type": "private"},
-                    "text": "/start " + code,
-                },
-            },
-        )
+        return apply_update(db, {"update_id": 1, "message": message})
 
 
 def stop_chat(chat_id):
@@ -64,11 +71,9 @@ def stop_chat(chat_id):
         )
 
 
-def subscribe(account, chat_id):
-    _, code = start_link(account)
-    assert start_chat(code, chat_id) == (
-        "Telegram подключён. Уведомления о записях включены. Отключить: /stop."
-    )
+def subscribe(account, chat_id, language="ru"):
+    _, code = start_link(account, language=language)
+    assert start_chat(code, chat_id) == START_DONE[language]
 
 
 def user_id(email):
@@ -105,6 +110,7 @@ def test_telegram_disabled(client):
     assert account.get(API + "/notifications/telegram").json() == {
         "available": False,
         "subscribed": False,
+        "language": "ru",
     }
     assert account.post(API + "/notifications/telegram/link").status_code == 503
     assert account.post(API + "/notifications/telegram/unsubscribe").json() == {
@@ -118,6 +124,7 @@ def test_subscription_flow(client, monkeypatch):
     assert account.get(API + "/notifications/telegram").json() == {
         "available": True,
         "subscribed": False,
+        "language": "ru",
     }
     url, code = start_link(account)
     assert url == "https://t.me/" + USERNAME + "?start=" + code
@@ -207,6 +214,77 @@ def test_apply_update_edge_cases(monkeypatch):
             {"message": {"chat": {"id": 2003, "type": "private"}, "text": "/start"}},
         )
     assert "откройте ссылку" in reply.casefold()
+
+
+def test_language_selection(client, monkeypatch):
+    enable(monkeypatch)
+    account, data = owner()
+    assert account.get(API + "/notifications/telegram").json()["language"] == "ru"
+    assert account.post(
+        API + "/notifications/telegram/language", json={"language": "kk"}
+    ).json() == {"language": "kk"}
+    assert account.get(API + "/notifications/telegram").json()["language"] == "kk"
+    assert account.post(
+        API + "/notifications/telegram/language", json={"language": "de"}
+    ).status_code == 422
+    assert account.get(API + "/notifications/telegram").json()["language"] == "kk"
+
+    _, code = start_link(account, language="en")
+    assert account.get(API + "/notifications/telegram").json()["language"] == "en"
+    assert start_chat(code, 6001) == START_DONE["en"]
+
+    def say(chat_id, body, language_code=None):
+        message = {"chat": {"id": chat_id, "type": "private"}, "text": body}
+        if language_code:
+            message["from"] = {"language_code": language_code}
+        with SessionLocal.begin() as db:
+            return apply_update(db, {"message": message})
+
+    assert say(6001, "/language") == (
+        "Message language: English. Change: /language ru, /language kk or /language en."
+    )
+    assert say(6001, "/language kz") == "Хабарлама тілі өзгертілді: Қазақша."
+    assert account.get(API + "/notifications/telegram").json()["language"] == "kk"
+    assert say(6001, "/lang") == (
+        "Хабарлама тілі: Қазақша. Өзгерту: /language ru, /language kk немесе /language en."
+    )
+    assert say(6001, "/language xx") == "Белгісіз тіл. Қолжетімді: ru, kk (kz), en."
+    assert say(6001, "/lang ru") == "Язык сообщений изменён: Русский."
+    assert account.get(API + "/notifications/telegram").json()["language"] == "ru"
+
+    # Unlinked chats get a hint in the Telegram client language.
+    assert "not connected" in say(6002, "/language", "en").lower()
+    assert "қосылған жоқ" in say(6002, "/language", "kk-KZ")
+    assert "подключён" in say(6002, "/lang", "ru-RU")
+    assert "not connected" in say(6002, "/lang en", "ru-RU").lower()
+    with SessionLocal.begin() as db:
+        assert db.scalar(text("SELECT count(*) FROM telegram_contacts WHERE chat_id=6002")) == 0
+
+
+def test_delivery_uses_selected_language(client, monkeypatch):
+    enable(monkeypatch)
+    sent = []
+
+    def receive(request):
+        sent.append(json.loads(request.content))
+        return httpx.Response(200, json={"ok": True, "result": {"message_id": 66}})
+
+    admin, customer_account, team, booking, path = setup()
+    subscribe(customer_account, 6101, language="kk")
+    assert post(admin, {"employee_user_id": team[0][0]}, path=path + "/confirm").is_success
+    with httpx.Client(transport=httpx.MockTransport(receive)) as transport:
+        assert deliver_one(transport)
+    assert sent[-1]["chat_id"] == 6101
+    assert "Жазылу расталды" in sent[-1]["text"]
+    assert "KezekAI" in sent[-1]["text"]
+
+    admin, customer_account, team, booking, path = setup()
+    subscribe(customer_account, 6201, language="en")
+    assert post(admin, {"employee_user_id": team[0][0]}, path=path + "/confirm").is_success
+    with httpx.Client(transport=httpx.MockTransport(receive)) as transport:
+        assert deliver_one(transport)
+    assert sent[-1]["chat_id"] == 6201
+    assert "Booking confirmed" in sent[-1]["text"]
 
 
 def test_poll_once_handles_update(monkeypatch):

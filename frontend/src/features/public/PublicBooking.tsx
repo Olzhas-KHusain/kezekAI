@@ -154,6 +154,7 @@ export function PublicBooking({
             </a>
           )}
           <span>{t('booking.almatyTime')}</span>
+          <a href={'/company/' + slug}>{t('company.about')}</a>
         </div>
       </div>
       <Steps

@@ -1,11 +1,12 @@
 from fastapi import HTTPException
 from sqlalchemy.exc import IntegrityError
 
+from app.company import photo_url
 from app.models import Business, BusinessHours, Membership, User
 from app.security import hash_password
 
 
-def profile(business):
+def profile(business, photo=None):
     return dict(
         id=business.id,
         name=business.name,
@@ -15,6 +16,13 @@ def profile(business):
         timezone=business.timezone,
         published=business.published,
         booking_path="/book/" + business.slug,
+        description=business.description,
+        phone=business.phone,
+        instagram=business.instagram,
+        telegram=business.telegram,
+        whatsapp=business.whatsapp,
+        website=business.website,
+        photo_url=photo_url(business, photo, admin=True),
     )
 
 

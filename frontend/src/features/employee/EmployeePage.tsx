@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { MapPin, RefreshCw } from 'lucide-react'
 import { api, issue, time, localDay, useData, type S } from '../../api'
 import { Empty, Pill, Wait, ErrorBox } from '../../components/Common'
+import { useI18n } from '../../i18n'
 export function EmployeePage() {
+  const { t } = useI18n()
   const [day, date] = useState(localDay()),
     state = useData<S['Job'][]>('/employee/jobs?day=' + day)
   const [error, fail] = useState(''),
@@ -26,27 +28,27 @@ export function EmployeePage() {
   }
   return (
     <div className="stack">
-      <h1>Мои задания</h1>
+      <h1>{t('employee.title')}</h1>
       <div className="row">
         <input
-          aria-label="Дата заданий"
+          aria-label={t('employee.dateAria')}
           type="date"
           value={day}
           onChange={(e) => date(e.target.value)}
         />
         <button className="soft" onClick={() => date(localDay())}>
-          Сегодня
+          {t('common.today')}
         </button>
         <button className="link" onClick={state.reload}>
           <RefreshCw size={16} />
-          Обновить
+          {t('common.refresh')}
         </button>
       </div>
       <ErrorBox error={error} />
       {!state.data ? (
         <Wait state={state} />
       ) : !state.data.length ? (
-        <Empty>На этот день заданий нет</Empty>
+        <Empty>{t('employee.empty')}</Empty>
       ) : (
         state.data.map((j) => (
           <article className="card stack" key={j.id}>
@@ -64,7 +66,7 @@ export function EmployeePage() {
             {['assigned', 'in_progress'].includes(j.status) && (
               <div>
                 <button disabled={busy} onClick={() => advance(j)}>
-                  {j.status === 'assigned' ? 'Начать работу' : 'Завершить'}
+                  {j.status === 'assigned' ? t('employee.start') : t('employee.finish')}
                 </button>
               </div>
             )}

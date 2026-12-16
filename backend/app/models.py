@@ -10,6 +10,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Integer,
+    LargeBinary,
     SmallInteger,
     String,
     Text,
@@ -87,6 +88,12 @@ class Business(Base):
     timezone: Mapped[str] = mapped_column(String(80), default="Asia/Almaty")
     address: Mapped[str | None] = mapped_column(String(500), nullable=True)
     mode: Mapped[str | None] = mapped_column(String(20))
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    phone: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    instagram: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    telegram: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    whatsapp: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    website: Mapped[str | None] = mapped_column(String(300), nullable=True)
     published: Mapped[bool] = mapped_column(Boolean, default=False)
     opening_time: Mapped[time] = mapped_column(Time, default=time(9, 0))
     closing_time: Mapped[time] = mapped_column(Time, default=time(18, 0))
@@ -94,6 +101,19 @@ class Business(Base):
     payment_merchant_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     payment_secret_enc: Mapped[str | None] = mapped_column(Text, nullable=True)
     payment_test_mode: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class BusinessPhoto(Base):
+    __tablename__ = "business_photos"
+
+    business_id: Mapped[UUID] = mapped_column(
+        ForeignKey("businesses.id", ondelete="CASCADE"), primary_key=True
+    )
+    content_type: Mapped[str] = mapped_column(String(32))
+    data: Mapped[bytes] = mapped_column(LargeBinary)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=now_utc, onupdate=now_utc
+    )
 
 
 class Membership(Base):

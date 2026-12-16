@@ -26,7 +26,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=[settings.web_origin],
     allow_credentials=True,
-    allow_methods=["GET", "POST", "PUT", "PATCH", "OPTIONS"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "Idempotency-Key"],
     expose_headers=["X-Trace-Id"],
 )
@@ -65,7 +65,8 @@ async def protect_session(request: Request, call_next):
     ) not in (None, settings.web_origin):
         return JSONResponse({"detail": "Источник запроса запрещён"}, status_code=403)
     response = await call_next(request)
-    response.headers["Cache-Control"] = "no-store"
+    if "cache-control" not in response.headers:
+        response.headers["Cache-Control"] = "no-store"
     return response
 
 

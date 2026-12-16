@@ -1,7 +1,9 @@
 import hashlib
 import secrets
+from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Body, Depends, HTTPException
+from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -12,6 +14,16 @@ from app.security import current_user
 
 router = APIRouter()
 
+Language = Literal["ru", "kk", "en"]
+
+
+class LanguageInput(BaseModel):
+    language: Language
+
+
+class LinkInput(BaseModel):
+    language: Language
+
 
 @router.get("/notifications/telegram")
 def preferences(user: User = Depends(current_user), db: Session = Depends(get_db)):
@@ -19,13 +31,29 @@ def preferences(user: User = Depends(current_user), db: Session = Depends(get_db
         text("SELECT chat_id IS NOT NULL FROM telegram_contacts WHERE user_id=:uid"),
         {"uid": user.id},
     )
-    return {"available": settings.telegram_enabled, "subscribed": bool(active)}
+    language = db.scalar(
+        text("SELECT telegram_language FROM users WHERE id=:uid"), {"uid": user.id}
+    )
+    return {
+        "available": settings.telegram_enabled,
+        "subscribed": bool(active),
+        "language": language or "ru",
+    }
 
 
 @router.post("/notifications/telegram/link")
-def link(user: User = Depends(current_user), db: Session = Depends(get_db)):
+def link(
+    payload: LinkInput = Body(default=None),
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+):
     if not settings.telegram_enabled:
         raise HTTPException(503, "Telegram ещё не подключён")
+    if payload is not None:
+        db.execute(
+            text("UPDATE users SET telegram_language=:lang WHERE id=:uid"),
+            {"lang": payload.language, "uid": user.id},
+        )
     code = secrets.token_urlsafe(24)
     digest = hashlib.sha256(code.encode()).hexdigest()
     db.execute(
@@ -39,6 +67,20 @@ def link(user: User = Depends(current_user), db: Session = Depends(get_db)):
     )
     db.commit()
     return {"url": "https://t.me/" + settings.telegram_bot_username + "?start=" + code}
+
+
+@router.post("/notifications/telegram/language")
+def set_language(
+    payload: LanguageInput,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    db.execute(
+        text("UPDATE users SET telegram_language=:lang WHERE id=:uid"),
+        {"lang": payload.language, "uid": user.id},
+    )
+    db.commit()
+    return {"language": payload.language}
 
 
 @router.post("/notifications/telegram/unsubscribe")

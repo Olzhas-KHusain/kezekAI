@@ -25,6 +25,12 @@ patches:
       - op: add
         path: /data/WEB_ORIGIN
         value: https://kezekai.kz
+  # Prod is the only environment that polls the bot token (issue #89).
+  - target: {kind: Deployment, name: telegram-worker}
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 1
   - target: {kind: Deployment, name: api}
     patch: |-
       - op: add

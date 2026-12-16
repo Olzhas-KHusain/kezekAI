@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react'
 import { LogOut } from 'lucide-react'
 import { api, issue, RequestError, type User } from './api'
 import { NotificationSettings } from './features/NotificationSettings'
-import { Brand, ErrorBox } from './components/Common'
+import { Brand, ErrorBox, LangSwitch, ThemeSwitch } from './components/Common'
+import { useI18n } from './i18n'
 import { AuthScreen } from './features/auth/AuthForm'
 import { AdminPage } from './features/admin/AdminPage'
 import { EmployeePage } from './features/employee/EmployeePage'
@@ -10,9 +11,11 @@ import { CustomerPage } from './features/customer/CustomerPage'
 import { Setup } from './features/onboarding/Setup'
 import { Catalog } from './features/public/Catalog'
 import { PublicBooking } from './features/public/PublicBooking'
+import { CompanyProfile } from './features/public/CompanyProfile'
 import { PaymentSimulator } from './features/payments/PaymentSimulator'
 
 export function Workspace() {
+  const { t } = useI18n()
   const [user, set] = useState<User | null>(),
     [error, fail] = useState('')
   useEffect(() => {
@@ -26,6 +29,7 @@ export function Workspace() {
   const path = location.pathname
   const slug = path.match(/^\/book\/([\w-]+)/)?.[1]
   const payment = path.match(/^\/pay\/([\w-]+)/)?.[1]
+  const company = path.match(/^\/company\/([\w-]+)/)?.[1]
   const catalog = path === '/' || path === '/catalog'
   if (user === undefined)
     return (
@@ -33,11 +37,11 @@ export function Workspace() {
         {error ? (
           <ErrorBox error={error} retry={() => location.reload()} />
         ) : (
-          <p>Загружаем…</p>
+          <p>{t('common.loading')}</p>
         )}
       </main>
     )
-  if (!user && !slug && !payment && path !== '/catalog')
+  if (!user && !slug && !payment && !company && path !== '/catalog')
     return path === '/setup' ? (
       <Setup />
     ) : (
@@ -56,31 +60,35 @@ export function Workspace() {
       <header>
         <Brand />
         <div className="row">
+          <LangSwitch />
+          <ThemeSwitch />
           {user ? (
             <>
-              <a href="/">Каталог</a>
+              <a href="/">{t('nav.catalog')}</a>
               <a href="/account">{user.name}</a>
-              {user.role === 'admin' && <a href="/my-bookings">Мои записи</a>}
+              {user.role === 'admin' && <a href="/my-bookings">{t('nav.myBookings')}</a>}
               <button className="link" onClick={logout}>
                 <LogOut size={16} />
-                Выйти
+                {t('nav.logout')}
               </button>
             </>
           ) : (
             <>
-              <a href="/">Войти</a>
-              <a href="/setup">Добавить бизнес</a>
+              <a href="/">{t('nav.login')}</a>
+              <a href="/setup">{t('nav.addBusiness')}</a>
             </>
           )}
         </div>
       </header>
       <main>
         <ErrorBox error={error} />
-        {user && user.role !== 'employee' && !slug && !payment && !catalog && (
+        {user && user.role !== 'employee' && !slug && !payment && !catalog && !company && (
           <NotificationSettings />
         )}
         {payment ? (
           <PaymentSimulator id={payment} />
+        ) : company ? (
+          <CompanyProfile slug={company} />
         ) : slug ? (
           <PublicBooking slug={slug} user={user} done={set} />
         ) : catalog ? (

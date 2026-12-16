@@ -98,7 +98,7 @@ def state(db: Session, user: User):
                 JOIN bookings b ON b.id=o.booking_id
                 WHERE b.customer_user_id=:uid
                   AND o.status='offered' AND o.expires_at > now()
-                  AND b.status IN ('requested', 'confirmed')
+                  AND b.status IN ('requested', 'confirmed') AND b.start_at > now()
                 ORDER BY o.new_start_at
             """),
             {"uid": user.id},

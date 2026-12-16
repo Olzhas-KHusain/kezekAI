@@ -1,0 +1,111 @@
+﻿review_id,source_page,source_position,date,rating,title,included,exclusion_reason,complaint_summary_ru,category_codes,source_url
+JB-001,1,1,2026-11-23,3.5,"Reliable QBO Integration and Easy Scheduling, but Payments Need More Options",False,rating_above_3,"Недостаточно платёжных интеграций, медленная обработка Square.","P,I",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-002,1,2,2026-11-02,3.0,Jobber is fine for small contractors,True,,"Недостаточно учёта бригад, себестоимости и этапов; рост цены.","F,C",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-003,1,3,2026-08-27,2.0,Tired of waiting…,True,,Нет удобного учёта химикатов в счёте и мобильном приложении.,"F,M",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-004,1,4,2026-06-05,3.0,Good for small/ midsize companies.,True,,Недостаточная функциональность для крупной операции.,F,https://www.capterra.com/p/127994/Jobber/reviews/
+JB-005,1,5,2026-05-06,3.0,Jobber review,True,,Маршруты и работа при слабой связи неудовлетворительны.,"S,M",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-006,1,6,2026-02-20,3.0,Good to use,True,,"Ограничено назначение услуг и зон сотрудникам, API счетов, NZD и сроки оплаты; слабая реакция на отзывы.","S,I,P,F,H",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-007,1,7,2026-01-29,1.0,bad company,True,,Задержки выплат и заявленная потеря бизнеса.,P,https://www.capterra.com/p/127994/Jobber/reviews/
+JB-008,1,8,2025-09-30,2.0,Great for 1 or 2 people. Doesn't scale well for a growing business.,True,,Рост стоимости для команды и ограничения масштабирования.,"C,F",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-009,1,9,2025-06-10,2.0,POTENTIAL IS THERE... if you have the money,True,,Доплаты и сторонние подписки для нужных функций.,"C,F",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-010,1,10,2025-06-13,2.0,"Meh, you get what you pay for.",True,,"Ограничения техников, выгрузки заметок, табелей и дубли счетов.","M,F,D,P",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-011,1,11,2025-06-12,3.0,CRM Gets the Job Done,True,,"Заметки ограничены тарифом, нет двусторонних SMS, разные возможности устройств.","C,F,N,M",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-012,1,12,2025-06-12,3.0,President - owner,True,,Нет автоматического переноса комиссии карты и гибкого выбора суммы оплаты.,P,https://www.capterra.com/p/127994/Jobber/reviews/
+JB-013,1,13,2025-05-20,3.0,Still Needs Improvement,True,,"Трудно получить телефонный номер, редактировать адрес, наценку и уведомления; нет офлайн-отметки времени.","H,S,P,N,M",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-014,1,14,2025-10-15,3.0,Highly recommended,True,,Слишком короткий пробный период.,C,https://www.capterra.com/p/127994/Jobber/reviews/
+JB-015,1,15,2025-11-27,3.0,Jobber - Great for Service Contractors,True,,Недостаточная настройка под бизнес.,F,https://www.capterra.com/p/127994/Jobber/reviews/
+JB-016,1,16,2025-04-21,1.0,Disappointing,True,,Задержка выплаты при проверке аккаунта.,P,https://www.capterra.com/p/127994/Jobber/reviews/
+JB-017,1,17,2025-05-09,1.0,company that steals from small business,True,,"Сложная отмена подписки, сбой восстановления доступа и продолжающиеся списания.","C,H,M",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-018,1,18,2025-03-19,3.0,Educate yourself before chosing the right app for you,True,,"Зависимость от связи, простои и трудности сохранения данных при уходе.","M,D",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-019,1,19,2025-02-18,3.0,Construction & Remodeling,True,,"Недостаток обучения на испанском, договоров и настройки смет.","H,F",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-020,1,20,2025-02-26,3.0,Postive Jobber Review,True,,Неудобное расписание и простые отчёты.,"S,F",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-021,1,21,2025-02-18,2.0,Office manager,True,,Ограничения настройки смет и себестоимости; рост цены.,"F,C",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-022,1,22,2025-04-04,3.0,"Jobber, gets the job done",True,,"Сбои приложения, поддержка не помогла.","M,H",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-023,1,23,2025-03-19,3.0,Jobber is a complex tool,True,,Сложная самостоятельная навигация.,M,https://www.capterra.com/p/127994/Jobber/reviews/
+JB-024,1,24,2025-01-13,3.0,Good stepping stone software for home service businesses,True,,"Недостаток отчётности, неожиданная валюта тарифа.","F,C",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-025,1,25,2025-02-10,3.0,CRM overall review,True,,Сложно создавать повторные бронирования.,S,https://www.capterra.com/p/127994/Jobber/reviews/
+JB-026,2,26,2025-01-09,3.0,Jobber: For the startup,True,,"Сбои выставления счетов и оплаты, ограничения при росте.","M,P,F",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-027,2,27,2025-01-13,3.0,Jobbers not a job getter👎,True,,"Неудобное приложение, неудовлетворительная поддержка и функциональность.","M,H,F",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-028,2,28,2024-11-26,3.0,Great for starting out,True,,"Недостаток аналитики и гибких смет, слабая поддержка, доплаты.","F,H,C",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-029,2,29,2024-11-27,3.0,Great for job/work flow. Bad as a CRM due to lack of tracking lead source.,True,,"Нет удобного отслеживания источника лида, поддержка не решила вопрос.","F,H",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-030,2,30,2024-12-24,3.0,Good App/Bad Pricing.,True,,Цена не соответствует ценности.,C,https://www.capterra.com/p/127994/Jobber/reviews/
+JB-031,2,31,2024-11-19,2.0,Many improvements needed,True,,"Доплаты, годовое обязательство и отсутствие гибкости.","C,F,H",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-032,2,32,2023-11-16,2.0,"Run away, don't walk. If you get in, you will be TRAPPED there.",True,,"Трудная миграция, ненадёжные уведомления, споры по выплатам, рост цены и поддержка.","D,N,P,C,H",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-033,2,33,2023-10-19,3.0,Great concept but poor execution!,True,,Не работают маршруты и доступ к формам; приходится использовать две системы и платить полную цену.,"S,F,M,C",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-034,2,34,2024-01-09,2.0,Do not use Jobber / data breach over 1500 clients and they can’t help for up to 5 days,True,,"Сообщение о захвате аккаунта, риске для данных и выплат, медленной реакции и проблемах импорта QuickBooks.","D,P,H,I",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-035,2,35,2023-10-17,3.0,"Could be fantastic, but lacks features in quoting/estimating and as communication hub.",True,,"Неудобные смешанные повторения, ограниченные сметы и коммуникации, дорогие интеграции.","S,F,N,C",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-036,2,36,2023-08-21,3.0,Good but not great. Extremely slow to implement functional improvements,True,,Многолетнее ожидание функциональных изменений при высокой цене.,"H,C,F",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-037,2,37,2023-01-13,1.0,Beware of false advertising and predatory sales tactics!,True,,"Претензии к обещаниям синхронизации QuickBooks, повторным заданиям и оплате.","H,I,S,P,C",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-038,2,38,2022-10-07,3.0,Rip off for the price,True,,Дорогие тарифы и потеря функций пакетной выгрузки.,"C,D",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-039,2,39,2022-10-06,3.0,Jobber A Maybe for Business,True,,Переписка разбита между разделами клиента и SMS.,N,https://www.capterra.com/p/127994/Jobber/reviews/
+JB-040,2,40,2018-06-05,1.0,"if you expect to grow your company, don't go with the jobber, go with SingleOps.com",True,,Сложная выгрузка клиентской базы и ограничения API при росте.,"D,I,F",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-041,2,41,2017-09-13,2.0,JOBBER HAS IT ALL BUT FALL SHORT ON THE BASICS,True,,При слабой связи фото и заметки не сохраняются в очереди отправки.,"M,D",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-042,2,42,2024-01-05,3.0,EASY TO USE - VERY BUGGY - SLOW CUSTOMER SUPPORT,True,,"Сложные повторные услуги, дубли счетов, комиссии и медленная поддержка.","S,P,M,H",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-043,2,43,2022-04-27,1.0,BUYER BEWARE - live in this product for the trial so you don't have the same experience I did!,True,,"Недостаточная настройка заданий и форм, отказ возврата годовой оплаты.","F,C",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-044,2,44,2024-02-09,2.0,Company with money first then you second,True,,Сжатие фотографий и нежелательный переход на годовой тариф.,"M,C",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-045,2,45,2023-03-19,1.0,Read this before purchasing Jobber,True,,Поддержка перекладывает устранение программных проблем на клиента.,"H,M",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-046,2,46,2015-11-12,3.0,Great program severely stunted by its accounting systems,True,,"Сложные процессы, бухгалтерская синхронизация, ограничения филиалов и повторных заданий.","M,I,P,F,S",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-047,2,47,2021-09-07,1.0,Pretty with minimal functionality,True,,"Нет месячного мобильного календаря, ограничены SMS и маршруты, неудовлетворительная поддержка.","S,M,N,H",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-048,2,48,2019-08-19,2.0,Get you in and keep your money and don't honor trial,True,,Ограничения структуры смет и претензии к условиям пробного периода.,"F,C,H",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-049,2,49,2022-03-24,1.0,Bad jobber,True,,"Проблемы расписания, споров по оплате и обещаний при продаже.","S,P,C",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-050,2,50,2023-04-11,3.0,"Big Scam, should’ve stuck with QuickBooks for a lot less",True,,"Заявленные функции отсутствуют, годовое обязательство.","C,F",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-051,3,51,2024-11-05,2.0,They Don't Seem To Care,True,,"SMS со счетами не доходят, ограничения быстрых выплат и стоимость.","N,P,C",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-052,3,52,2023-12-26,1.0,Shot down payment,True,,"Платёжная функция отключена, поддержка не решила вопрос своевременно.","P,H",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-053,3,53,2022-12-22,1.0,BEWARE - Deceptive Practices regarding Yearly Membership,True,,"Нет гибких форм и чата; условия годового тарифа и возврата, медленная поддержка.","F,C,H",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-054,3,54,2023-05-30,3.0,Small Business Dispatch Software,True,,"Недостатки счетов, каталога услуг, смет и учёта обслуживания.","P,F",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-055,3,55,2020-07-23,3.0,Expensive for minimal features and support,True,,"Высокая стоимость тарифов и комиссий, неудобные часы поддержки.","C,P,H",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-056,3,56,2022-08-25,1.0,Can Not Download Your Notes When You Leave Jobber,True,,"Медленная работа, ручная выгрузка заметок, обновления дорогого тарифа и поддержка.","M,D,C,H",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-057,3,57,2023-04-03,3.0,HVAC Business Not Impressed With This Product Or Its Support,True,,"Путаница счетов, портала и учёта объектов; отказ возврата и слабая поддержка.","P,F,M,C,H",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-058,3,58,2023-03-24,3.0,Jobber does the work,True,,"Лишние разделы при добавлении данных; текст с опечатками, низкая уверенность.",M,https://www.capterra.com/p/127994/Jobber/reviews/
+JB-059,3,59,2018-02-19,1.0,Customer service is beyond appalling! Features that you pay for just don't work.,True,,"Ошибки синхронизации табелей, медленная поддержка, трудная отмена и продолжающиеся уведомления.","I,S,H,C,N",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-060,3,60,2023-06-30,2.0,Jobber Review,True,,"Медленная поддержка, негибкий процесс и недостаток интеграций.","H,F,I",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-061,3,61,2024-08-28,3.0,Were disappointed with jobber beware of limits $$ they will shut u down,True,,Лимиты приёма платежей и отсутствие решения поддержки.,"P,H",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-062,3,62,2024-10-17,2.0,Wish it had more featured for the price,True,,Высокая цена при недостатке функций.,"C,F",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-063,3,63,2023-06-22,1.0,Scam!,True,,Несоответствие обещанных маркетинговых функций и отказ возврата.,"C,F",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-064,3,64,2024-11-11,3.0,Jabber App,True,,Сложно освоить приложение.,M,https://www.capterra.com/p/127994/Jobber/reviews/
+JB-065,3,65,2020-12-09,1.0,NOT Happy With Jobber,True,,"Плохая маршрутизация, ошибки счетов и сбои, неудовлетворительная поддержка.","S,H,P,M",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-066,3,66,2018-07-03,1.0,they REFUSE to listen to customer complaints about HUGE FLAWS in their MATH. (BASIC MATH),True,,"Недостатки расчётов и отчётов по счетам, игнорирование запросов.","P,F,H",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-067,3,67,2022-05-27,2.0,Unhappy client,True,,"Сметы попадают в спам, нет офлайн-режима, сложное создание объектов и слабая поддержка.","N,M,H",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-068,3,68,2022-10-11,1.0,Terrible Service,True,,Неудовлетворительная поддержка и отказ возврата за неактивный аккаунт.,"H,C",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-069,3,69,2021-04-15,1.0,It is a disaster that never worked,True,,"Календарь перестал работать, дубли заданий и медленная поддержка.","S,M,H",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-070,3,70,2023-11-01,1.0,jobber crashes and looses your info,True,,"Сбои, потеря информации и неудовлетворительная поддержка.","M,D,H",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-071,3,71,2024-03-28,3.0,customer service not very good,True,,Недостаточная помощь при внедрении и миграции.,H,https://www.capterra.com/p/127994/Jobber/reviews/
+JB-072,3,72,2023-05-04,3.0,Ok but lacking function,True,,Общее замечание о недостаточной работе функций без конкретизации.,F,https://www.capterra.com/p/127994/Jobber/reviews/
+JB-073,3,73,2023-08-08,1.0,Dishonest,True,,Отказ возврата после одного дня использования.,C,https://www.capterra.com/p/127994/Jobber/reviews/
+JB-074,3,74,2022-11-14,2.0,Trial Period not honored,True,,Спор об условиях пробного периода и скидки.,C,https://www.capterra.com/p/127994/Jobber/reviews/
+JB-075,3,75,2020-04-15,1.0,Its not automatic,True,,Не сохраняются автоматически данные для повторного выставления счетов.,"P,F",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-076,4,76,2024-02-19,3.0,Poor customer support,True,,Долгие ответы и перенаправления поддержки.,H,https://www.capterra.com/p/127994/Jobber/reviews/
+JB-077,4,77,2024-03-26,1.0,Customer Experience is Unacceptable,True,,Заявленная задержка счетов на крупную сумму и отсутствие эскалации.,"H,P",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-078,4,78,2017-11-06,3.0,Very good product but VERY unresponsive to feature requests,True,,"Игнорирование запросов, отсутствие массового завершения задач и интеграции форм, платный табель.","H,F,I,C",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-079,4,79,2022-06-23,1.0,Repeatedly EXPLOITED our goodfaith,True,,Нежелательные обращения сервиса к сотрудникам и субподрядчикам.,"D,N",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-080,4,80,2023-09-15,1.0,Jobber does care about setting up new stuff or helping,True,,Негативный опыт использования и настройки без конкретного дефекта.,M,https://www.capterra.com/p/127994/Jobber/reviews/
+JB-081,4,81,2020-02-17,2.0,No such thing as free trial,True,,"Неожиданная стоимость, отказ возврата, долгое обучение и слабая поддержка.","C,H",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-082,4,82,2020-05-28,1.0,Terrible to Work With,True,,"Сложность использования, недостаток перевода, трудная отмена и отказ возврата.","M,F,C",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-083,4,83,2021-02-12,2.0,Transfer Issues,True,,Неточная синхронизация QuickBooks; опыт относится к периоду до 2014 года.,I,https://www.capterra.com/p/127994/Jobber/reviews/
+JB-084,4,84,2016-07-12,3.0,Okay for the last two+ years just not as robust as we'd like.,True,,"Трудная выгрузка, платные SMS, чрезмерные права сотрудника и негибкий интерфейс.","D,N,C,F,M",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-085,4,85,2018-06-02,3.0,"Good for scheduling, but is a bit cumbersome for a database.",True,,"Ошибочные адреса, трудная выгрузка фото, ограниченная синхронизация и поддержка.","S,D,I,H",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-086,4,86,2018-06-05,3.0,"Good app, works well. Material price integration would be nice.",True,,Неясный статус счёта приводит к повторному выставлению.,P,https://www.capterra.com/p/127994/Jobber/reviews/
+JB-087,4,87,2019-05-02,3.0,Decent option for field service clients,True,,Высокие сборы и изменение или удаление функций.,"C,F",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-088,4,88,2018-10-29,3.0,A good choice for your wallet,False,wrong_product,"Отзыв о поиске работы, не о целевом продукте.",,https://www.capterra.com/p/127994/Jobber/reviews/
+JB-089,4,89,2015-09-19,2.0,HATE IT. the second I can find a better program im gone,True,,Двойная работа при выставлении счетов и трудный поиск нужного счёта.,"P,M",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-090,4,90,2017-05-17,3.0,Makes things so easy,True,,Ошибочная привязка платежей QuickBooks и неудобные депозиты.,"I,P",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-091,4,91,2020-06-08,3.0,Sold a pretty bag of fools gold,True,,"Не подходит бизнес-модели, продолжающиеся списания и отказ возврата.","F,C",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-092,4,92,2022-07-25,3.0,easy but not so much,True,,Общее несоответствие потребностям без конкретизации.,F,https://www.capterra.com/p/127994/Jobber/reviews/
+JB-093,4,93,2020-06-12,3.0,Zero customer service,True,,"Нет поддержки, высокая цена, недостаток нужных функций.","H,C,F",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-094,4,94,2017-05-17,2.0,We would love them except....,True,,Нельзя удобно планировать выезд для сметы без счёта или удаления связанных материалов.,"S,P,D",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-095,4,95,2019-09-26,3.0,Alright,True,,Неудовлетворительный внешний вид интерфейса.,M,https://www.capterra.com/p/127994/Jobber/reviews/
+JB-096,4,96,2016-12-30,1.0,Didn't even get to sign up,True,,Не получено обещанное продление пробного периода и ответ поддержки.,"H,C",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-097,4,97,2018-03-26,2.0,We paid a year in advance. Product didn't work for us and now they say they won't refund any money,True,,"Медленная синхронизация, нет календаря смет и объединения клиентов, отказ возврата.","M,S,F,C",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-098,4,98,2017-11-25,3.0,Not a good match for companies with part-time employee's,True,,"Доплата за сотрудников, нет подтверждения получения расписания.","C,S,N",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-099,4,99,2017-05-17,1.0,DOES NOT WORK FOR GALAXY TAB!!!,True,,Проблема доступности приложения на Galaxy Tab и неудовлетворительная поддержка.,"M,H",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-100,4,100,2018-05-02,1.0,Painful and Discouraged,True,,"Нет учёта сторонних участников коммерческих заказов, слабая поддержка.","F,H",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-101,5,101,2018-05-24,3.0,Great for a start up,True,,Неудобный учёт сверхурочных и неверный остаток при частичной оплате.,"F,P",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-102,5,102,2020-06-24,1.0,I don’t recommend,True,,Недостаточно полей и возможностей для работы администратора.,F,https://www.capterra.com/p/127994/Jobber/reviews/
+JB-103,5,103,2017-09-20,1.0,,False,empty_review,Нет текста отзыва.,,https://www.capterra.com/p/127994/Jobber/reviews/
+JB-104,5,104,2015-10-02,1.0,,False,empty_review,Нет текста отзыва.,,https://www.capterra.com/p/127994/Jobber/reviews/
+JB-105,5,105,2019-11-22,3.0,User,True,,Сложность использования и неоднократные обращения в поддержку.,"M,H",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-106,5,106,2017-05-17,3.0,Pretty good but lacking in areas,True,,Не передаются данные техников и классы счетов в QuickBooks Online.,"I,F",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-107,5,107,2017-05-17,3.0,Billing history,True,,История счетов не отражает остаток после отметки оплаты.,P,https://www.capterra.com/p/127994/Jobber/reviews/
+JB-108,5,108,2025-10-06,1.0,Jobber are the WORST,True,,Удаление важных функций и неудобство клиентского портала для коммерческих платежей.,"F,P",https://www.capterra.com/p/127994/Jobber/reviews/
+JB-109,5,109,2017-05-17,3.0,Dimension Construction Services,True,,Медленная загрузка фотографий.,M,https://www.capterra.com/p/127994/Jobber/reviews/
+JB-110,5,110,2017-05-17,2.0,Not ready for prime time,True,,"Нет клиентского портала, медленное устранение недостатков.","F,H",https://www.capterra.com/p/127994/Jobber/reviews/

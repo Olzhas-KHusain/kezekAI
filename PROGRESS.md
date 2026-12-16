@@ -1,5 +1,12 @@
 # Project Progress
 
+## 16 декабря 2026 — навигация и подготовка SMTP ([Issue #102](https://github.com/Olzhas-KHusain/kezekAI/issues/102))
+
+Локальная ветка `102-pricing-smoke-test-followup` от `6e02e00`. Общая ссылка на /pricing для всех ролей и ссылка над формой входа используют существующий перевод `pricing.title`. В [инструкции](docs/deployment/pricing.md) описаны Secret только для API, раздельные режимы prepare и schedule и доступ к агрегатам. Тарифы, API и модель данных не менялись. Эксперимент не запущен, статус HOLD.
+
+Применены tdd (сначала тест не нашёл ссылку у администратора, затем прошёл), frontend-design (перенос пунктов шапки без сокращения текста на мобильном), webapp-testing (Chromium с перехватом API) и verification-before-completion. `npm --prefix frontend run typecheck` и `npm --prefix frontend run build` прошли. [Тест навигации](frontend/e2e/pricing-navigation.spec.ts) на локальном Vite preview через `npm run e2e -- pricing-navigation --max-failures=1` из frontend прошёл 12 раз, 60 переходов для трёх ролей, гостя каталога и экрана входа на ru/kk/en, 390 и 1440 px, в обеих темах. Просмотрены снимки шапки. Ответ Pricing был локальным inactive.
+
+`bash scripts/test-pricing-config.sh` проверяет подготовку без даты, неверные параметры, изолированный выбор Secret и прежний режим с подставным kubectl. Прошли `bash -n scripts/sync-integrations.sh`, разбор YAML через PyYAML, проверка единственного потребителя pricing в манифесте, bash -n для блока run и `git diff --check`. GitHub Actions, кластер, SMTP и production-БД не использовались. Серверные тесты с созданием заявок и событий не запускались.
 ## 16 декабря 2026 — ранний перенос: email-напоминание пересчитывается ([Issue #120](https://github.com/Olzhas-KHusain/kezekAI/issues/120))
 
 `early_slots._update_reminders` теперь обновляет `due_at` и пропускает прошедшие напоминания также в `email_deliveries` по `EMAIL_REMINDER_MINUTES`, наравне с Telegram и WhatsApp. Добавлен тест `test_email_reminder_moves_with_early_slot`: после подтверждения запись-напоминание встаёт на новое время минус интервал, затем после принятия раннего предложения переезжает на более раннее время.

@@ -30,6 +30,7 @@ spec:
           envFrom:
             - configMapRef: {name: settings}
             - secretRef: {name: integrations, optional: true}
+            - secretRef: {name: pricing, optional: true}
           env:
             - name: APP_PASSWORD
               valueFrom:

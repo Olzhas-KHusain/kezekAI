@@ -1,5 +1,13 @@
 # Project Progress
 
+## 16 декабря 2026 — навигация и подготовка SMTP ([Issue #102](https://github.com/Olzhas-KHusain/kezekAI/issues/102))
+
+Локальная ветка `102-pricing-smoke-test-followup` от `6e02e00`. Общая ссылка на /pricing для всех ролей и ссылка над формой входа используют существующий перевод `pricing.title`. В [инструкции](docs/deployment/pricing.md) описаны Secret только для API, раздельные режимы prepare и schedule и доступ к агрегатам. Тарифы, API и модель данных не менялись. Эксперимент не запущен, статус HOLD.
+
+Применены tdd (сначала тест не нашёл ссылку у администратора, затем прошёл), frontend-design (перенос пунктов шапки без сокращения текста на мобильном), webapp-testing (Chromium с перехватом API) и verification-before-completion. `npm --prefix frontend run typecheck` и `npm --prefix frontend run build` прошли. [Тест навигации](frontend/e2e/pricing-navigation.spec.ts) на локальном Vite preview через `npm run e2e -- pricing-navigation --max-failures=1` из frontend прошёл 12 раз, 60 переходов для трёх ролей, гостя каталога и экрана входа на ru/kk/en, 390 и 1440 px, в обеих темах. Просмотрены снимки шапки. Ответ Pricing был локальным inactive.
+
+`bash scripts/test-pricing-config.sh` проверяет подготовку без даты, неверные параметры, изолированный выбор Secret и прежний режим с подставным kubectl. Прошли `bash -n scripts/sync-integrations.sh`, разбор YAML через PyYAML, проверка единственного потребителя pricing в манифесте, bash -n для блока run и `git diff --check`. GitHub Actions, кластер, SMTP и production-БД не использовались. Серверные тесты с созданием заявок и событий не запускались.
+
 ## 16 декабря 2026 — Resend: живая отправка проверена ([Issue #116](https://github.com/Olzhas-KHusain/kezekAI/issues/116))
 
 Домен `kezekai.kz` подтверждён в Resend; DNS-записи проверены: DKIM `resend._domainkey.kezekai.kz`, CNAME `rsend`/`send`, TXT `_dmarc`. Тестовое письмо на `240103101@sdu.edu.kz` отправлено через workflow `Resend test` (ручной запуск, Environment `prod`): Resend ответил HTTP 200, id `01a27fcd-dd8b-7bf3-8f2c-145c2c91a7fd`. Первая попытка из GitHub Actions получила HTTP 403 error code 1010 от Cloudflare из-за User-Agent Python-urllib; workflow переведён на curl, worker отправляет `User-Agent: KezekAI-email/1.0`. Доставку в ящик получателя нужно подтвердить вручную.

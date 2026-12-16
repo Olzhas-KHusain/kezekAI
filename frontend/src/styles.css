@@ -418,7 +418,17 @@ header .row a {
 .theme-switch[aria-pressed='true'] {
   color: var(--green);
 }
+.pricing-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  font-weight: 700;
+}
+.auth-lang .pricing-link {
+  margin-right: auto;
+}
 .auth-lang {
+  flex-wrap: wrap;
   display: flex;
   justify-content: flex-end;
   align-items: center;
@@ -965,7 +975,14 @@ nav button[aria-pressed='true'] {
   }
 }
 @media (max-width: 550px) {
-  header .row a {
+  .workspace-header {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .workspace-header .row {
+    gap: 6px 14px;
+  }
+  header:not(.workspace-header) .row a {
     max-width: 86px;
   }
   .brand {

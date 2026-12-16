@@ -133,13 +133,13 @@ export function AuthScreen({ done }: { done: (u: User) => void }) {
       <div className="auth-pane">
         <div>
           <div className="auth-lang">
+            <a className="pricing-link" href="/pricing">{t('pricing.title')}</a>
             <LangSwitch />
             <ThemeSwitch />
           </div>
           <AuthForm done={done} />
           <hr />
           <p>{t('welcome.provider')}</p>
-          <a href="/pricing">{t('pricing.title')}</a>
           <a className="button soft" href="/setup">
             {t('welcome.createBusiness')} <ArrowRight size={16} />
           </a>

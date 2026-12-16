@@ -1,6 +1,6 @@
 # Project Progress
 
-- **Last updated:** 2026-12-16 (Asia/Almaty)
+- **Last updated:** 2026-12-17 (Asia/Almaty)
 - **Active issue:** [#127 — интервью Mom Test](https://github.com/Olzhas-KHusain/kezekAI/issues/127)
 - **Telegram:** [#89 — Telegram-воркер в prod и dev](https://github.com/Olzhas-KHusain/kezekAI/issues/89)
 - **Working branch:** `127-mom-test-cusdev`
@@ -9,9 +9,12 @@
 ## 16 декабря 2026 — интервью Mom Test ([Issue #127](https://github.com/Olzhas-KHusain/kezekAI/issues/127))
 
 - [Сценарий](docs/product/cusdev-script.md) подготовлен до интервью. После начала разработки проведены две реальные переписки в WhatsApp с представителями клининга и барбершопа. Подготовлены [обезличенный журнал](docs/product/cusdev-log.md) и [анализ с рекомендациями](docs/product/cusdev-synthesis.md).
+- [Recruitment — extensive outreach attempted](docs/product/cusdev-log.md#recruitment-efforts). По оценке Product & Growth Lead, он написал примерно 45–50 представителям бизнеса. Распределение ответов неизвестно. Все 5 лично посещённых бизнесов отказались от интервью. До дедлайна набрать 15 участников не удалось.
 - Требование курса выполнено частично, **2/15**. Рыночная валидация — **HOLD**. Готовность платить за KezekAI не проверена. Обязательств по демо или пилоту не запрашивали и не получили.
 - С помощью `research` сопоставили рекомендации с кодом и спецификацией. По `verification-before-completion` сверили материалы с критериями #127, проверили ссылки и diff.
 - До добавления в индекс `git status -sb` показал три изменённых файла и новый `cusdev-synthesis.md` в ветке `127-mom-test-cusdev`. Команды `git diff --check` и `git diff --merge-base HEAD --check` завершились с кодом 0 для отслеживаемых файлов. Отдельная проверка через `python3 -` подтвердила наличие целей локальных ссылок в `cusdev-*.md`, 6 цитат R01 и 4 цитат R02 в журнале, отсутствие пробелов в конце строк и наличие завершающего перевода строки в новом отчёте.
+
+- После дополнения о привлечении респондентов `git diff --check` завершился с кодом 0. Команда `git diff --name-only` показала только `PROGRESS.md`, `docs/product/cusdev-log.md` и `docs/product/cusdev-synthesis.md`. Сравнение через `python3 -` с версиями из `HEAD` подтвердило, что в журнале и анализе сохранены все прежние строки в исходном порядке, а в журнале по-прежнему две записи интервью.
 
 ## 16 декабря 2026 — язык сообщений Telegram-бота и уведомлений ([Issue #100](https://github.com/Olzhas-KHusain/kezekAI/issues/100))
 

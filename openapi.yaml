@@ -8,6 +8,32 @@ info:
 servers:
   - url: http://localhost:8000/api/v1
 paths:
+  /analytics/events:
+    post:
+      operationId: recordProductEvent
+      security: []
+      description: Public views and starts, authenticated daily activity. No read access.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ProductEvent'}
+      responses:
+        '200':
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: {const: ok}
+        '401': {$ref: '#/components/responses/E401'}
+        '403': {description: Origin forbidden}
+        '404': {description: No public page}
+        '409': {description: Missing matching journey}
+        '422': {$ref: '#/components/responses/E422'}
+        '429': {description: Rate limit exceeded}
   /public/pricing/view:
     post:
       operationId: pricingView
@@ -288,6 +314,8 @@ paths:
   /auth/register:
     post:
       operationId: registerCustomer
+      parameters:
+        - {name: X-Journey, in: header, required: false, schema: {type: string, format: uuid}}
       summary: Создать клиента
       tags:
         - public
@@ -302,6 +330,8 @@ paths:
   /auth/register-owner:
     post:
       operationId: registerOwner
+      parameters:
+        - {name: X-Journey, in: header, required: false, schema: {type: string, format: uuid}}
       summary: Создать владельца и новый неопубликованный бизнес с графиком и выбранным шаблоном
       tags:
         - public
@@ -475,6 +505,7 @@ paths:
         - {BearerToken: []}
       x-role: customer
       parameters:
+        - {name: X-Journey, in: header, required: false, schema: {type: string, format: uuid}}
         - {name: Idempotency-Key, in: header, required: true, schema: {type: string, minLength: 8, maxLength: 120, description: Повтор от того же пользователя с тем же телом и маршрутом возвращает текущее состояние без повторных эффектов. Другое содержимое с тем же ключом даёт 409.}}
       requestBody:
         required: true
@@ -1109,6 +1140,26 @@ components:
       content:
         application/json: {schema: {$ref: '#/components/schemas/Error'}}
   schemas:
+    ProductEvent:
+      type: object
+      additionalProperties: false
+      required: [event, journey]
+      properties:
+        event: {type: string, enum: [page_view, booking_started, user_active]}
+        journey: {type: string, format: uuid, pattern: '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$'}
+        page: {type: string, enum: [home, catalog, company, booking, setup, pricing]}
+        slug: {type: string, maxLength: 100, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$'}
+        source: {type: string, enum: [direct, referral, campaign, unknown]}
+      if:
+        properties: {event: {const: page_view}}
+      then:
+        required: [page]
+        if:
+          properties: {page: {enum: [company, booking]}}
+        then: {required: [slug]}
+        else: {not: {required: [slug]}}
+      else:
+        maxProperties: 2
     PricingView: {"additionalProperties": false, "properties": {"visitor": {"format": "uuid4", "title": "Visitor", "type": "string"}, "test": {"title": "Test", "type": "boolean"}, "plan": {"anyOf": [{"enum": ["Starter", "Business", "Pro"], "type": "string"}, {"type": "null"}], "default": null, "title": "Plan"}}, "required": ["visitor", "test"], "title": "PricingView", "type": "object"}
     PricingClick: {"additionalProperties": false, "properties": {"visitor": {"format": "uuid4", "title": "Visitor", "type": "string"}, "test": {"title": "Test", "type": "boolean"}, "plan": {"enum": ["Starter", "Business", "Pro"], "title": "Plan", "type": "string"}, "intent": {"enum": ["demo", "pilot"], "title": "Intent", "type": "string"}}, "required": ["visitor", "test", "plan", "intent"], "title": "PricingClick", "type": "object"}
     PricingLead: {"additionalProperties": false, "properties": {"visitor": {"format": "uuid4", "title": "Visitor", "type": "string"}, "test": {"title": "Test", "type": "boolean"}, "plan": {"enum": ["Starter", "Business", "Pro"], "title": "Plan", "type": "string"}, "intent": {"enum": ["demo", "pilot"], "title": "Intent", "type": "string"}, "city": {"enum": ["almaty", "other"], "title": "City", "type": "string"}, "business": {"enum": ["cleaning", "other"], "title": "Business", "type": "string"}, "team": {"maximum": 100000, "minimum": 1, "title": "Team", "type": "integer"}, "role": {"enum": ["owner", "admin", "other"], "title": "Role", "type": "string"}, "email": {"format": "email", "maxLength": 254, "title": "Email", "type": "string"}, "consent": {"title": "Consent", "type": "boolean"}}, "required": ["visitor", "test", "plan", "intent", "city", "business", "team", "role", "email", "consent"], "title": "PricingLead", "type": "object"}

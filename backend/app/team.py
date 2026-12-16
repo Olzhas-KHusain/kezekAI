@@ -1,5 +1,5 @@
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.models import BusinessHours, EmployeeHours, EmployeeService, Membership, Service, User
 
@@ -81,6 +81,8 @@ def publish(db, business):
                         (end.hour - start.hour) * 60 + end.minute - start.minute
                         >= service.duration_minutes + service.buffer_minutes
                     ):
+                        if not business.published:
+                            business.first_published_at = func.clock_timestamp()
                         business.published = True
                         db.commit()
                         return

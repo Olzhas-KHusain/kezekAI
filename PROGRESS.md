@@ -1,5 +1,21 @@
 # Project Progress
 
+## 17 декабря 2026 — Product Analytics и проверка [#130](https://github.com/Olzhas-KHusain/kezekAI/issues/130)
+
+Реализованы page_view, booking_started и user_active, подписанная cookie посетителя, привязка регистраций и записей после commit, отметки создания и первой публикации без подстановки дат для старых строк. В [отчёте](backend/app/product_analytics.py) три последовательные воронки, acquisition, activation, engagement, точные D1/D7/D14/D30 и отдельное окно D7–14. У Pricing сохранён протокол #102. [Проверка, команды и ограничения](docs/product/analytics-verification.md) · [Метрики](docs/product/analytics.md) · [События](docs/product/analytics-events.md).
+
+На отдельном PostgreSQL 16.15 из backend `python -m pytest -q --tb=short --show-capture=no` — 140 passed, два предупреждения зависимостей. Профильный набор — 34 passed, включая 21 тест аналитики. `alembic heads` показал 019_product_analytics. Проверены чистая и заполненная схемы. Из frontend `npm run e2e` на локальном TEST/SYNTHETIC — 28 passed. Из корня прошли `npm --prefix frontend run typegen`, `npm --prefix frontend run typecheck`, `npm --prefix frontend run build`. В отдельной фикстуре CLI и контрольный SQL совпали по числу записей, завершений и отмен (6, 4, 2). Production UNVERIFIED, коммерческий HOLD сохраняется.
+
+TDD применён к API и расчётам, systematic-debugging — к общему rate limit, портам E2E и порядку записей с совпадающим временем. webapp-testing проверил браузерные пути, booking-rules, status-flow и role-access — границы бронирования и tenant. Внутренняя самопроверка code-review выявила риск повторного зачёта активности, незрелых окон и неизвестного происхождения пилотов. verification-before-completion использован при повторном полном прогоне. Независимого ревью разработчиком не было.
+
+## 17 декабря 2026 — внутренний отчёт [#130](https://github.com/Olzhas-KHusain/kezekAI/issues/130)
+
+По [словарю метрик](docs/product/analytics.md) и [каталогу событий](docs/product/analytics-events.md) добавлен [CLI](backend/app/product_analytics.py). Из backend с отдельным DATABASE_URL для чтения выполнить `python -m app.product_analytics --from 2026-12-02 --to 2026-12-17 --format json`. По умолчанию вывод текстовый. Правая граница исключена, время Алматы. Pricing использует существующий report() для полной пересекающейся кампании. Без подтверждения происхождения выборка UNKNOWN, внешние показатели N/A.
+
+На изолированном PostgreSQL 16 из backend выполнено `python -m pytest -q --tb=short tests/test_product_analytics.py tests/test_pricing.py tests/test_workflow.py tests/test_payments.py` — 45 passed, два предупреждения зависимостей. [Контрольный пример](backend/tests/test_product_analytics.py) через `python -m pytest -q -s tests/test_product_analytics.py -k pricing_and_output` — только TEST/SYNTHETIC. Из шести записей пять подтверждались, четыре завершены, две отменены. D30 ещё не наблюдался. Production не проверялся. Новые события не добавлялись.
+
+Применены tdd для проверки формул до реализации, status-flow и booking-rules для разделения booking и job и учёта истории, role-access для разделения клиентов по бизнесам, verification-before-completion для проверки CLI и повторного прогона тестов.
+
 ## 16 декабря 2026 — статус проекта и решения владельца ([Issue #125](https://github.com/Olzhas-KHusain/kezekAI/issues/125))
 
 Владелец подтвердил получение тестового письма Resend на `240103101@sdu.edu.kz` (ранее Resend принял письмо с HTTP 200 и id `01a27fcd-dd8b-7bf3-8f2c-145c2c91a7fd`). Решения владельца на 16.12.2026: WhatsApp к дедлайну 17.12.2026 не реализуем; статус системы оплаты — 50/50, живой провайдер не проверен. Обновлены `docs/deployment/integrations.md` и `docs/OPEN_QUESTIONS.md`; шапка ниже актуализирована.

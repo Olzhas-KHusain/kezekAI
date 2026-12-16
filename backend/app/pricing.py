@@ -223,7 +223,7 @@ def confirm(body: PricingConfirmation, db: Session = Depends(guard)):
     return {"status": "ok"}
 
 
-def report(db, start):
+def report(db, start, *, include_path=False):
     bounds = {"start": start, "end": start + duration}
     events = db.execute(text("""
         SELECT action, count(DISTINCT visitor), count(*) FROM pricing_events
@@ -261,13 +261,40 @@ def report(db, start):
     submitted, qualified = first(False), first(True)
     a = sum(qualified.values())
     complete = datetime.now(timezone.utc) >= bounds["end"]
-    return dict(start=start.isoformat(), end=bounds["end"].isoformat(), complete=complete,
+    result = dict(start=start.isoformat(), end=bounds["end"].isoformat(), complete=complete,
                 visitors=v, price_block_views=v, views_by_plan=views, clicks=clicks, distinct_actions=actions,
                 submitted=sum(submitted.values()), submitted_by_plan=submitted,
                 qualified=a, qualified_by_plan=qualified,
                 conversion_pct=100*a/v if v else None,
                 contribution_pct={p: 100*n/v if v else None for p,n in qualified.items()},
                 thresholds_met=complete and v>=100 and a>=5 and 100*a>=5*v)
+
+
+    if include_path:
+        # Preserve #102 aggregates. The diagnostic path has a single unit (visitor)
+        # through confirmation, followed by the protocol's deduplicated A.
+        path = db.execute(text("""
+            WITH views AS (
+                SELECT visitor, created_at FROM pricing_events WHERE campaign=:start
+                  AND action='view' AND created_at>=:start AND created_at<:end
+            ), clicks AS (
+                SELECT c.* FROM pricing_events c JOIN views v USING(visitor)
+                WHERE c.campaign=:start AND c.action='click'
+                  AND c.created_at>=v.created_at AND c.created_at<:end
+            )
+            SELECT count(DISTINCT c.visitor) AS clicked,
+                   count(DISTINCT l.visitor) AS submitted,
+                   count(DISTINCT l.visitor) FILTER (WHERE l.confirmed_at>=l.created_at
+                       AND l.confirmed_at<:end) AS confirmed,
+                   count(DISTINCT l.id) AS linked
+            FROM clicks c LEFT JOIN pricing_reporting l
+              ON l.campaign=c.campaign AND l.visitor=c.visitor AND l.plan=c.plan
+             AND l.intent=c.intent AND l.created_at>=c.created_at AND l.created_at<:end
+        """), bounds).one()
+        result["ordered"] = dict(viewed=v, clicked=path.clicked, submitted=path.submitted,
+                                 confirmed=path.confirmed,
+                                 qualified=a if path.linked == len(rows) else None)
+    return result
 
 
 if __name__ == "__main__":

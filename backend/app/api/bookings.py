@@ -1,9 +1,10 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Request
 from sqlalchemy.orm import Session
 
 from app import payments
+from app.analytics import attribute
 from app.api.deps import require_role
 from app.db import get_db
 from app.models import Booking, Business, User
@@ -17,6 +18,7 @@ router = APIRouter()
 
 @router.post("/bookings", response_model=CustomerBooking, status_code=201)
 def create_booking(
+    request: Request, tasks: BackgroundTasks,
     payload: BookingInput,
     key: str = Header(alias="Idempotency-Key", min_length=8, max_length=120),
     user: User = Depends(current_user),
@@ -29,7 +31,9 @@ def create_booking(
             raise HTTPException(403, "Владелец может записаться только в своём бизнесе")
     else:
         require_role(user, "customer")
-    return reserve(db, user, payload, key)
+    booking = reserve(db, user, payload, key)
+    attribute(tasks, request, user.id, booking.id)
+    return booking
 
 
 @router.get("/bookings/mine", response_model=list[CustomerBooking])

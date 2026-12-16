@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { api, issue, useData, type User } from '../api'
 import { ErrorBox, PasswordInput } from '../components/Common'
 import { useI18n } from '../i18n'
+import { ClientProfileSettings } from './customer/ClientProfileSettings'
 
 type TelegramState = { available: boolean; subscribed: boolean }
 
@@ -32,6 +33,7 @@ export function AccountSettings({ user }: { user: User }) {
   }
 
   return (
+    <>
     <details className="card">
       <summary>{t('account.security')}</summary>
       <p>
@@ -68,5 +70,7 @@ export function AccountSettings({ user }: { user: User }) {
         <p className="hint">{t('account.telegramHint')}</p>
       )}
     </details>
+    <ClientProfileSettings />
+    </>
   )
 }

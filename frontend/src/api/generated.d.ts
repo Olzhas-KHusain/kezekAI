@@ -949,6 +949,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/profile/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Профиль текущего пользователя */
+        get: operations["myClientProfile"];
+        /** Обновить профиль пользователя */
+        put: operations["updateClientProfile"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/profile/me/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Фото своего профиля */
+        get: operations["myClientPhoto"];
+        put?: never;
+        /** Загрузить фото профиля */
+        post: operations["uploadClientPhoto"];
+        /** Удалить фото профиля */
+        delete: operations["deleteClientPhoto"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/clients/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Публичный профиль пользователя */
+        get: operations["publicClientProfile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/clients/{user_id}/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Фото публичного профиля */
+        get: operations["publicClientPhoto"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/history/bookings": {
         parameters: {
             query?: never;
@@ -1612,6 +1683,45 @@ export interface components {
             calendar: "not_configured";
             /** @enum {string} */
             maps: "not_configured";
+        };
+        ClientProfileInput: {
+            name: string;
+            description?: string | null;
+            city_id?: number | null;
+            phone?: string | null;
+            instagram?: string | null;
+            telegram?: string | null;
+            whatsapp?: string | null;
+            website?: string | null;
+            profile_visible?: boolean;
+        };
+        ClientProfile: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            role: string;
+            description: string | null;
+            city_id: number | null;
+            phone: string | null;
+            instagram: string | null;
+            telegram: string | null;
+            whatsapp: string | null;
+            website: string | null;
+            profile_visible: boolean;
+            photo_url: string | null;
+        };
+        PublicClientProfile: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            description: string | null;
+            city_id: number | null;
+            phone: string | null;
+            instagram: string | null;
+            telegram: string | null;
+            whatsapp: string | null;
+            website: string | null;
+            photo_url: string | null;
         };
         ClientHistoryItem: {
             /** Format: uuid */
@@ -3797,6 +3907,166 @@ export interface operations {
             403: components["responses"]["E403"];
             404: components["responses"]["E404"];
             409: components["responses"]["E409"];
+            422: components["responses"]["E422"];
+        };
+    };
+    myClientProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Профиль */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientProfile"];
+                };
+            };
+            401: components["responses"]["E401"];
+        };
+    };
+    updateClientProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClientProfileInput"];
+            };
+        };
+        responses: {
+            /** @description Профиль */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientProfile"];
+                };
+            };
+            401: components["responses"]["E401"];
+            422: components["responses"]["E422"];
+        };
+    };
+    myClientPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Фото */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["E401"];
+            404: components["responses"]["E404"];
+        };
+    };
+    uploadClientPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhotoInput"];
+            };
+        };
+        responses: {
+            /** @description Профиль */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientProfile"];
+                };
+            };
+            401: components["responses"]["E401"];
+            422: components["responses"]["E422"];
+        };
+    };
+    deleteClientPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Профиль */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientProfile"];
+                };
+            };
+            401: components["responses"]["E401"];
+        };
+    };
+    publicClientProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Профиль */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicClientProfile"];
+                };
+            };
+            404: components["responses"]["E404"];
+            422: components["responses"]["E422"];
+        };
+    };
+    publicClientPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Фото */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["E404"];
             422: components["responses"]["E422"];
         };
     };

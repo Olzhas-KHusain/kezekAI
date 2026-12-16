@@ -5,6 +5,20 @@
 - **Working branch:** `main`
 - **Deadline:** 2026-12-17 23:59 Asia/Almaty (UTC+5)
 
+## 16 декабря 2026 — ретроспективный формальный gstack CEO Review ([Issue #10](https://github.com/Olzhas-KHusain/kezekAI/issues/10))
+
+- Выполнен ретроспективный формальный `plan-ceo-review` через Codex CLI с использованием gstack v1.110.3.0 в режиме HOLD SCOPE.
+- Проверенная ревизия проекта: `9309667`.
+- Пройдены все 11 формальных секций CEO Review. Reality Check — 15/15, Final Exit Gate — 5/5.
+- Итоговый статус сессии: `DONE_WITH_CONCERNS`. Статус обзора: `ISSUES OPEN`.
+- Сохранены [полный отчёт и артефакты выполнения](docs/product/gstack-retrospective/ceo-review/README.md), включая Review Log, Decision Log, Learnings Log и Execution Timeline.
+- Обновлены [Idea Validation](docs/product/idea-validation.md) и [история запусков gstack](docs/product/gstack-run.md). Исторические отчёты сохранены.
+- Ограничения: Outside Voice недоступен из-за отсутствия Claude Code; Brain Cache завершился с `refreshed=0 failed=7`. Критический пробел E13 и пять продуктовых предпосылок H1–H5 остаются открытыми.
+- Ретроспективный запуск устраняет пробел отсутствующих формальных секций CEO Review, но не подтверждает выполнение обзора до начала разработки.
+- Изменения относятся только к документации и доказательствам выполнения обзора. Backend, frontend и инфраструктура не изменялись.
+- Рыночная валидация, интервью и подтверждение willingness to pay остаются открытыми. Issue #10 не закрывается до выполнения оставшихся критериев.
+
+
 ## 16 декабря 2026 — перевод категорий услуг ([Issue #97](https://github.com/Olzhas-KHusain/kezekAI/issues/97))
 
 Названия категорий услуг теперь переводятся вместе с языком интерфейса. Добавлен `frontend/src/categories.ts`: переводы на ru/kk/en для десяти категорий из `backend/app/discovery.py` (`CATEGORY_NAMES`) и функция `categoryName`. В каталоге и в форме владельца «Город и категории в общем каталоге» список категорий показывается на выбранном языке; если ID категории неизвестен, остаётся название с сервера. Значения, которые отправляются в API (`beauty`, `health` и другие), не изменились. Бэкенд и API не менялись.

@@ -74,15 +74,15 @@ export function Wait({ state }: { state: { error?: string; reload: () => void } 
   return state.error ? (
     <ErrorBox error={state.error} retry={state.reload} />
   ) : (
-    <p role="status">
+    <p role="status" aria-live="polite">
       <LoaderCircle className="spin" size={18} /> {t('common.loading')}
     </p>
   )
 }
 export function Empty({ children }: { children: ReactNode }) {
   return (
-    <div className="empty">
-      <CalendarDays />
+    <div className="empty" role="status">
+      <CalendarDays aria-hidden="true" />
       {children}
     </div>
   )

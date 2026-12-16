@@ -32,6 +32,7 @@ export function Workspace() {
       })
   }, [])
   const path = location.pathname
+  const isActive = (href: string) => (href === '/' ? path === '/' || path === '/catalog' : path.startsWith(href))
   const slug = path.match(/^\/book\/([\w-]+)/)?.[1]
   const payment = path.match(/^\/pay\/([\w-]+)/)?.[1]
   const company = path.match(/^\/company\/([\w-]+)/)?.[1]
@@ -45,7 +46,7 @@ export function Workspace() {
   }, [user, path])
   if (user === undefined)
     return (
-      <main>
+      <main id="main">
         {error ? (
           <ErrorBox error={error} retry={() => location.reload()} />
         ) : (
@@ -70,18 +71,19 @@ export function Workspace() {
   }
   return (
     <>
+      <a className="skip-link" href="#main">Skip to content</a>
       <header className="workspace-header">
         <Brand />
         <div className="row">
           <LangSwitch />
           <ThemeSwitch />
-          <a className="pricing-link" href="/pricing">{t('pricing.title')}</a>
+          <a className="pricing-link" href="/pricing" aria-current={isActive('/pricing') ? 'page' : undefined}>{t('pricing.title')}</a>
           {user ? (
             <>
-              <a href="/">{t('nav.catalog')}</a>
-              <a href="/chat">{t('chat.title')}</a>
-              <a href="/account">{user.name}</a>
-              {user.role === 'admin' && <a href="/my-bookings">{t('nav.myBookings')}</a>}
+              <a href="/" aria-current={isActive('/') ? 'page' : undefined} className={isActive('/') ? 'active' : ''}>{t('nav.catalog')}</a>
+              <a href="/chat" aria-current={isActive('/chat') ? 'page' : undefined} className={isActive('/chat') ? 'active' : ''}>{t('chat.title')}</a>
+              <a href="/account" aria-current={isActive('/account') ? 'page' : undefined} className={isActive('/account') ? 'active' : ''}>{user.name}</a>
+              {user.role === 'admin' && <a href="/my-bookings" aria-current={isActive('/my-bookings') ? 'page' : undefined} className={isActive('/my-bookings') ? 'active' : ''}>{t('nav.myBookings')}</a>}
               <button className="link" onClick={logout}>
                 <LogOut size={16} />
                 {t('nav.logout')}
@@ -89,13 +91,13 @@ export function Workspace() {
             </>
           ) : (
             <>
-              <a href="/">{t('nav.login')}</a>
-              <a href="/setup">{t('nav.addBusiness')}</a>
+              <a href="/" aria-current={isActive('/') ? 'page' : undefined} className={isActive('/') ? 'active' : ''}>{t('nav.login')}</a>
+              <a href="/setup" aria-current={isActive('/setup') ? 'page' : undefined} className={isActive('/setup') ? 'active' : ''}>{t('nav.addBusiness')}</a>
             </>
           )}
         </div>
       </header>
-      <main>
+      <main id="main">
         <ErrorBox error={error} />
         {user &&
           user.role !== 'employee' &&

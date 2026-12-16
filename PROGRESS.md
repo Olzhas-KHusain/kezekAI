@@ -1,5 +1,11 @@
 # Project Progress
 
+## 16 декабря 2026 — Resend: живая отправка проверена ([Issue #116](https://github.com/Olzhas-KHusain/kezekAI/issues/116))
+
+Домен `kezekai.kz` подтверждён в Resend; DNS-записи проверены: DKIM `resend._domainkey.kezekai.kz`, CNAME `rsend`/`send`, TXT `_dmarc`. Тестовое письмо на `240103101@sdu.edu.kz` отправлено через workflow `Resend test` (ручной запуск, Environment `prod`): Resend ответил HTTP 200, id `01a27fcd-dd8b-7bf3-8f2c-145c2c91a7fd`. Первая попытка из GitHub Actions получила HTTP 403 error code 1010 от Cloudflare из-за User-Agent Python-urllib; workflow переведён на curl, worker отправляет `User-Agent: KezekAI-email/1.0`. Доставку в ящик получателя нужно подтвердить вручную.
+
+Проверки: DNS через Google DoH; workflow `Resend test` (success); PR #117, #118 смержены; `git diff --check`. Секреты и `email-worker` на dev синхронизированы 16.12.2026 (workflow `Integrations secret`, success).
+
 ## 16 декабря 2026 — локальная проверка [PR #108](https://github.com/Olzhas-KHusain/kezekAI/pull/108) по [Issue #102](https://github.com/Olzhas-KHusain/kezekAI/issues/102)
 
 `systematic-debugging` помог выявить конфликт импортов и две вершины Alembic после включения main e184f37. Сохранены pricing и early_slot. Обе истории объединяет 018_merge_pricing без изменения таблиц.
@@ -13,8 +19,8 @@
 Применены tdd (сначала падающие сценарии API и мобильного экрана), frontend-design (сравнение цен, существующая тема и три языка), role-access (изоляция от кабинетов, агрегаты через CLI), verification-before-completion (повторные проверки). В отдельной PostgreSQL 16 выполнен `python -m pytest -q --tb=short` — 109 passed, два предупреждения зависимостей. `alembic heads` — единственная 016_pricing. `npm --prefix frontend run typegen`, `npm --prefix frontend run typecheck`, `npm --prefix frontend run build` прошли. `npm run e2e -- pricing` из frontend на локальном Vite с Chromium и подставным API — 2 passed. Проверка квалификации использует подставную отправку письма и тестовые данные.
 
 - **Last updated:** 2026-12-16 (Asia/Almaty)
-- **Active issue:** [#111 — Resend: письма-уведомления о записи как третий внешний API](https://github.com/Olzhas-KHusain/kezekAI/issues/111)
-- **Working branch:** `feat/resend-email`
+- **Active issue:** [#116 — Resend: проверить живую отправку после подтверждения домена](https://github.com/Olzhas-KHusain/kezekAI/issues/116)
+- **Working branch:** `docs/resend-live`
 - **Deadline:** 2026-12-17 23:59 Asia/Almaty (UTC+5)
 
 ## 16 декабря 2026 — аудит проекта ([Issue #113](https://github.com/Olzhas-KHusain/kezekAI/issues/113))

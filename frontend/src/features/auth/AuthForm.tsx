@@ -139,6 +139,7 @@ export function AuthScreen({ done }: { done: (u: User) => void }) {
           <AuthForm done={done} />
           <hr />
           <p>{t('welcome.provider')}</p>
+          <a href="/pricing">{t('pricing.title')}</a>
           <a className="button soft" href="/setup">
             {t('welcome.createBusiness')} <ArrowRight size={16} />
           </a>

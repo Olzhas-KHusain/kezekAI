@@ -1,91 +1,127 @@
-# KezekAI — часть 2: разработка
+# KezekAI — Part 2: AI-Native Development
 
-## Стек
+## 1. Архитектура и стек
 
-- **Backend:** Python 3.12, FastAPI, SQLAlchemy 2.x, Alembic, PostgreSQL 17.
-- **Frontend:** React 18, TypeScript, Vite, без UI-фреймворка и без сборки на
-  сервере — статика отдаётся nginx.
-- **Контракт:** `openapi.yaml` (OpenAPI 3.1) — единственный источник типов.
-  `npm run typegen` генерирует `frontend/src/api/generated.d.ts`; расхождение
-  ловится через `git diff --exit-code`.
-- **Проверки:** pytest с отдельной тестовой базой, Playwright для браузерных
-  сценариев.
-- **Инфраструктура:** Docker Compose локально, k3s на Hetzner в production.
+- Backend: Python 3.12, FastAPI, SQLAlchemy, Alembic, PostgreSQL 17.
+- Frontend: React 18, TypeScript, Vite, nginx.
+- API: OpenAPI 3.1, генерация типов frontend и проверка расхождений.
+- QA: pytest, Playwright, TypeScript, GitHub Actions.
+- Infrastructure: Docker Compose, Hetzner, k3s, Traefik.
 
-## Архитектура
+Универсальный V1 выбран владельцем до интервью; рыночная валидация отсутствует.
+Модульный монолит: API, бизнес-логика, модели данных и workers.
+Сервер определяет цену, длительность и исполнителя.
+PostgreSQL exclusion constraint запрещает пересечение requested/confirmed
+записей одного сотрудника с учётом буфера услуги.
+Снимки заказов сохраняют исторические цены и длительность.
+Уведомления используют transactional outbox.
+Telegram — основной канал (Issue #70, merged PR #73).
+WhatsApp опционален; живая доставка требует активации.
+Время хранится в UTC, отображается в Asia/Almaty.
 
-Модульный монолит. Слои разделены по ответственности, а не по файлам
-на 20 строк:
+## 2. AI-Native Development Process
 
-```
-backend/app/
-  api/            роуты FastAPI, валидация запросов
-  services/       расчёт слотов, резервирование, доступ, статусы
-  models/         SQLAlchemy-модели
-  data/           справочник городов (90 записей), шаблоны
-  workers/        отправка уведомлений из таблицы событий
-```
+GitHub Issue → Specification → Skills → Feature Branch →
+Implementation → Automated QA → Code Review → PR → CI/CD.
 
-Ключевые решения:
+- Context Engineering: AGENTS.md, SPEC.md, PLAN.md.
+- Specification: docs/specs/, openapi.yaml, acceptance criteria.
+- Loop Engineering: TDD, bounded retries, verification.
+- Graph Engineering: отдельный Orchestrator в PR #46.
 
-1. **Сервер — источник истины.** Клиент присылает услугу, дополнения и время;
-   цену, длительность, буфер и исполнителя определяет сервер.
-2. **Резерв без гонок.** Пересечение интервалов запрещено exclusion constraint
-   PostgreSQL (`btree_gist` + `tstzrange`), а не только проверкой в коде.
-3. **Снимок заказа.** Название услуги, цена и длительность копируются в запись,
-   поэтому изменение прайса не переписывает историю.
-4. **События уведомлений.** Транзакционная таблица outbox; worker забирает
-   события и вызывает WhatsApp Cloud API. Подпись webhook проверяется.
-5. **Время.** В базе UTC, на выдаче — Asia/Almaty.
+## 3. Skills Ecosystem — Section 2.2
 
-## Процесс
-
-Каждое изменение связано с Issue с метками, попадает в ветку, проходит проверки
-и сливается в `main` через PR. Запись о фактическом результате — в
-[PROGRESS.md](../PROGRESS.md), выпуски — в [CHANGELOG.md](../CHANGELOG.md).
-
-| Шаг | Инструмент |
+| Показатель | Результат |
 |---|---|
-| Фиксация требования | GitHub Issue + метки (`product`, `spec`, `feature`, `bug`, `infra`, …) |
-| Спецификация | `SPEC.md`, `docs/specs/`, план в `docs/plans/` |
-| Реализация | Ветка → код → миграция → контракт |
-| Проверка | pytest, typegen diff, `tsc`, Playwright на отдельном стенде |
-| Выпуск | PR со ссылкой на Issue → merge → CHANGELOG |
+| Внешние Skills с проверенным происхождением | 19 |
+| Проверенные upstream-файлы | 87 |
+| Документированные случаи использования | 10 |
+| Custom Skills | 3 |
 
-В разработке участвовали агенты: в репозитории 23 скилла — 20 внешних
-и 3 собственных (`booking-rules`, `role-access`, `status-flow`). Обзоры
-продуктовых скиллов gstack лежат в `docs/product/`.
+Custom Skills: booking-rules, role-access, status-flow.
+Из 10 записей использования 7 исторические и 3 непосредственно проверенные.
+Полное подтверждение использования остальных Skills отсутствует.
 
-## Что проверяется автоматически
+Evidence: [Issue #1](https://github.com/Olzhas-KHusain/kezekAI/issues/1),
+[PR #66](https://github.com/Olzhas-KHusain/kezekAI/pull/66).
 
-```powershell
-# серверные тесты, отдельная база
-docker compose -p kezekai-v1 run --rm --no-deps -T api `
-  sh -c 'TEST_DATABASE_URL="${DATABASE_URL}_test" python -m pytest -q'
+## 4. Orchestrator — Section 2.3
 
-# контракт и сборка фронтенда
-npm.cmd --prefix frontend run typegen
-git diff --exit-code -- frontend/src/api/generated.d.ts
-npm.cmd --prefix frontend run build
-```
+Intake → PM → Architect → Developer → QA/Security.
+QA failure → bounded repair или human escalation.
 
-Браузерные сценарии запускаются только на изолированном стенде
-(`APP_ENV=test`, отдельный том PostgreSQL, `E2E_ALLOW_FIXTURES=1`), чтобы
-демонстрационные данные не попадали в рабочую базу. Инструкция —
-[docs/deployment/clean-data.md](../docs/deployment/clean-data.md).
+- Durable state и execution trace в PostgreSQL.
+- Валидация заявок, уточнения и восстановление после остановки.
+- Изолированные локальные candidate trees.
+- Ограничения повторов, времени и симулированного бюджета.
+- 64/64 локальных тестов, включая integration tests.
 
-Последний прогон: **48 серверных тестов**, **7 браузерных сценариев**,
-typegen без расхождений, сборка успешна, миграция `010` проверена в обе стороны.
+Режим fixture-only: реальные вызовы coding agents,
+автоматическая публикация PR и DEV deployment не реализованы.
+Token/cost values симулированы. Lease и settlement durability
+остаются открытыми ограничениями Stage 2.
 
-## Технический долг и честные ограничения
+Evidence: [Issue #9](https://github.com/Olzhas-KHusain/kezekAI/issues/9),
+[PR #46](https://github.com/Olzhas-KHusain/kezekAI/pull/46).
 
-- Нет автоматического деплоя: production обновляется вручную, текущая сборка
-  старше `main`.
-- Нет нагрузочных тестов, OpenTelemetry и алертов.
-- Нет отдельного dev-окружения.
-- Оркестратор агентов (Issue #9) не реализован — существует только описание.
-- Телефонный канал (Issue #12) не реализован.
-- Резервное копирование и восстановление не отработаны на практике.
+## 5. Mobile Text-to-Dev — Section 2.4
 
-Эти пункты перечислены в [docs/OPEN_QUESTIONS.md](../docs/OPEN_QUESTIONS.md)
-и Issue #13, а не спрятаны в презентации.
+Physical phone → GitHub Issue → Manual Snapshot → Local Intake →
+Validation → Human Approval → Simulated PM/Dev/QA.
+
+- Issue #81 создан с физического телефона.
+- Метка phone-triggered, три скриншота и JSON-отчёт.
+- SHA-256 digest связывает одобрение с точным ручным snapshot.
+- 7/7 локальных тестов.
+- Контракт интеграции документирован; стоимость симулирована.
+
+Автоматический handoff, реальная разработка, DEV deployment
+и ответ на телефон с preview URL не реализованы.
+
+Evidence: [Issue #76](https://github.com/Olzhas-KHusain/kezekAI/issues/76),
+[Phone Issue #81](https://github.com/Olzhas-KHusain/kezekAI/issues/81),
+[PR #85](https://github.com/Olzhas-KHusain/kezekAI/pull/85).
+
+## 6. AI On-Call Responder — Section 2.4
+
+Alertmanager → Read-only Responder → Diagnostics → Telegram.
+
+- Диагностика на основе Kubernetes и observability-данных.
+- Проверены обработка ошибок, fallback и минимизация данных.
+- Исправлены три ошибки обработки некорректных ответов.
+- 21/21 локальных тестов с mock-провайдерами.
+
+Есть исторический Telegram-алерт; live delivery PR #74 не проверена.
+Сбор recent Git diff и deployment history отсутствует.
+Live AI-диагностика и точность рекомендаций не подтверждены.
+
+Evidence: [Issue #30](https://github.com/Olzhas-KHusain/kezekAI/issues/30),
+[Issue #72](https://github.com/Olzhas-KHusain/kezekAI/issues/72),
+[PR #74](https://github.com/Olzhas-KHusain/kezekAI/pull/74).
+
+## 7. Verification Summary — 16.12.2026
+
+| Component | Local tests | PR | CI |
+|---|---:|---|---|
+| Orchestrator | 64/64 | #46 | 2/2 |
+| Skills audit | 19 skills verified | #66 | 2/2 |
+| On-Call Responder | 21/21 | #74 | 2/2 |
+| Mobile Intake | 7/7 | #85 | 2/2 |
+| Total | 92/92 tests | 4 PRs | 8/8 |
+
+Результаты относятся к отдельным проверенным feature branches,
+а не к единому интеграционному прогону приложения.
+
+## 8. Status and limitations
+
+На момент проверки 16.12.2026 все четыре PR открыты,
+CI прошёл, merge conflicts не обнаружены.
+PR #46 остаётся Draft. Одобрение команды ожидается.
+
+Основная ветка на момент подготовки: 2731acd.
+Результаты открытых PR не считаются объединёнными или развёрнутыми.
+
+Сведения об инфраструктуре и нагрузочных экспериментах:
+[infra-info.md](infra-info.md).
+Полное прохождение семи уровней нагрузки 1K–100K не подтверждено
+данной сводкой. Последняя production-ревизия отдельно не проверялась.

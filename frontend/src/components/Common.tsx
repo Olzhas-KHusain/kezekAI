@@ -1,12 +1,14 @@
 import {
   AlertCircle,
+  Eye,
+  EyeOff,
   CalendarDays,
   LoaderCircle,
   Check,
   Moon,
   Sun,
 } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useState, type InputHTMLAttributes, type ReactNode } from 'react'
 import { langOptions, useI18n, type Key } from '../i18n'
 import { useTheme } from '../theme'
 export function LangSwitch() {
@@ -90,6 +92,26 @@ export function Pill({ status }: { status: string }) {
   const known = ['requested', 'confirmed', 'assigned', 'in_progress', 'completed', 'cancelled']
   const label = known.includes(status) ? t(('status.' + status) as Key) : status
   return <span className={'pill ' + status}>{label}</span>
+}
+export function PasswordInput(props: InputHTMLAttributes<HTMLInputElement>) {
+  const { t } = useI18n()
+  const [visible, setVisible] = useState(false)
+  const label = t(visible ? 'auth.hidePassword' : 'auth.showPassword')
+  return (
+    <div className="password-field">
+      <input {...props} type={visible ? 'text' : 'password'} />
+      <button
+        type="button"
+        className="password-toggle"
+        aria-label={label}
+        title={label}
+        aria-pressed={visible}
+        onClick={() => setVisible(!visible)}
+      >
+        {visible ? <EyeOff size={18} /> : <Eye size={18} />}
+      </button>
+    </div>
+  )
 }
 export function Steps({ labels, step }: { labels: string[]; step: number }) {
   return (

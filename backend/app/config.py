@@ -32,6 +32,15 @@ class Settings(BaseSettings):
     telegram_bot_username: str = ""
     telegram_api_base: str = "https://api.telegram.org"
     telegram_reminder_minutes: int = Field(default=1440, gt=0, le=10080)
+    password_reset_ttl_minutes: int = Field(default=10, ge=1, le=120)
+    password_reset_requests_per_window: int = Field(default=3, ge=1, le=100)
+    password_reset_window_minutes: int = Field(default=15, ge=1, le=1440)
+    password_reset_max_attempts: int = Field(default=5, ge=1, le=100)
+    early_slot_offer_minutes: int = Field(default=30, ge=1, le=1440)
+    resend_api_key: str = ""
+    resend_from: str = "KezekAI <noreply@kezekai.kz>"
+    resend_api_base: str = "https://api.resend.com"
+    email_reminder_minutes: int = Field(default=1440, gt=0, le=10080)
 
     @property
     def telegram_enabled(self) -> bool:
@@ -40,6 +49,15 @@ class Settings(BaseSettings):
         return bool(
             re.fullmatch(r"\d+:[A-Za-z0-9_-]{30,}", self.telegram_bot_token)
             and re.fullmatch(r"[A-Za-z0-9_]{5,32}", self.telegram_bot_username)
+        )
+
+    @property
+    def resend_enabled(self) -> bool:
+        return bool(
+            self.resend_api_key.strip()
+            and "@" in self.resend_from
+            and "\n" not in self.resend_from
+            and "\r" not in self.resend_from
         )
 
     @property

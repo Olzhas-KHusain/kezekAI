@@ -332,6 +332,7 @@ def integrations(user: User = Depends(current_user), db: Session = Depends(get_d
     return dict(
         whatsapp="configured" if settings.whatsapp_enabled else "not_configured",
         telegram="configured" if settings.telegram_enabled else "not_configured",
+        email="configured" if settings.resend_enabled else "not_configured",
         payments=(
             "configured"
             if settings.payments_ready and payments.configured(business)

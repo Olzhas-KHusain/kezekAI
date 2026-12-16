@@ -80,7 +80,12 @@ def diagnostics(labels):
             report["pod_phase"] = safe(re.compile(r"Pending|Running|Succeeded|Failed|Unknown"),
                                        state.get("status", {}).get("phase"))
             query = urlencode({"fieldSelector": f"involvedObject.name={pod},type=Warning", "limit": 10})
-            events = kube(f"{ns_path}/events?{query}").get("items", [])
+            event_response = kube(f"{ns_path}/events?{query}")
+            if not isinstance(event_response, dict):
+                raise ValueError("invalid Kubernetes events response")
+            events = event_response.get("items", [])
+            if not isinstance(events, list):
+                raise ValueError("invalid Kubernetes event items")
             report["warning_reasons"] = sorted({
                 reason for event in events
                 if (reason := safe(re.compile(r"[A-Za-z]{1,40}"), event.get("reason")))
@@ -101,8 +106,13 @@ def diagnostics(labels):
         })
         try:
             result = read_json("http://loki:3100/loki/api/v1/query_range?" + query)
+            if not isinstance(result, dict):
+                raise ValueError("invalid Loki response")
+            data = result.get("data", {})
+            if not isinstance(data, dict):
+                raise ValueError("invalid Loki data")
             samples = []
-            for series in result.get("data", {}).get("result", []):
+            for series in data.get("result", []):
                 for timestamp, line in series.get("values", []):
                     entry = json.loads(line)
                     trace_id = safe(TRACE, entry.get("trace_id"))
@@ -169,7 +179,7 @@ def notify(report):
         body={"chat_id": chat, "text": text, "link_preview_options": {"is_disabled": True}},
         timeout=5,
     )
-    if response.get("ok") is not True:
+    if not isinstance(response, dict) or response.get("ok") is not True:
         raise ValueError("Telegram delivery failed")
 
 

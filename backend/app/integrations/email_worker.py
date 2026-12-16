@@ -92,7 +92,10 @@ def deliver_one(client) -> bool:
     try:
         response = client.post(
             f"{settings.resend_api_base}/emails",
-            headers={"Authorization": f"Bearer {settings.resend_api_key}"},
+            headers={
+                "Authorization": f"Bearer {settings.resend_api_key}",
+                "User-Agent": "KezekAI-email/1.0",
+            },
             json={
                 "from": settings.resend_from,
                 "to": [row["email"]],

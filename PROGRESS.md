@@ -499,3 +499,17 @@ Agent Browser CLI 0.45.1, Chrome 159.0.8154.59.
 - Verification: python3 -B docs/agents/evidence/verify-skills.py — ALL CHECKS PASSED.
 - Remaining: grilling dependency, thematic skill coverage, Vercel wrapper provenance and runtime verification.
 - Evidence: docs/agents/SKILLS_INVENTORY.md and docs/agents/evidence/VERIFICATION.md.
+
+## 2026-12-16 — Issue #1: Thematic Skills Candidate Audit
+
+- Confirmed existing Playwright and Frontend Design coverage.
+- Identified candidates for all eight remaining thematic categories.
+- Recorded four upstream commit SHAs.
+- Estimated candidate footprint: 112 files, 473388 bytes.
+- Retrieved MIT license texts from three upstream repositories.
+- Documented outstanding Vercel license notice requirements.
+- Added docs/agents/SKILLS_CANDIDATE_AUDIT.md.
+- Existing verification remains: 19 external skills, 87 files,
+  and 10 documented usage records.
+- No new skills installed or external scripts executed.
+- Full review, approval, integration and usage verification remain pending.

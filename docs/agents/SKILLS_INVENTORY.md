@@ -195,3 +195,15 @@ gstack is excluded from the external skill count.
 - Verify remaining license and notice obligations.
 - Keep Issue #1 open until its acceptance criteria
   are satisfied.
+
+## Thematic Coverage Audit — 2026-12-16
+
+Eight additional external skill candidates have been identified
+for the remaining categories in Issue #1.
+
+See [External Skills Candidate Audit](SKILLS_CANDIDATE_AUDIT.md)
+for upstream revisions, estimated sizes, license findings,
+and integration limitations.
+
+The candidates are not installed and are excluded from
+the verified external skill count.

@@ -23,7 +23,11 @@ def record_change(db, booking, actor, kind):
         },
     )
 
-    if not settings.whatsapp_enabled and not settings.telegram_enabled:
+    if (
+        not settings.whatsapp_enabled
+        and not settings.telegram_enabled
+        and not settings.resend_enabled
+    ):
         return
     now = datetime.now(timezone.utc)
     recipients = set()
@@ -65,11 +69,23 @@ def record_change(db, booking, actor, kind):
             dict(id=uuid4(), event=event_id, uid=uid, kind=category, due=due),
         )
 
+    def enqueue_email(uid, category, due):
+        db.execute(
+            text("""
+            INSERT INTO email_deliveries (id,event_id,user_id,kind,due_at)
+            SELECT :id,:event,id,:kind,:due FROM users
+            WHERE id=:uid AND active=true AND email IS NOT NULL AND email <> ''
+        """),
+            dict(id=uuid4(), event=event_id, uid=uid, kind=category, due=due),
+        )
+
     channels = []
     if settings.whatsapp_enabled:
         channels.append((enqueue, settings.whatsapp_reminder_minutes))
     if settings.telegram_enabled:
         channels.append((enqueue_telegram, settings.telegram_reminder_minutes))
+    if settings.resend_enabled:
+        channels.append((enqueue_email, settings.email_reminder_minutes))
     for put, reminder_minutes in channels:
         for uid in recipients:
             put(uid, kind, now)

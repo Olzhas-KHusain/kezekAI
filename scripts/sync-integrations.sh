@@ -5,15 +5,16 @@
 # never passed as command-line arguments, so they do not appear in `ps`.
 set -euo pipefail
 
-namespace=${1:?usage: sync-integrations.sh <namespace> <env-file> <restart:0|1> <worker:0|1> <telegram-worker:0|1>}
+namespace=${1:?usage: sync-integrations.sh <namespace> <env-file> <restart:0|1> <worker:0|1> <telegram-worker:0|1> <email-worker:0|1>}
 env_file=${2:?missing env file}
 restart=${3:-0}
 worker=${4:-0}
 telegram_worker=${5:-0}
+email_worker=${6:-0}
 
 [[ $namespace =~ ^kezekai-(dev|prod)$ ]] || { echo "Unexpected namespace: $namespace" >&2; exit 1; }
 [[ -s $env_file ]] || { echo "Integration env file is empty" >&2; exit 1; }
-[[ $restart =~ ^[01]$ && $worker =~ ^[01]$ && $telegram_worker =~ ^[01]$ ]] || { echo "restart/worker flags must be 0 or 1" >&2; exit 1; }
+[[ $restart =~ ^[01]$ && $worker =~ ^[01]$ && $telegram_worker =~ ^[01]$ && $email_worker =~ ^[01]$ ]] || { echo "restart/worker flags must be 0 or 1" >&2; exit 1; }
 
 # Refuse anything that is not a plain KEY=value line.
 if grep -qvE '^[A-Z][A-Z0-9_]*=[^[:cntrl:]]+$' "$env_file"; then
@@ -45,4 +46,10 @@ fi
 if [[ $telegram_worker == 1 ]]; then
   "${kubectl[@]}" scale deployment/telegram-worker --replicas=1
   "${kubectl[@]}" rollout status deployment/telegram-worker --timeout=120s
+fi
+
+if [[ $email_worker == 1 ]]; then
+  "${kubectl[@]}" scale deployment/email-worker --replicas=1
+  "${kubectl[@]}" rollout restart deployment/email-worker
+  "${kubectl[@]}" rollout status deployment/email-worker --timeout=120s
 fi

@@ -1742,12 +1742,14 @@ components:
       required:
         - whatsapp
         - telegram
+        - email
         - payments
         - calendar
         - maps
       properties:
         whatsapp: {type: string, enum: [configured, not_configured]}
         telegram: {type: string, enum: [configured, not_configured]}
+        email: {type: string, enum: [configured, not_configured]}
         payments: {type: string, enum: [configured, not_configured]}
         calendar: {type: string, enum: [not_configured]}
         maps: {type: string, enum: [not_configured]}

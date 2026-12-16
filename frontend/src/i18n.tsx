@@ -135,6 +135,7 @@ const ru = {
   'employee.finish': 'Завершить',
 
   'notif.telegram': 'Уведомления Telegram',
+  'notif.language': 'Язык сообщений Telegram',
   'notif.notConnected': 'Telegram ещё не подключён.',
   'notif.enabled': 'Уведомления о записях включены.',
   'notif.telegramHint':
@@ -450,6 +451,7 @@ const kk: Record<Key, string> = {
   'employee.finish': 'Аяқтау',
 
   'notif.telegram': 'Telegram хабарламалары',
+  'notif.language': 'Telegram хабарламаларының тілі',
   'notif.notConnected': 'Telegram әлі қосылған жоқ.',
   'notif.enabled': 'Жазылулар туралы хабарламалар қосулы.',
   'notif.telegramHint':
@@ -763,6 +765,7 @@ const en: Record<Key, string> = {
   'employee.finish': 'Finish',
 
   'notif.telegram': 'Telegram notifications',
+  'notif.language': 'Telegram message language',
   'notif.notConnected': 'Telegram is not connected yet.',
   'notif.enabled': 'Booking notifications are on.',
   'notif.telegramHint':

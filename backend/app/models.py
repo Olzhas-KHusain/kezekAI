@@ -4,11 +4,14 @@ from uuid import UUID, uuid4
 
 from sqlalchemy import (
     JSON,
+    BigInteger,
     Boolean,
     CheckConstraint,
     DateTime,
     ForeignKey,
     Integer,
+    LargeBinary,
+    SmallInteger,
     String,
     Text,
     Time,
@@ -85,6 +88,12 @@ class Business(Base):
     timezone: Mapped[str] = mapped_column(String(80), default="Asia/Almaty")
     address: Mapped[str | None] = mapped_column(String(500), nullable=True)
     mode: Mapped[str | None] = mapped_column(String(20))
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    phone: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    instagram: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    telegram: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    whatsapp: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    website: Mapped[str | None] = mapped_column(String(300), nullable=True)
     published: Mapped[bool] = mapped_column(Boolean, default=False)
     opening_time: Mapped[time] = mapped_column(Time, default=time(9, 0))
     closing_time: Mapped[time] = mapped_column(Time, default=time(18, 0))
@@ -92,6 +101,19 @@ class Business(Base):
     payment_merchant_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     payment_secret_enc: Mapped[str | None] = mapped_column(Text, nullable=True)
     payment_test_mode: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class BusinessPhoto(Base):
+    __tablename__ = "business_photos"
+
+    business_id: Mapped[UUID] = mapped_column(
+        ForeignKey("businesses.id", ondelete="CASCADE"), primary_key=True
+    )
+    content_type: Mapped[str] = mapped_column(String(32))
+    data: Mapped[bytes] = mapped_column(LargeBinary)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=now_utc, onupdate=now_utc
+    )
 
 
 class Membership(Base):
@@ -359,6 +381,42 @@ class NotificationOutbox(Base):
     state: Mapped[str] = mapped_column(String(16), default="pending", index=True)
     attempts: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+
+
+class TelegramContact(Base):
+    __tablename__ = "telegram_contacts"
+
+    user_id: Mapped[UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    chat_id: Mapped[int | None] = mapped_column(BigInteger, unique=True, nullable=True)
+    link_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class TelegramDelivery(Base):
+    __tablename__ = "telegram_deliveries"
+    __table_args__ = (UniqueConstraint("event_id", "user_id", "kind"),)
+
+    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    event_id: Mapped[UUID] = mapped_column(
+        ForeignKey("booking_notice_events.id"), index=True
+    )
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    kind: Mapped[str] = mapped_column(String(32))
+    due_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    status: Mapped[str] = mapped_column(String(16), default="pending", index=True)
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    provider_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+
+
+class TelegramBotState(Base):
+    __tablename__ = "telegram_bot_state"
+
+    id: Mapped[int] = mapped_column(SmallInteger, primary_key=True)
+    update_offset: Mapped[int] = mapped_column(BigInteger, default=0)
 
 
 class IntegrationState(Base):

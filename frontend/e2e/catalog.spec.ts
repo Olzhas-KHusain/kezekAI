@@ -1,11 +1,22 @@
 import { test, expect } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 
+test('the first page is sign-in and the catalog is public at /catalog', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'С возвращением' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Найдите услугу рядом' })).toHaveCount(0)
+  await page.goto('/catalog')
+  await expect(page.getByRole('heading', { name: 'Найдите услугу рядом' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Войти' })).toHaveAttribute('href', '/')
+})
+
 test('unknown saved city falls back to the whole country', async ({ page }) => {
   await page.addInitScript(() =>
     localStorage.setItem('kezek-city-csv-v1', '999999'),
   )
-  await page.goto('/')
+  await page.goto('/catalog')
   await expect(page.getByRole('combobox').first()).toHaveValue('')
   await expect(page.getByRole('alert')).toHaveCount(0)
   await expect(
@@ -44,7 +55,7 @@ test('catalog is public and supports search and city selection at 360px', async 
   page,
 }) => {
   await page.setViewportSize({ width: 360, height: 800 })
-  await page.goto('/')
+  await page.goto('/catalog')
   await expect(
     page.getByRole('heading', { name: 'Найдите услугу рядом' }),
   ).toBeVisible()

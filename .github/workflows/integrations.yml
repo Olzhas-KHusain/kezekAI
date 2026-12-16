@@ -1,0 +1,133 @@
+name: Integrations secret
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Where to apply the Secret integrations
+        required: true
+        type: choice
+        default: prod
+        options: [prod, dev]
+      restart_api:
+        description: Restart the API so envFrom picks up the new values
+        required: true
+        type: boolean
+        default: true
+      start_whatsapp_worker:
+        description: Scale whatsapp-worker to 1 (only after Meta approves the template)
+        required: true
+        type: boolean
+        default: false
+      start_telegram_worker:
+        description: Scale telegram-worker to 1
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# Never run two secret syncs at once, and never cancel one halfway.
+concurrency:
+  group: kezekai-integrations
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Apply integrations Secret over SSH
+        env:
+          TARGET_ENV: ${{ inputs.environment }}
+          RESTART_API: ${{ inputs.restart_api }}
+          START_WORKER: ${{ inputs.start_whatsapp_worker }}
+          START_TELEGRAM_WORKER: ${{ inputs.start_telegram_worker }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          WHATSAPP_ACCESS_TOKEN: ${{ secrets.WHATSAPP_ACCESS_TOKEN }}
+          WHATSAPP_PHONE_ID: ${{ secrets.WHATSAPP_PHONE_ID }}
+          WHATSAPP_PHONE_NUMBER: ${{ secrets.WHATSAPP_PHONE_NUMBER }}
+          WHATSAPP_APP_SECRET: ${{ secrets.WHATSAPP_APP_SECRET }}
+          WHATSAPP_VERIFY_TOKEN: ${{ secrets.WHATSAPP_VERIFY_TOKEN }}
+          WHATSAPP_API_VERSION: ${{ secrets.WHATSAPP_API_VERSION }}
+          WHATSAPP_TEMPLATE: ${{ secrets.WHATSAPP_TEMPLATE }}
+          WHATSAPP_LANGUAGE: ${{ secrets.WHATSAPP_LANGUAGE }}
+          PAYMENTS_ENCRYPTION_KEY: ${{ secrets.PAYMENTS_ENCRYPTION_KEY }}
+          PUBLIC_API_URL: ${{ secrets.PUBLIC_API_URL }}
+          TWOGIS_API_KEY: ${{ secrets.TWOGIS_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_BOT_USERNAME: ${{ secrets.TELEGRAM_BOT_USERNAME }}
+        run: |
+          set -euo pipefail
+          case "$TARGET_ENV" in
+            dev|prod) ;;
+            *) echo "::error::Unknown environment: $TARGET_ENV"; exit 1 ;;
+          esac
+          RESTART=0
+          [[ $RESTART_API == true ]] && RESTART=1
+          WORKER=0
+          [[ $START_WORKER == true ]] && WORKER=1
+          TELEGRAM_WORKER=0
+          [[ $START_TELEGRAM_WORKER == true ]] && TELEGRAM_WORKER=1
+
+          [[ $SERVER_HOST =~ ^[A-Za-z0-9][A-Za-z0-9.-]*$ ]]
+          [[ $SSH_USER =~ ^[a-z_][a-z0-9_-]*$ ]]
+          [[ -n $SSH_PRIVATE_KEY && -n $SSH_KNOWN_HOSTS ]]
+          [[ $TARGET_ENV == dev || $TARGET_ENV == prod ]]
+
+          umask 077
+          work=$(mktemp -d)
+          payload="$work/integrations.env"
+          ssh_dir="$work/ssh"
+          mkdir -p "$ssh_dir"
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$ssh_dir/key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          remote="/tmp/kezekai-integrations-$$.env"
+          ssh_opts=(-i "$ssh_dir/key" -o BatchMode=yes -o IdentitiesOnly=yes
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$ssh_dir/known_hosts"
+            -o ConnectTimeout=15 -o ServerAliveInterval=30 -o ServerAliveCountMax=3)
+
+          cleanup() {
+            ssh -T "${ssh_opts[@]}" "$SSH_USER@$SERVER_HOST" "rm -f '$remote'" > /dev/null 2>&1 || true
+            rm -rf "$work"
+          }
+          trap cleanup EXIT
+
+          # Only non-empty values are written; the file never reaches git or a log.
+          add() {
+            local key=$1 value=${2:-}
+            [[ -z $value ]] && return 0
+            [[ $value == *$'\n'* ]] && { echo "::error::$key must be a single line"; exit 1; }
+            printf '%s=%s\n' "$key" "$value" >> "$payload"
+          }
+          add WHATSAPP_ACCESS_TOKEN "${WHATSAPP_ACCESS_TOKEN:-}"
+          add WHATSAPP_PHONE_ID "${WHATSAPP_PHONE_ID:-}"
+          add WHATSAPP_PHONE_NUMBER "${WHATSAPP_PHONE_NUMBER:-}"
+          add WHATSAPP_APP_SECRET "${WHATSAPP_APP_SECRET:-}"
+          add WHATSAPP_VERIFY_TOKEN "${WHATSAPP_VERIFY_TOKEN:-}"
+          add WHATSAPP_API_VERSION "${WHATSAPP_API_VERSION:-}"
+          add WHATSAPP_TEMPLATE "${WHATSAPP_TEMPLATE:-}"
+          add WHATSAPP_LANGUAGE "${WHATSAPP_LANGUAGE:-}"
+          add PAYMENTS_ENCRYPTION_KEY "${PAYMENTS_ENCRYPTION_KEY:-}"
+          add PUBLIC_API_URL "${PUBLIC_API_URL:-}"
+          add TWOGIS_API_KEY "${TWOGIS_API_KEY:-}"
+          add TELEGRAM_BOT_TOKEN "${TELEGRAM_BOT_TOKEN:-}"
+          add TELEGRAM_BOT_USERNAME "${TELEGRAM_BOT_USERNAME:-}"
+
+          if [[ ! -s $payload ]]; then
+            echo "::error::No integration secrets are configured for the $TARGET_ENV environment"
+            exit 1
+          fi
+          echo "Prepared $(wc -l < "$payload") secret keys for $TARGET_ENV"
+
+          scp -q "${ssh_opts[@]}" "$payload" "$SSH_USER@$SERVER_HOST:$remote"
+          ssh -T "${ssh_opts[@]}" "$SSH_USER@$SERVER_HOST" \
+            bash -s -- "kezekai-$TARGET_ENV" "$remote" "$RESTART" "$WORKER" "$TELEGRAM_WORKER" \
+            < scripts/sync-integrations.sh

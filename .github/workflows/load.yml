@@ -1,0 +1,70 @@
+name: Load tests (dev)
+on:
+  workflow_dispatch:
+    inputs:
+      scenario:
+        description: k6 scenario to run against dev
+        required: true
+        type: choice
+        default: smoke
+        options: [smoke, load, stress, spike, soak, ratelimit]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kezekai-load
+  cancel-in-progress: false
+
+env:
+  # Load tests never target production. The guard step enforces this.
+  BASE_URL: https://dev.kezekai.kz
+  K6_VERSION: 0.54.0
+
+jobs:
+  k6:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Guard target
+        env:
+          SCENARIO: ${{ inputs.scenario }}
+        run: |
+          set -eu
+          case "$BASE_URL" in
+            https://dev.kezekai.kz) ;;
+            *) echo "::error::Load tests may target only https://dev.kezekai.kz"; exit 1 ;;
+          esac
+          case "$SCENARIO" in
+            smoke|load|stress|spike|soak|ratelimit) ;;
+            *) echo "::error::Unknown scenario: $SCENARIO"; exit 1 ;;
+          esac
+      - name: Run ${{ inputs.scenario }}
+        env:
+          SCENARIO: ${{ inputs.scenario }}
+        run: |
+          set -eu
+          mkdir -p load/results
+          # These scenarios probe the edge limiter on purpose; 429 is expected there.
+          case "$SCENARIO" in
+            stress|spike|ratelimit) export ALLOW_429=1 ;;
+            *) export ALLOW_429=0 ;;
+          esac
+          docker run --rm -i \
+            --user "$(id -u):$(id -g)" \
+            -e BASE_URL \
+            -e ALLOW_429 \
+            -e SOAK_DURATION=30m \
+            -v "$PWD/load:/load" \
+            "grafana/k6:${K6_VERSION}" \
+            run --summary-export="/load/results/${SCENARIO}.json" "/load/${SCENARIO}.js"
+      - name: Upload k6 summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: k6-${{ inputs.scenario }}-${{ github.run_id }}
+          path: load/results/
+          if-no-files-found: warn

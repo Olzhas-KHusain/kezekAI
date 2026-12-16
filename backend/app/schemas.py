@@ -1,5 +1,6 @@
 from datetime import datetime, time
 from typing import Literal
+from urllib.parse import urlparse
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
@@ -113,6 +114,12 @@ class HoursInput(Input):
     employee_hours: list[EmployeeHoursEntry]
 
 
+class BusinessHoursView(BaseModel):
+    weekday: int
+    opens_at: time
+    closes_at: time
+
+
 class PublicBusinessView(BaseModel):
     mode: str
     id: UUID
@@ -120,7 +127,20 @@ class PublicBusinessView(BaseModel):
     slug: str
     timezone: str
     address: str | None
+    description: str | None
+    phone: str | None
+    instagram: str | None
+    telegram: str | None
+    whatsapp: str | None
+    website: str | None
+    photo_url: str | None
+    hours: list[BusinessHoursView]
     services: list[ServiceView]
+
+
+class PhotoInput(Input):
+    content_type: Literal["image/jpeg", "image/png", "image/webp"]
+    data: str = Field(min_length=1, max_length=4_000_000)
 
 
 class BookingInput(Input):
@@ -244,3 +264,30 @@ class OwnerInput(RegisterInput, Location):
 
 class BusinessInput(Location):
     name: str = Field(min_length=1, max_length=160)
+    description: str | None = Field(default=None, max_length=2000)
+    phone: str | None = Field(default=None, max_length=40, pattern=r"^\+?[0-9][0-9 ()\-]{4,39}$")
+    instagram: str | None = Field(default=None, max_length=300)
+    telegram: str | None = Field(default=None, max_length=300)
+    whatsapp: str | None = Field(default=None, max_length=300)
+    website: str | None = Field(default=None, max_length=300)
+
+    @field_validator("description", "phone", "instagram", "telegram", "whatsapp", "website", mode="before")
+    @classmethod
+    def blank_to_none(cls, value):
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
+
+    @field_validator("instagram", "telegram", "whatsapp", "website")
+    @classmethod
+    def check_link(cls, value):
+        if value is None:
+            return value
+        parsed = urlparse(value)
+        if (
+            parsed.scheme not in ("http", "https")
+            or not parsed.netloc
+            or any(ch.isspace() for ch in value)
+        ):
+            raise ValueError("Укажите ссылку, начинающуюся с http:// или https://")
+        return value

@@ -3,6 +3,7 @@ import { Plus } from 'lucide-react'
 import { api, issue, type Service, type S, type Hours } from '../../api'
 import { Empty, ErrorBox } from '../../components/Common'
 import { Schedule } from '../onboarding/Setup'
+import { useI18n } from '../../i18n'
 
 type Props = { services: Service[]; hours: S['Hours']; team: S['TeamMember'][]; refresh: () => void }
 function Editor({
@@ -11,6 +12,7 @@ function Editor({
   hours,
   close,
 }: Props & { member?: S['TeamMember']; close: (saved: boolean) => void }) {
+  const { t } = useI18n()
   const [shifts, set] = useState<Hours[]>(
     member ? hours.employee_hours.filter((x) => x.employee_user_id === member.id) : hours.business_hours,
   )
@@ -51,19 +53,19 @@ function Editor({
   }
   return (
     <form onSubmit={save} className="card stack">
-      <h3>{member?.name || 'Новый сотрудник'}</h3>
+      <h3>{member?.name || t('team.newTitle')}</h3>
       {!member && !created && (
         <>
           <label>
-            Имя сотрудника
+            {t('team.name')}
             <input name="name" maxLength={160} required />
           </label>
           <label>
-            Почта сотрудника
+            {t('team.email')}
             <input name="email" type="email" required />
           </label>
           <label>
-            Временный пароль
+            {t('team.tempPassword')}
             <input
               type="password"
               name="password"
@@ -71,13 +73,13 @@ function Editor({
               minLength={8}
               maxLength={256}
               required
-              placeholder="Не менее 8 символов"
+              placeholder={t('auth.passwordNew')}
             />
           </label>
         </>
       )}
       <fieldset>
-        <legend>Выполняет услуги</legend>
+        <legend>{t('team.servicesLegend')}</legend>
         {services.map((s) => (
           <label key={s.id} className="tick">
             <input
@@ -90,20 +92,21 @@ function Editor({
           </label>
         ))}
       </fieldset>
-      <h3>График сотрудника</h3>
+      <h3>{t('team.schedule')}</h3>
       <Schedule value={shifts} change={set} />
       <ErrorBox error={error} />
-      {created && <p>Аккаунт создан. Проверьте и сохраните график.</p>}
+      {created && <p>{t('team.created')}</p>}
       <div className="row">
-        <button disabled={busy}>Сохранить сотрудника</button>
+        <button disabled={busy}>{t('team.save')}</button>
         <button className="link" type="button" onClick={() => close(true)}>
-          Отмена
+          {t('common.cancel')}
         </button>
       </div>
     </form>
   )
 }
 export function Team(props: Props) {
+  const { t } = useI18n()
   const [edit, set] = useState<S['TeamMember'] | 'new'>()
   if (edit)
     return (
@@ -121,15 +124,11 @@ export function Team(props: Props) {
       <div>
         <button disabled={!props.services.length} onClick={() => set('new')}>
           <Plus size={17} />
-          Добавить сотрудника
+          {t('team.add')}
         </button>
       </div>
       {props.team.length === 0 && (
-        <Empty>
-          {props.services.length
-            ? 'Добавьте сотрудника и укажите его рабочие часы'
-            : 'Сначала создайте услугу'}
-        </Empty>
+        <Empty>{props.services.length ? t('team.emptyAdd') : t('team.emptyNoServices')}</Empty>
       )}
       {props.team.map((m) => (
         <article className="card spread" key={m.id}>
@@ -140,11 +139,11 @@ export function Team(props: Props) {
               {props.services
                 .filter((s) => m.service_ids.includes(s.id))
                 .map((s) => s.name)
-                .join(' · ') || 'Нет назначенных услуг'}
+                .join(' · ') || t('team.noServices')}
             </p>
           </div>
           <button className="soft" onClick={() => set(m)}>
-            Услуги и график
+            {t('team.servicesAndSchedule')}
           </button>
         </article>
       ))}

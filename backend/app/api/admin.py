@@ -7,15 +7,18 @@ from app import payments
 from app import workflow as flow
 from app.api.deps import get_admin_business
 from app.catalog import save_service
+from app.company import decode_photo, photo_response
 from app.config import settings
 from app.db import get_db
 from app.models import (
     Booking,
     BusinessHours,
+    BusinessPhoto,
     EmployeeHours,
     Membership,
     Service,
     User,
+    now_utc,
 )
 from app.onboarding import profile, validate_hours
 from app.payments import expire_overdue
@@ -26,6 +29,7 @@ from app.schemas import (
     EmployeeInput,
     HoursInput,
     PaymentSettingsInput,
+    PhotoInput,
     PaymentSettingsView,
     QualificationInput,
     ServiceInput,
@@ -41,7 +45,7 @@ router = APIRouter()
 def admin_business(user: User = Depends(current_user), db: Session = Depends(get_db)):
     business = get_admin_business(db, user)
     business_membership(db, user, business.id, "admin")
-    return profile(business)
+    return profile(business, db.get(BusinessPhoto, business.id))
 
 
 @router.put("/admin/business")
@@ -52,8 +56,52 @@ def update_profile(
     business.name = payload.name
     business.address = payload.address if payload.mode == "at_business" else None
     business.mode = payload.mode
+    business.description = payload.description
+    business.phone = payload.phone
+    business.instagram = payload.instagram
+    business.telegram = payload.telegram
+    business.whatsapp = payload.whatsapp
+    business.website = payload.website
     db.commit()
-    return profile(business)
+    return profile(business, db.get(BusinessPhoto, business.id))
+
+
+@router.post("/admin/business/photo")
+def upload_photo(
+    payload: PhotoInput, user: User = Depends(current_user), db: Session = Depends(get_db)
+):
+    business = get_admin_business(db, user)
+    business_membership(db, user, business.id, "admin")
+    raw, content_type = decode_photo(payload)
+    photo = db.get(BusinessPhoto, business.id)
+    if photo:
+        photo.data = raw
+        photo.content_type = content_type
+        photo.updated_at = now_utc()
+    else:
+        photo = BusinessPhoto(business_id=business.id, content_type=content_type, data=raw)
+        db.add(photo)
+    db.commit()
+    db.refresh(photo)
+    return profile(business, photo)
+
+
+@router.get("/admin/business/photo")
+def admin_photo(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    business = get_admin_business(db, user)
+    business_membership(db, user, business.id, "admin")
+    return photo_response(db.get(BusinessPhoto, business.id))
+
+
+@router.delete("/admin/business/photo")
+def delete_photo(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    business = get_admin_business(db, user)
+    business_membership(db, user, business.id, "admin")
+    photo = db.get(BusinessPhoto, business.id)
+    if photo:
+        db.delete(photo)
+        db.commit()
+    return profile(business, None)
 
 
 @router.get("/admin/bookings", response_model=list[BookingView])
@@ -179,7 +227,7 @@ def qualifications(
 def publish_business(user: User = Depends(current_user), db: Session = Depends(get_db)):
     business = get_admin_business(db, user)
     publish(db, business)
-    return profile(business)
+    return profile(business, db.get(BusinessPhoto, business.id))
 
 
 @router.get("/admin/hours")
@@ -283,6 +331,7 @@ def integrations(user: User = Depends(current_user), db: Session = Depends(get_d
     business = get_admin_business(db, user)
     return dict(
         whatsapp="configured" if settings.whatsapp_enabled else "not_configured",
+        telegram="configured" if settings.telegram_enabled else "not_configured",
         payments=(
             "configured"
             if settings.payments_ready and payments.configured(business)

@@ -5,7 +5,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api import admin, auth, bookings, employee, public, whatsapp
+from app.api import admin, auth, bookings, employee, public, telegram, whatsapp
 from app.api import payments as payments_api
 from app.config import settings
 from app.db import engine, initialize_database
@@ -26,7 +26,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=[settings.web_origin],
     allow_credentials=True,
-    allow_methods=["GET", "POST", "PUT", "PATCH", "OPTIONS"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "Idempotency-Key"],
     expose_headers=["X-Trace-Id"],
 )
@@ -40,6 +40,7 @@ def health():
 app.include_router(discovery_router, prefix=API_PREFIX)
 app.include_router(whatsapp.webhook)
 app.include_router(whatsapp.router, prefix=API_PREFIX)
+app.include_router(telegram.router, prefix=API_PREFIX)
 app.include_router(auth.router, prefix=API_PREFIX)
 app.include_router(public.router, prefix=API_PREFIX)
 app.include_router(bookings.router, prefix=API_PREFIX)
@@ -64,7 +65,8 @@ async def protect_session(request: Request, call_next):
     ) not in (None, settings.web_origin):
         return JSONResponse({"detail": "Источник запроса запрещён"}, status_code=403)
     response = await call_next(request)
-    response.headers["Cache-Control"] = "no-store"
+    if "cache-control" not in response.headers:
+        response.headers["Cache-Control"] = "no-store"
     return response
 
 

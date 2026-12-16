@@ -1,15 +1,160 @@
 # Project Progress
 
-- **Last updated:** 2026-12-15 (Asia/Almaty)
-- **Active issue:** [#43 — аудит каталога](https://github.com/Olzhas-KHusain/kezekAI/issues/43)
-- **Working branch:** `fix/catalog-audit-43`
+- **Last updated:** 2026-12-16 (Asia/Almaty)
+- **Active issue:** [#89 — Telegram-воркер в prod и dev](https://github.com/Olzhas-KHusain/kezekAI/issues/89)
+- **Working branch:** `main`
 - **Deadline:** 2026-12-17 23:59 Asia/Almaty (UTC+5)
+
+## 16 декабря 2026 — ретроспективный формальный gstack CEO Review ([Issue #10](https://github.com/Olzhas-KHusain/kezekAI/issues/10))
+
+- Выполнен ретроспективный формальный `plan-ceo-review` через Codex CLI с использованием gstack v1.110.3.0 в режиме HOLD SCOPE.
+- Проверенная ревизия проекта: `9309667`.
+- Пройдены все 11 формальных секций CEO Review. Reality Check — 15/15, Final Exit Gate — 5/5.
+- Итоговый статус сессии: `DONE_WITH_CONCERNS`. Статус обзора: `ISSUES OPEN`.
+- Сохранены [полный отчёт и артефакты выполнения](docs/product/gstack-retrospective/ceo-review/README.md), включая Review Log, Decision Log, Learnings Log и Execution Timeline.
+- Обновлены [Idea Validation](docs/product/idea-validation.md) и [история запусков gstack](docs/product/gstack-run.md). Исторические отчёты сохранены.
+- Ограничения: Outside Voice недоступен из-за отсутствия Claude Code; Brain Cache завершился с `refreshed=0 failed=7`. Критический пробел E13 и пять продуктовых предпосылок H1–H5 остаются открытыми.
+- Ретроспективный запуск устраняет пробел отсутствующих формальных секций CEO Review, но не подтверждает выполнение обзора до начала разработки.
+- Изменения относятся только к документации и доказательствам выполнения обзора. Backend, frontend и инфраструктура не изменялись.
+- Рыночная валидация, интервью и подтверждение willingness to pay остаются открытыми. Issue #10 не закрывается до выполнения оставшихся критериев.
+
+
+## 16 декабря 2026 — перевод категорий услуг ([Issue #97](https://github.com/Olzhas-KHusain/kezekAI/issues/97))
+
+Названия категорий услуг теперь переводятся вместе с языком интерфейса. Добавлен `frontend/src/categories.ts`: переводы на ru/kk/en для десяти категорий из `backend/app/discovery.py` (`CATEGORY_NAMES`) и функция `categoryName`. В каталоге и в форме владельца «Город и категории в общем каталоге» список категорий показывается на выбранном языке; если ID категории неизвестен, остаётся название с сервера. Значения, которые отправляются в API (`beauty`, `health` и другие), не изменились. Бэкенд и API не менялись.
+
+Скилл `verification-before-completion` применён для проверок до отчёта. Проверки: `npm --prefix frontend run typecheck`, `npm --prefix frontend run build`, `git diff --check` — успешно. Playwright с подставным API на собранной сборке проверил список категорий в каталоге на ru/kk/en: все 10 названий переводятся, на русском остались прежними. Живой API и форма владельца в браузере не проверялись (форма использует ту же функцию `categoryName`).
+
+## 16 декабря 2026 — перевод городов и областей ([Issue #95](https://github.com/Olzhas-KHusain/kezekAI/issues/95))
+
+Названия городов и областей теперь переводятся вместе с языком интерфейса. Добавлен `frontend/src/geo.ts`: словари казахских и английских названий для всех 90 городов и 18 регионов справочника `kz_cities.csv` (города сопоставлены по `id`), функции `cityName`, `regionName` и `cityMatches`. В каталоге переведены список городов, выбранный город, подсказка геолокации и город в карточке услуги; то же в форме владельца «Город и категории в общем каталоге». Поиск города ищет по русскому, казахскому и английскому названию, а также по области на всех трёх языках. На русском названия не изменились. Бэкенд и API не менялись.
+
+Скилл `verification-before-completion` применён для проверок до отчёта. Проверки: `npm --prefix frontend run typecheck`, `npm --prefix frontend run build`, `git diff --check` — успешно; скрипт сверил, что в `geo.ts` есть все 90 ID городов и все 18 регионов из `cities.json`. Playwright с подставным API на собранной сборке проверил каталог на ru/kk/en: список городов с областями, город в карточке и поиск по «Almaty» и «Өскемен» находят нужный город на каждом языке; снимок на казахском осмотрен. Живой API не проверялся.
+
+## 16 декабря 2026 — профиль компании для клиентов ([Issue #92](https://github.com/Olzhas-KHusain/kezekAI/issues/92))
+
+Компания получила публичную страницу `/company/{slug}` без входа: фото профиля, название, описание, адрес (или «Выезд к вам»), телефон, ссылки на Instagram, Telegram, WhatsApp и сайт, часы работы и список услуг с ценой и кнопкой «Записаться». Ссылки на профиль добавлены в карточку каталога и на страницу записи. Владелец заполняет описание, телефон и ссылки в кабинете на вкладке «Бизнес», загружает фото (JPEG, PNG или WebP до 2 МБ) и может его удалить.
+
+Бэкенд: в `businesses` добавлены `description`, `phone`, `instagram`, `telegram`, `whatsapp`, `website`; фото хранится в таблице `business_photos` (bytea, тип и время обновления), миграция `013_company_profile`. Публичный `GET /public/businesses/{slug}` отдаёт новые поля и часы работы; фото отдаётся по `GET /public/businesses/{slug}/photo` (и `/admin/business/photo` для предпросмотра владельца), загрузка — `POST /admin/business/photo` в base64, удаление — `DELETE /admin/business/photo`. Ссылки проверяются на `http(s)://`, телефон — по шаблону, файл — по сигнатуре и размеру; повторная загрузка заменяет фото. Обновлены `openapi.yaml` и типы фронтенда, в CORS добавлен `DELETE`, а middleware не затирает `Cache-Control` фото. Переводы новых строк — ru/kk/en.
+
+Скиллы: `tdd` — сначала тесты API в `backend/tests/test_company_profile.py`, затем реализация; `frontend-design` — вёрстка страницы компании в фирменных цветах и в тёмной теме; `verification-before-completion` — проверки до отчёта. Проверки: `docker compose -p kezekai-cp run --rm --no-deps -T api sh -c 'TEST_DATABASE_URL="${DATABASE_URL}_test" python -m pytest -q'` — 85 passed (2 warnings); `npm --prefix frontend run typecheck`, `npm --prefix frontend run build`, `git diff --check` — успешно. Playwright с подставным API на собранном `dist` проверил страницу компании и форму владельца в светлой и тёмной теме на 1280 и 390 px, загрузку фото и сообщение «Фото сохранено»; снимки осмотрены. На живом API и в реальном кабинете не проверялось.
+
+## 16 декабря 2026 — Telegram-воркер включён в prod ([Issue #89](https://github.com/Olzhas-KHusain/kezekAI/issues/89))
+
+Воркер уведомлений Telegram в prod был выключен: `replicas: 0` в `k8s/base/app.yaml`, поэтому процесса, который читает бота и отправляет сообщения, на проде не было. В dev воркер работал только благодаря ручному `kubectl scale`; манифест продолжал говорить `0`, а деплой после #63 применяет рендеренный overlay — следующий деплой тихо вернул бы dev в ноль. При этом `telegram_enabled` включён в обоих окружениях, то есть `notices.py` уже ставит доставки в очередь: на проде они копились бы в `pending` без отправки.
+
+Изменено: overlay `k8s/prod` поднимает `telegram-worker` до одной реплики, overlay `k8s/dev` опускает его до нуля явно, с комментарием. Причина: токен бота один на оба окружения, а Telegram разрешает только один `getUpdates` на токен — второй поллер получает `409 Conflict` и обновления случайно распределяются между окружениями. Воркер теперь печатает `409 Conflict` в лог вместо тихого `return 0`, чтобы такая ошибка была видна. `k8s/README.md` больше не предлагает ручной `scale` для Telegram.
+
+Скилл `verification-before-completion` применён для проверок до отчёта. Проверки: `kubectl kustomize k8s/prod` даёт `telegram-worker` с `replicas: 1`, `kubectl kustomize k8s/dev` — с `replicas: 0`; backend pytest — 79 passed; `tests/test_telegram.py` — 9 passed, код возврата 0.
+
+Ограничение: отдельного бота для dev нет, поэтому dev-поллинг выключен намеренно. Для его включения нужен второй токен от @BotFather и отдельное значение `TELEGRAM_BOT_TOKEN` в Secret `integrations` окружения dev.
+
+## 16 декабря 2026 — тёмная тема сайта ([Issue #87](https://github.com/Olzhas-KHusain/kezekAI/issues/87))
+
+Сайт получил тёмную тему. Добавлен `frontend/src/theme.tsx`: `ThemeProvider`, хук `useTheme` и `initTheme`; выбор хранится в `localStorage` (`kezekai-theme`), без сохранённого выбора берётся тема системы (`prefers-color-scheme`). Атрибут `data-theme` на `<html>` включает тёмные значения цветовых переменных в `frontend/src/styles.css`; заодно все жёстко заданные цвета вынесены в переменные, `color-scheme` и `meta theme-color` меняются вместе с темой. Переключатель `ThemeSwitch` (луна/солнце) стоит рядом с переключателем языка в шапке, на экране входа и в мастере настройки; подпись переведена на ru/kk/en (ключ `theme.toggle`).
+
+Скиллы: `frontend-design` — для палитры тёмной темы на основе фирменных цветов `#103c34`/`#d7f889` и компактной кнопки-переключателя; `verification-before-completion` — проверки до отчёта. Проверки: `npm --prefix frontend run typecheck`, `npm --prefix frontend run build`, `git diff --check` прошли. Playwright с подставным API на собранном `dist` проверил переключение темы на экране входа, в каталоге и в кабинете владельца, `data-theme`, `aria-pressed`, `meta theme-color`, сохранение после перезагрузки и тему системы в новом контексте; снимки экрана на 1280 и 390 px в обеих темах осмотрены. Вход в реальный кабинет и формы с живым API не проверялись.
+
+## 16 декабря 2026 — три языка интерфейса ([Issue #84](https://github.com/Olzhas-KHusain/kezekAI/issues/84))
+
+Сайт теперь работает на русском, казахском и английском языках. Добавлен `frontend/src/i18n.tsx`: словарь `ru/kk/en`, контекст `I18nProvider` и хук `useI18n`, выбор языка хранится в `localStorage` (`kezekai-lang`), по умолчанию русский. Переключатель `LangSwitch` стоит в шапке сайта, на экране входа и в шапке мастера настройки бизнеса. Переведены все экраны: вход и регистрация, мастер настройки, кабинет владельца (календарь, записи, услуги, команда, оплата, бизнес), каталог, публичная запись, «Мои записи», задания сотрудника, уведомления и симулятор оплаты. Даты, суммы и подписи статусов форматируются по выбранному языку, атрибут `lang` и заголовок страницы меняются вместе с языком. Вкладки кабинета переведены на ключи вместо русских строк. Ошибки, которые приходят с API, по-прежнему показываются на языке сервера (русский).
+
+Скиллы: `writing-plans` применён для структуры файлов перевода и порядка правок; `frontend-design` — для компактного переключателя языка, который помещается в шапку на мобильном. Проверка: `npm --prefix frontend run typecheck`, `npm --prefix frontend run build` и `git diff --check` прошли. Playwright с подставным API проверил переключение ru → kk → en, атрибут `lang` и сохранение языка после перезагрузки; снимки экрана входа и шапки каталога на 1280 и 390 px осмотрены. Вход в реальный кабинет и формы с живым API не проверялись.
+
+## 16 декабря 2026 — новый логотип сайта ([Issue #82](https://github.com/Olzhas-KHusain/kezekAI/issues/82))
+
+Владелец предложил свой вариант знака: буква «K» из стрелок часов с циферблатом. Старый знак заменён везде на сайте. Присланное изображение приведено к палитре сайта (`#103c34` фон, `#d7f889` знак), обрезано по знаку и получило скруглённые углы. Добавлены `frontend/public/logo.png` (512×512) и `frontend/public/favicon.png` (64×64); удалены старые `logo.svg` и `favicon.svg`. `Brand` в `Common.tsx` теперь показывает `<img src="/logo.png">`, стили старого знака (`.mark-tile`, `.mark-k`, `.mark-arm` и их переопределения в `.welcome`) удалены из `styles.css`. В `index.html` обновлены favicon и apple-touch-icon. Скилл `frontend-design` применён для проверки вида знака в размере логотипа и favicon. Проверка: `npm --prefix frontend run typecheck`, `npm --prefix frontend run build` и `git diff --check` прошли; готовые `logo.png` и `favicon.png` осмотрены.
+
+## 16 декабря 2026 — AI-Assisted Idea Validation (gstack) · Issue #10
+
+- Подготовлен итоговый документ [Idea Validation](docs/product/idea-validation.md) в рамках требования курса 1.2 AI-Assisted Product Validation (gstack).
+- Объединены доказательства установки gstack v1.110.3.0 и выполнения четырёх обзоров через Codex CLI: office-hours, CEO review, design review и engineering review. История запуска — в [gstack-run.md](docs/product/gstack-run.md), актуальные отчёты — в [gstack-v2](docs/product/gstack-v2/).
+- Зафиксированы продуктовая гипотеза, предполагаемый ICP, основной пользовательский сценарий, ограничения MVP и решения по сокращению scope.
+- Добавлены ссылки на [анализ конкурентов](docs/product/competitor-analysis.md), [unit economics](docs/product/unit-economics.md), [Mom Test](docs/product/cusdev-script.md), [журнал интервью](docs/product/cusdev-log.md) и [четыре цикла итераций](docs/product/iterations.md).
+- Технические доказательства самостоятельной продуктовой логики: серверная валидация бронирований, PostgreSQL, RBAC, управление статусами, расчёт стоимости и предотвращение конфликтов. См. [QA V2](docs/qa/v2.md).
+- Зафиксированы критерии Kill/Pivot и ограничения имеющихся доказательств. Обратная связь владельца продукта не считается внешней валидацией спроса.
+- Ограничения: 15 интервью, подтверждение спроса и willingness to pay не доказаны. Полное соблюдение формального протокола gstack и требования о валидации до разработки не подтверждено.
+- Документация подготовлена в ветке `10-idea-validation-gstack`, коммит `8ad032b`. Изменения не затрагивают backend, frontend и инфраструктуру.
+- Статус: обзоры и итоговая документация подготовлены; рыночная валидация остаётся открытой. [Issue #10](https://github.com/Olzhas-KHusain/kezekAI/issues/10) остаётся открытым до выполнения оставшихся критериев.
+  
+
+## 15 декабря 2026 — логотип сайта
+
+Владелец попросил придумать нормальный логотип для сайта. Сделан знак: тёмно-зелёная плитка `#103c34` с лаймовым знаком «K», у которого верхний и нижний лучи расходятся как стрелки часов; знак отсылает к букве названия и ко времени записи. Знак работает в шапке, на экране входа, в мобильной версии и как `favicon.svg`. Добавлены `frontend/public/logo.svg` и `frontend/public/favicon.svg`, `Brand` в `Common.tsx` переведён на встроенный SVG, стили в `styles.css` обновлены. Скилл `frontend-design` применён для выбора знака и проверки вида; `web-design-guidelines` прочитан, аудит UI не требовался. Проверка: `npm --prefix frontend run typecheck` и `build` прошли; знак осмотрен на скриншоте в размерах 160 и 32 px.
+
+## 15 декабря 2026 — Telegram как основной канал уведомлений (#70)
+
+Владелец согласовал 15.12.2026: Telegram становится основным каналом уведомлений, адаптер WhatsApp остаётся необязательным. Причина: одобрение шаблонов и бизнес-проверка Meta могут занять дни. План: `docs/plans/telegram-notifications.md`.
+
+Реализовано: миграция `012_telegram_notifications` (таблицы `telegram_contacts`, `telegram_deliveries`, `telegram_bot_state`), API `GET/POST /api/v1/notifications/telegram`, `/link`, `/unsubscribe`, постановка доставок в очередь в `notices.py`, worker `backend/app/integrations/telegram_worker.py` на long polling `getUpdates` с командами `/start <код>` и `/stop`, повторами и обработкой 429/403/сетевых ошибок, блок «Уведомления Telegram» в кабинете, worker в Compose и k3s (0 реплик), секреты `TELEGRAM_BOT_TOKEN` и `TELEGRAM_BOT_USERNAME` в workflow интеграций. Шаблоны не требуются, публичный webhook не нужен.
+
+Проверка: `npm --prefix frontend run typegen`, `typecheck`, `build` прошли; backend pytest — 78 passed; `bash -n scripts/sync-integrations.sh`, `docker compose config --quiet`, `git diff --check` прошли. Живая проверка с ботом @kezekAI_bot на локальном стенде прошла: владелец подключил Telegram, нажал «Старт» и подтвердил доставку.
+
+## 15 декабря 2026 — вход на главной и навигация
+
+Владелец попросил вернуть вход на главной странице, как в первой версии, и проверить навигацию. Главная `/` теперь показывает форму входа для гостя; после входа там открывается каталог. Публичный каталог доступен по `/catalog`. Шапка собрана в одном месте (`Workspace.tsx`): для гостя — «Войти» и «Добавить бизнес», для пользователя — «Каталог», имя, «Мои записи» у владельца и «Выйти». У каталога больше нет отдельной шапки без выхода из аккаунта. Кнопка «Найти» выровнена по нижнему краю строки поиска (`.search-row`). Обновлены `SPEC.md`, `README.md`, `docs/deployment/catalog.md` и e2e-тест каталога. Проверка: `npm --prefix frontend run typecheck` и `npm --prefix frontend run build` прошли. Ветка `fix/login-first-navigation`, на сервер не выложено, e2e не запускался.
+
+## 15 декабря 2026 — живой 2GIS и выкладка манифестов
+
+Получен рабочий ключ 2GIS, значение хранится только в Secret `integrations` (prod и dev) и в GitHub Environment secrets `prod`/`dev` как `TWOGIS_API_KEY`; в репозиторий и логи не попадает.
+
+С ключом выяснились три проблемы:
+
+1. `locale=ru` провайдер отклоняет с `400 Can not deserialize ru as locale`. Введён `TWOGIS_LOCALE`, по умолчанию `ru_KZ`; ключ региона KZ отвечает `403` на `ru_RU`. [#58](https://github.com/Olzhas-KHusain/kezekAI/issues/58), PR #59.
+2. Ответ 2GIS кладёт элементы в `result.items`, а код читал их из корня — `city_id` всегда был `null`. Тест повторял ту же ошибку в фикстуре. [#60](https://github.com/Olzhas-KHusain/kezekAI/issues/60), PR #61.
+3. `deploy-k3s.sh` патчил только образ, поэтому манифесты не применялись: у `api` не было `secretRef integrations`, а `whatsapp-worker` отсутствовал. Теперь CI рендерит overlay, подставляет digest, применяет манифесты после бэкапа и до патча образа. [#62](https://github.com/Olzhas-KHusain/kezekAI/issues/62), PR #63.
+
+Живая проверка после выкладки: `https://api.kezekai.kz/api/v1/public/geocode` и `https://dev.kezekai.kz/api/v1/public/geocode` дают `configured=true`; Алматы → `city_id=2`, Астана → `1`, Шымкент → `3`. В обоих namespace `envFrom` содержит `integrations`, `whatsapp-worker` существует с 0 реплик. Тесты backend: 70 passed.
+
+## 15 декабря 2026 — доступ владельца к серверу
+
+`sshd` на ноде: `PermitRootLogin prohibit-password`, то есть пароля для `root` нет и вход возможен только по ключу. Владелец не мог войти, потому что его ключа в `/root/.ssh/authorized_keys` не было — рабочий ключ есть только в GitHub Actions.
+
+Одноразовый workflow `Grant owner key` добавил публичный ключ владельца (`SHA256:ExLi56c4e9qw+r59WXiE/v+jFAxMCTrquTpJPPRcZGs`) идемпотентно; вход проверен с машины владельца: `ssh -i id_ed25519 root@5.222.95.115` → `root@kezekai-k3s`. В `authorized_keys` также остаётся ключ `SHA256:DHuPGTXJWD4em2kZvEFzRHY0NRwAB1jS571M90K4Bt0` (ключ друга, был добавлен ранее). Первый запуск workflow упал: `ssh` склеивает аргументы пробелом, ключ приходил тремя словами; исправлено передачей base64-токена.
+
+Workflow и скрипт удалены из `main` после подтверждения входа. Порядок восстановления доступа и пароль Grafana описаны в `k8s/README.md`.
+
+## 15 декабря 2026 — отчёт о кластере без Grafana (#52)
+
+Владелец не может войти в Grafana и на сервер по SSH: пароль `root` неизвестен, доступ только по ключу из GitHub Actions. Добавлен dispatch-workflow `Cluster report`: он использует существующие `prod`-secrets, выполняет read-only команды (`kubectl get`, `kubectl top`, `promtool query`) и сохраняет отчёт артефактом. Секреты не читаются и не печатаются; проверяется только наличие `integrations` по имени.
+
+Метрики: CPU и память `api`/`postgres` в `kezekai-dev`, доля throttling (`container_cpu_cfs_throttled_periods_total` к `container_cpu_cfs_periods_total`), рестарты подов. Это закрывает USE-часть отчёта без входа в Grafana.
+
+Проверки: `bash -n scripts/cluster-report.sh`, разбор YAML. Живой отчёт будет приложен после запуска workflow.
+
+## 15 декабря 2026 — секреты интеграций через Actions (#48)
+
+Добавлен workflow `Integrations secret` и `scripts/sync-integrations.sh`: значения берутся из GitHub Environment secrets (`prod`/`dev`), передаются на ноду отдельным файлом с правами `0600` (не аргументом команды и не через env в `ps`), применяются как Secret `integrations`, после чего API перезапускается для подхвата `envFrom`. `whatsapp-worker` поднимается только явным флагом, по умолчанию остаётся на нуле реплик.
+
+Workflow проверен только статически: `bash -n scripts/sync-integrations.sh`, разбор YAML. С реальными значениями не запускался — ключей нет; при пустом наборе завершится ошибкой до подключения к серверу. Ручной порядок в `k8s/README.md` сохранён.
+
+## 15 декабря 2026 — нагрузочные тесты (#32)
+
+Добавлены k6-сценарии `smoke`, `load`, `stress`, `spike`, `soak` для публичного чтения dev-сайта и workflow `Load tests (dev)` с жёсткой проверкой адреса `https://dev.kezekai.kz`. Сценарии лежат в `load/`, методика и ограничения — в `docs/load-testing/README.md`. Влиты в `main` через [PR #45](https://github.com/Olzhas-KHusain/kezekAI/pull/45).
+
+Первый прогон `load` из GitHub Actions дал 13 619 запросов и 33% ошибок. Это не отказ API: причиной оказался edge-лимит Traefik (`api-limit`, 20 rps на клиента, burst 40). Локальный прогон с 40 VU подтвердил распределение — 127 из 456 запросов каталога получили `429` при 20 rps. Прогон признан недействительным как нагрузочный тест, цифры сохранены в отчёте.
+
+Сценарии переделаны под реальное поведение платформы: `load` и `soak` держат 15 и 12 rps (внутри разрешённого лимита) и измеряют задержку API; `stress`, `spike` и новый `ratelimit` намеренно выходят за лимит и проверяют, что edge отдаёт `429`, API не возвращает `5xx` и отвечает корректно. Метрики `throttled` и `server_error` считаются отдельно, поэтому вердикт не зависит от того, считает ли k6 ответ ошибкой. Заодно исправлена запись `summary-export` в контейнере (права на `load/results`) и добавлен `ALLOW_429` для сценариев, которые проверяют лимитер.
+
+Измерено 15.12: `ratelimit` с рабочей станции — 2 378 запросов, 39,4 rps, `429` 48,1%, `5xx` 0%, checks 100%; `load` 60 с — 876 запросов, 14,2 rps, 0 ошибок, `429` 0%, median 176 мс, p95 890 мс (p95 ограничен сетью Алматы—Hetzner, статическая страница отвечает за 0,35–1,40 с).
+
+Прогоны из GitHub Actions после слияния правки:
+
+- `smoke` — 52 запроса, 0% ошибок, p95 250 мс.
+- `load` — 8 084 запроса за 9 минут, 14,93 rps, 0% ошибок и `429`, p95 382 мс, пороги выполнены.
+- `stress` — 77 221 запрос за 6 минут, 214 rps отправлено, `429` 89,9%, `5xx` 0%, p95 265 мс; полезный трафик ~21,5 rps.
+- `ratelimit` — 2 370 запросов, 39,4 rps, `429` 48,5%, `5xx` 0%.
+- `soak` — 21 590 запросов за 30 минут, 11,98 rps, 0% ошибок и `429`, p95 362 мс, checks 100%, деградации к концу получаса нет.
+
+USE за час прогона (Cluster report, пики): API `159m` из `400m` CPU, `101Mi` из `256Mi`, CFS-throttling до 36% периодов; PostgreSQL throttling до 36%; узел `727m` из `2000m` и `2831Mi` из `3814Mi`. Рестартов нет. Отсюда вывод: на dev упор в CPU-лимит pod'а, память не проблема.
+
+Точку отказа CX23 из одного клиента измерить нельзя: упор идёт в лимит 20 rps, а не в CPU. Нужны распределённые раннеры или отдельный dev-конфиг без `api-limit` — изменение конфигурации требует отдельного решения. Отдельно зафиксирован продуктовый риск: за одним IP в офисе или сети оператора с CGNAT лимит делит много пользователей.
 
 ## 15 декабря 2026 — аудит каталога (#43)
 
 Аудит локального e2e-стека (5181/8021/55436) нашёл две воспроизводимые проблемы. Первая: сохранённый в localStorage несуществующий `city_id` отправлялся в `/public/catalog`, API отвечал 422, а селект показывал «Весь Казахстан». Теперь каталог не запрашивает город, пока справочник не подтвердит его; неизвестный ID сбрасывается вместе с localStorage. Вторая: ссылка «Добавить бизнес» показывалась вошедшему владельцу или клиенту и вела в `/setup`, который для них открывает кабинет. Теперь гостю показываются «Личный кабинет» и «Добавить бизнес», вошедшему — ссылка с его именем в кабинет.
 
-Проверки: `npm --prefix frontend run build`; полный Playwright e2e на 5181/8021/55436 — 10 passed, включая два новых регрессионных сценария. Production не менялся. Изменения — в [PR #44](https://github.com/Olzhas-KHusain/kezekAI/pull/44).
+Проверки: `npm --prefix frontend run build`; полный Playwright e2e на 5181/8021/55436 — 10 passed, включая два новых регрессионных сценария. Изменения влиты в `main` ([PR #44](https://github.com/Olzhas-KHusain/kezekAI/pull/44), merge `b8ac0a1`) и выложены в production ([run 49505321033](https://github.com/Olzhas-KHusain/kezekAI/actions/runs/49505321033)) и dev ([run 49506032785](https://github.com/Olzhas-KHusain/kezekAI/actions/runs/49506032785)) — оба деплоя успешны.
 
 ## 15 декабря 2026 — бэкап БД перед выкладкой (#41)
 

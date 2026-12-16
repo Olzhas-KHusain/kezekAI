@@ -13,9 +13,28 @@
 
 ## Выкладка через GitHub Actions
 
-Настройка секретов, доступа и rollback описана в [infra/README.md](../infra/README.md#github-actions). Теги в Kustomize предназначены для ручного bootstrap. После начала выкладки через CI применяйте изменения конфигурации с сохранением текущих GHCR digest и pull policy, иначе `kubectl apply -k` вернёт старые ссылки на локальные образы.
+Настройка секретов, доступа и rollback описана в [infra/README.md](../infra/README.md#github-actions). Теги в Kustomize предназначены для ручного bootstrap. Выкладка через CI сама рендерит overlay (`kubectl kustomize k8s/<env>`), подставляет digest текущей сборки, применяет манифесты и только потом патчит образы, поэтому изменения в `k8s/` доезжают до кластера без ручного `kubectl apply -k`. При ручном применении сохраняйте текущие GHCR digest и pull policy, иначе `kubectl apply -k` вернёт старые ссылки на локальные образы.
 
 Перед патчем Deployment скрипт `scripts/deploy-k3s.sh` снимает `pg_dump -Fc` с PostgreSQL целевого namespace и проверяет дамп через `pg_restore -l`. Файл лежит на сервере в `/var/backups/kezekai/<namespace>-<UTC>.dump`, рядом `.sha256`; каталог можно переопределить переменной `BACKUP_DIR`. Если дамп пустой или не читается, выкладка останавливается до изменения API. Храните дампы не меньше 14 дней и удаляйте старые вручную, следя за свободным местом на ноде.
+
+## Доступ владельца к серверу
+
+`sshd` на ноде работает с `PermitRootLogin prohibit-password`: пароля для `root` не существует, вход только по ключу. Ключ деплоя из GitHub Actions (`prod`: `SSH_USER`, `SSH_PRIVATE_KEY`) на машине владельца не хранится, поэтому для локального входа нужен отдельный ключ владельца в `/root/.ssh/authorized_keys`.
+
+Проверка входа:
+
+```bash
+ssh -i ~/.ssh/id_ed25519 root@5.222.95.115 'whoami; hostname'
+```
+
+Если ключа нет, добавьте его через консоль Rescue в панели Hetzner либо одноразовым dispatch-workflow, который передаёт на ноду только публичный ключ и удаляется из `main` после подтверждения входа. Приватный ключ не передаётся и не коммитится.
+
+Логин Grafana — `admin`, пароль лежит в Secret `grafana-admin`:
+
+```bash
+kubectl -n observability get secret grafana-admin -o jsonpath='{.data.admin-password}' | base64 -d; echo
+kubectl -n observability exec deploy/grafana -- grafana cli admin reset-admin-password 'новый-сильный-пароль'
+```
 
 ## Подготовка на сервере
 
@@ -51,11 +70,20 @@ kubectl -n kezekai-prod create secret generic integrations \
   --from-literal=PAYMENTS_ENCRYPTION_KEY=... \
   --from-literal=PUBLIC_API_URL=https://kezekai.kz/api/v1 \
   --from-literal=TWOGIS_API_KEY=...
+# Telegram — основной канал уведомлений: число реплик задано в overlays
+# (prod — 1, dev — 0), вручную масштабировать не нужно, см. ниже.
+# WhatsApp — только после утверждения шаблона Meta:
 kubectl -n kezekai-prod scale deployment/whatsapp-worker --replicas=1
 kubectl -n kezekai-prod rollout status deployment/whatsapp-worker --timeout=120s
 ```
 
 Worker не стартует без полного набора WhatsApp-настроек. Масштабируйте его только после проверки webhook и утверждённого шаблона Meta.
+
+`telegram-worker` в prod держит одну реплику из `k8s/prod`, в dev — ноль из `k8s/dev`. Оба окружения используют один токен бота, а Telegram разрешает только один `getUpdates` на токен: второй процесс получает `409 Conflict`, поэтому поллинг оставлен проду. Для dev понадобится отдельный бот и отдельное значение `TELEGRAM_BOT_TOKEN` в Secret `integrations`; после этого реплику в `k8s/dev` можно поднять до одной.
+
+Вместо ручного `kubectl` можно запустить `Actions → Integrations secret`: workflow возьмёт непустые значения из Environment secrets (`prod` или `dev`), передаст их на ноду отдельным файлом `0600` и применит Secret `integrations`. Флаг `restart_api` перезапускает API, `start_telegram_worker` поднимает telegram-worker, `start_whatsapp_worker` поднимает whatsapp-worker. Следующий деплой вернёт число реплик к значению из overlay. Workflow не проверен с реальными ключами; при пустом наборе он завершается ошибкой до подключения к серверу.
+
+Диагностика без SSH-ключа и без Grafana: `Actions → Cluster report`. Workflow выполняет read-only команды на ноде (`kubectl get`, `kubectl top`, `promtool query`) и сохраняет отчёт артефактом: поды, CPU, память, доля throttling для `kezekai-dev`, наличие Secret `integrations` по имени. Значения секретов не читаются.
 
 Dev требует собственных образов с тегом `:dev` из текущего checkout. На машине со сборочным Docker, если Docker отсутствует на сервере:
 

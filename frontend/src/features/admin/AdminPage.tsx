@@ -1,8 +1,9 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { ArrowRight, Copy, ExternalLink } from 'lucide-react'
-import { api, issue, useData, type S, type Hours } from '../../api'
+import { api, apiBase, issue, useData, type S, type Hours } from '../../api'
 import { ErrorBox, Steps, Wait } from '../../components/Common'
-import { Schedule, Mode, steps } from '../onboarding/Setup'
+import { Schedule, Mode, stepKeys } from '../onboarding/Setup'
+import { useI18n, type Key } from '../../i18n'
 import { Team } from './Team'
 import { DiscoverySettings } from '../public/Catalog'
 import { Services } from './Services'
@@ -10,11 +11,66 @@ import { Bookings } from './Bookings'
 import { PaymentSettings } from './PaymentSettings'
 
 function Profile({ b, hours, refresh }: { b: S['Business']; hours: S['Hours']; refresh: () => void }) {
+  const { t } = useI18n()
   const [mode, setMode] = useState(b.mode),
     [shifts, set] = useState<Hours[]>(hours.business_hours),
     [message, done] = useState(''),
     [error, fail] = useState(''),
     [busy, pending] = useState(false)
+  const [photo, setPhoto] = useState(b.photo_url)
+  const [photoBusy, photoPending] = useState(false)
+  const [photoMessage, photoDone] = useState('')
+  const [photoError, photoFail] = useState('')
+  const file = useRef<HTMLInputElement>(null)
+  useEffect(() => setPhoto(b.photo_url), [b.photo_url])
+  async function uploadPhoto(e: ChangeEvent<HTMLInputElement>) {
+    const chosen = e.target.files?.[0]
+    e.target.value = ''
+    if (!chosen) return
+    photoFail('')
+    photoDone('')
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(chosen.type)) {
+      photoFail(t('profile.photoType'))
+      return
+    }
+    if (chosen.size > 2 * 1024 * 1024) {
+      photoFail(t('profile.photoTooBig'))
+      return
+    }
+    photoPending(true)
+    try {
+      const data = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => resolve(String(reader.result).split(',')[1] || '')
+        reader.onerror = () => reject(new Error('read'))
+        reader.readAsDataURL(chosen)
+      })
+      const updated = await api<S['Business']>('/admin/business/photo', 'POST', {
+        content_type: chosen.type,
+        data,
+      })
+      setPhoto(updated.photo_url)
+      photoDone(t('profile.photoSaved'))
+    } catch (err) {
+      photoFail(issue(err))
+    } finally {
+      photoPending(false)
+    }
+  }
+  async function removePhoto() {
+    photoFail('')
+    photoDone('')
+    photoPending(true)
+    try {
+      const updated = await api<S['Business']>('/admin/business/photo', 'DELETE')
+      setPhoto(updated.photo_url)
+      photoDone(t('profile.photoRemoved'))
+    } catch (err) {
+      photoFail(issue(err))
+    } finally {
+      photoPending(false)
+    }
+  }
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const form = new FormData(e.currentTarget)
@@ -22,10 +78,20 @@ function Profile({ b, hours, refresh }: { b: S['Business']; hours: S['Hours']; r
     fail('')
     done('')
     try {
-      await api('/admin/business', 'PUT', { mode, name: form.get('name'), address: form.get('address') })
+      await api('/admin/business', 'PUT', {
+        mode,
+        name: form.get('name'),
+        address: form.get('address'),
+        description: form.get('description'),
+        phone: form.get('phone'),
+        instagram: form.get('instagram'),
+        telegram: form.get('telegram'),
+        whatsapp: form.get('whatsapp'),
+        website: form.get('website'),
+      })
       await api('/admin/hours', 'PUT', { business_hours: shifts, employee_hours: hours.employee_hours })
       refresh()
-      done('Настройки сохранены')
+      done(t('admin.saved'))
     } catch (e) {
       fail(issue(e))
     } finally {
@@ -34,25 +100,109 @@ function Profile({ b, hours, refresh }: { b: S['Business']; hours: S['Hours']; r
   }
   return (
     <form className="card stack narrow" onSubmit={save}>
+      <h3>{t('profile.photo')}</h3>
+      <div className="photo-editor">
+        <div className="photo-preview">
+          {photo ? (
+            <img src={apiBase + photo} alt={t('company.photo')} width={96} height={96} />
+          ) : (
+            <div className="photo-empty" aria-hidden>
+              {(b.name[0] || '').toUpperCase()}
+            </div>
+          )}
+          <div className="stack photo-actions">
+            <div className="row">
+              <button
+                type="button"
+                className="soft"
+                disabled={photoBusy}
+                onClick={() => file.current?.click()}
+              >
+                {photoBusy ? t('common.loading') : t('profile.photoChoose')}
+              </button>
+              {photo && (
+                <button
+                  type="button"
+                  className="link danger"
+                  disabled={photoBusy}
+                  onClick={removePhoto}
+                >
+                  {t('profile.photoRemove')}
+                </button>
+              )}
+            </div>
+            <small>{t('profile.photoHint')}</small>
+          </div>
+          <input
+            ref={file}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            hidden
+            onChange={uploadPhoto}
+            aria-label={t('profile.photoChoose')}
+          />
+        </div>
+        <ErrorBox error={photoError} />
+        <span role="status">{photoMessage}</span>
+      </div>
       <label>
-        Название бизнеса
+        {t('setup.businessName')}
         <input required maxLength={160} defaultValue={b.name} name="name" />
       </label>
+      <label>
+        {t('profile.description')}
+        <textarea
+          name="description"
+          rows={4}
+          maxLength={2000}
+          defaultValue={b.description || ''}
+          placeholder={t('profile.descriptionPlaceholder')}
+        />
+      </label>
+      <h3>{t('profile.contacts')}</h3>
+      <label>
+        {t('profile.phone')}
+        <input
+          name="phone"
+          type="tel"
+          maxLength={40}
+          defaultValue={b.phone || ''}
+          placeholder={t('profile.phonePlaceholder')}
+        />
+      </label>
+      <div className="fields profile-links">
+        {(['instagram', 'telegram', 'whatsapp', 'website'] as const).map((name) => (
+          <label key={name}>
+            {t(('profile.' + name) as Key)}
+            <input
+              name={name}
+              type="url"
+              maxLength={300}
+              defaultValue={b[name] || ''}
+              placeholder={t('profile.linkPlaceholder')}
+            />
+          </label>
+        ))}
+      </div>
       <Mode mode={mode} set={setMode} address={b.address} />
-      <h3>Рабочие часы · Алматы</h3>
+      <h3>{t('setup.hours')}</h3>
       <Schedule value={shifts} change={set} />
       <ErrorBox error={error} />
-      <button disabled={busy}>Сохранить настройки</button>
+      <button disabled={busy}>{t('admin.saveSettings')}</button>
       <span role="status">{message}</span>
     </form>
   )
 }
+type Page = 'calendar' | 'bookings' | 'services' | 'team' | 'payment' | 'business'
+const setupPages: Page[] = ['business', 'services', 'team']
+const tabs: Page[] = ['calendar', 'bookings', 'services', 'team', 'payment', 'business']
 export function AdminPage() {
+  const { t } = useI18n()
   const profile = useData<S['Business']>('/admin/business'),
     catalog = useData<S['Service'][]>('/admin/services'),
     members = useData<S['TeamMember'][]>('/admin/team'),
     hours = useData<S['Hours']>('/admin/hours')
-  const [tab, select] = useState('Календарь'),
+  const [tab, select] = useState<Page>('calendar'),
     [step, next] = useState(1),
     [error, fail] = useState(''),
     [copied, copy] = useState(false),
@@ -68,14 +218,14 @@ export function AdminPage() {
   if (!b || !catalog.data || !members.data || !hours.data)
     return <Wait state={[profile, catalog, members, hours].find((x) => x.error) || profile} />
   const team = members.data.filter((m) => m.role === 'employee')
-  const page = b.published ? tab : steps[step],
+  const page: Page = b.published ? tab : setupPages[step],
     path = b.booking_path
   async function publish() {
     pending(true)
     try {
       await api('/admin/business/publish', 'POST')
       refresh()
-      select('Календарь')
+      select('calendar')
     } catch (e) {
       fail(issue(e))
     } finally {
@@ -88,7 +238,7 @@ export function AdminPage() {
       copy(true)
       setTimeout(() => copy(false), 2200)
     } catch {
-      fail('Ссылка для копирования — ' + location.origin + path)
+      fail(t('admin.copyFailed', { url: location.origin + path }))
     }
   }
   return (
@@ -101,50 +251,50 @@ export function AdminPage() {
             <div className="row">
               <button onClick={share}>
                 <Copy size={16} />
-                {copied ? 'Скопировано' : 'Скопировать ссылку'}
+                {copied ? t('admin.copied') : t('admin.copyLink')}
               </button>
               <a className="link" target="_blank" rel="noreferrer" href={path}>
-                Открыть <ExternalLink size={15} />
+                {t('admin.open')} <ExternalLink size={15} />
               </a>
             </div>
           </div>
           <nav>
-            {['Календарь', 'Записи', 'Услуги', 'Команда', 'Оплата', 'Бизнес'].map((n) => (
+            {tabs.map((n) => (
               <button key={n} aria-pressed={n === tab} onClick={() => select(n)}>
-                {n}
+                {t(('page.' + n) as Key)}
               </button>
             ))}
           </nav>
         </>
       ) : (
         <>
-          <Steps step={step} labels={steps} />
-          <h1>{page}</h1>
+          <Steps step={step} labels={stepKeys.map((k) => t(k))} />
+          <h1>{t(('page.' + page) as Key)}</h1>
         </>
       )}
-      {page === 'Услуги' && <Services items={catalog.data} refresh={refresh} />}
-      {page === 'Команда' && (
+      {page === 'services' && <Services items={catalog.data} refresh={refresh} />}
+      {page === 'team' && (
         <Team team={team} services={catalog.data} hours={hours.data} refresh={refresh} />
       )}
-      {page === 'Бизнес' && <Profile b={b} hours={hours.data} refresh={refresh} />}
-      {page === 'Оплата' && <PaymentSettings />}
-      {['Календарь', 'Записи'].includes(page) && (
-        <Bookings team={team} calendar={page === 'Календарь'} />
+      {page === 'business' && <Profile b={b} hours={hours.data} refresh={refresh} />}
+      {page === 'payment' && <PaymentSettings />}
+      {(page === 'calendar' || page === 'bookings') && (
+        <Bookings team={team} calendar={page === 'calendar'} />
       )}
       <ErrorBox error={error} />
       {!b.published && (
         <div className="spread foot">
           <button className="link" disabled={!step} onClick={() => next(step - 1)}>
-            Назад
+            {t('common.back')}
           </button>
           {step < 2 ? (
             <button disabled={step === 1 && !catalog.data.length} onClick={() => next(step + 1)}>
-              {step === 1 ? 'Перейти к команде' : 'Перейти к услугам'}
+              {step === 1 ? t('admin.toTeam') : t('setup.toServices')}
               <ArrowRight size={17} />
             </button>
           ) : (
             <button disabled={busy || !team.length} onClick={publish}>
-              Открыть запись
+              {t('admin.publish')}
             </button>
           )}
         </div>

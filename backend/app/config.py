@@ -28,6 +28,19 @@ class Settings(BaseSettings):
     whatsapp_template: str = ""
     whatsapp_language: str = "ru"
     whatsapp_reminder_minutes: int = Field(default=1440, gt=0, le=10080)
+    telegram_bot_token: str = ""
+    telegram_bot_username: str = ""
+    telegram_api_base: str = "https://api.telegram.org"
+    telegram_reminder_minutes: int = Field(default=1440, gt=0, le=10080)
+
+    @property
+    def telegram_enabled(self) -> bool:
+        import re
+
+        return bool(
+            re.fullmatch(r"\d+:[A-Za-z0-9_-]{30,}", self.telegram_bot_token)
+            and re.fullmatch(r"[A-Za-z0-9_]{5,32}", self.telegram_bot_username)
+        )
 
     @property
     def whatsapp_enabled(self):
@@ -63,6 +76,8 @@ class Settings(BaseSettings):
     # the browser then falls back to the local GeoNames lookup.
     twogis_api_key: str = ""
     twogis_base_url: str = "https://catalog.api.2gis.com/3.0/items/geocode"
+    # 2GIS rejects bare "ru" with 400 "Can not deserialize ru as locale".
+    twogis_locale: str = "ru_KZ"
     twogis_timeout_seconds: int = Field(default=8, gt=0, le=30)
 
     @property

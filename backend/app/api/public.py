@@ -6,8 +6,9 @@ from sqlalchemy.orm import Session
 
 from app.booking import available_starts
 from app.catalog import find_business, quote
+from app.company import photo_response, photo_url
 from app.db import get_db
-from app.models import Service
+from app.models import BusinessHours, BusinessPhoto, Service
 from app.payments import expire_overdue
 from app.schemas import PublicBusinessView
 from app.team import qualified
@@ -27,6 +28,12 @@ def public_business(slug: str, db: Session = Depends(get_db)):
     services = (
         db.query(Service).filter_by(business_id=b.id, active=True).order_by(Service.name).all()
     )
+    hours = (
+        db.query(BusinessHours)
+        .filter_by(business_id=b.id, active=True)
+        .order_by(BusinessHours.weekday)
+        .all()
+    )
     return dict(
         id=b.id,
         name=b.name,
@@ -34,8 +41,25 @@ def public_business(slug: str, db: Session = Depends(get_db)):
         mode=b.mode,
         timezone=b.timezone,
         address=b.address if b.mode == "at_business" else None,
+        description=b.description,
+        phone=b.phone,
+        instagram=b.instagram,
+        telegram=b.telegram,
+        whatsapp=b.whatsapp,
+        website=b.website,
+        photo_url=photo_url(b, db.get(BusinessPhoto, b.id)),
+        hours=[
+            dict(weekday=row.weekday, opens_at=row.opens_at, closes_at=row.closes_at)
+            for row in hours
+        ],
         services=services,
     )
+
+
+@router.get("/public/businesses/{slug}/photo")
+def public_photo(slug: str, db: Session = Depends(get_db)):
+    b = find_business(db, slug)
+    return photo_response(db.get(BusinessPhoto, b.id))
 
 
 @router.get("/public/businesses/{slug}/availability")

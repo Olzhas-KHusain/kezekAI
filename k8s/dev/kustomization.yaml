@@ -23,6 +23,14 @@ patches:
       - op: add
         path: /data/WEB_ORIGIN
         value: https://dev.kezekai.kz
+  # Dev shares the production bot token, and Telegram allows only one getUpdates
+  # poller per token (the other gets 409 Conflict). Prod owns the polling, so the
+  # dev worker stays at zero until a separate dev bot token exists (issue #89).
+  - target: {kind: Deployment, name: telegram-worker}
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 0
   - target: {kind: PersistentVolumeClaim, name: pgdata}
     patch: |
       - op: replace

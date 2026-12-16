@@ -45,6 +45,9 @@ services:
       PAYMENT_HOLD_MINUTES: ${PAYMENT_HOLD_MINUTES:-15}
       PAYMENTS_FAKE: ${PAYMENTS_FAKE:-}
       TWOGIS_API_KEY: ${TWOGIS_API_KEY:-}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME:-}
+      TELEGRAM_REMINDER_MINUTES: ${TELEGRAM_REMINDER_MINUTES:-1440}
       TWOGIS_BASE_URL: ${TWOGIS_BASE_URL:-https://catalog.api.2gis.com/3.0/items/geocode}
       SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-}
       SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
@@ -68,6 +71,16 @@ services:
     profiles: ["whatsapp"]
     build: ./backend
     command: ["python", "-m", "app.integrations.whatsapp_worker"]
+    environment: *api-environment
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  telegram-worker:
+    profiles: ["telegram"]
+    build: ./backend
+    command: ["python", "-m", "app.integrations.telegram_worker"]
     environment: *api-environment
     depends_on:
       api:

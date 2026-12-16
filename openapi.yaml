@@ -1108,6 +1108,59 @@ paths:
         '404': {$ref: '#/components/responses/E404'}
         '409': {$ref: '#/components/responses/E409'}
         '422': {$ref: '#/components/responses/E422'}
+  /chat/users:
+    get:
+      operationId: chatUsers
+      summary: Найти пользователя для личного чата
+      security: [{SessionCookie: []}, {BearerToken: []}]
+      parameters:
+        - {name: q, in: query, required: true, schema: {type: string, minLength: 2, maxLength: 100}}
+      responses:
+        '200': {description: Найденные пользователи, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ChatUser'}}}}}
+        '401': {$ref: '#/components/responses/E401'}
+        '422': {$ref: '#/components/responses/E422'}
+  /chat/conversations:
+    get:
+      operationId: chatConversations
+      summary: Личные диалоги текущего пользователя
+      security: [{SessionCookie: []}, {BearerToken: []}]
+      responses:
+        '200': {description: Диалоги, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ChatConversation'}}}}}
+        '401': {$ref: '#/components/responses/E401'}
+    post:
+      operationId: startChatConversation
+      summary: Начать или открыть личный диалог с пользователем
+      security: [{SessionCookie: []}, {BearerToken: []}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ChatStartInput'}}}}
+      responses:
+        '200': {description: Диалог, content: {application/json: {schema: {$ref: '#/components/schemas/ChatConversation'}}}}
+        '401': {$ref: '#/components/responses/E401'}
+        '404': {$ref: '#/components/responses/E404'}
+        '422': {$ref: '#/components/responses/E422'}
+  /chat/conversations/{conversation_id}/messages:
+    get:
+      operationId: chatMessages
+      summary: Сообщения диалога с отметкой о прочтении
+      security: [{SessionCookie: []}, {BearerToken: []}]
+      parameters:
+        - {name: conversation_id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200': {description: Сообщения, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ChatMessage'}}}}}
+        '401': {$ref: '#/components/responses/E401'}
+        '404': {$ref: '#/components/responses/E404'}
+        '422': {$ref: '#/components/responses/E422'}
+    post:
+      operationId: sendChatMessage
+      summary: Отправить сообщение в личный диалог
+      security: [{SessionCookie: []}, {BearerToken: []}]
+      parameters:
+        - {name: conversation_id, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ChatMessageInput'}}}}
+      responses:
+        '201': {description: Сообщение, content: {application/json: {schema: {$ref: '#/components/schemas/ChatMessage'}}}}
+        '401': {$ref: '#/components/responses/E401'}
+        '404': {$ref: '#/components/responses/E404'}
+        '422': {$ref: '#/components/responses/E422'}
 components:
   securitySchemes:
     SessionCookie:
@@ -1897,6 +1950,46 @@ components:
         payments: {type: string, enum: [configured, not_configured]}
         calendar: {type: string, enum: [not_configured]}
         maps: {type: string, enum: [not_configured]}
+    ChatStartInput:
+      type: object
+      additionalProperties: false
+      required: [user_id]
+      properties:
+        user_id: {type: string, format: uuid}
+    ChatMessageInput:
+      type: object
+      additionalProperties: false
+      required: [body]
+      properties:
+        body: {type: string, minLength: 1, maxLength: 4000}
+    ChatUser:
+      type: object
+      additionalProperties: false
+      required: [id, name, role]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        role: {type: string, enum: [customer, employee, admin]}
+    ChatConversation:
+      type: object
+      additionalProperties: false
+      required: [id, user, last_message, last_message_at, unread_count]
+      properties:
+        id: {type: string, format: uuid}
+        user: {$ref: '#/components/schemas/ChatUser'}
+        last_message: {type: [string, 'null']}
+        last_message_at: {type: [string, 'null'], format: date-time}
+        unread_count: {type: integer, minimum: 0}
+    ChatMessage:
+      type: object
+      additionalProperties: false
+      required: [id, sender_id, body, created_at, read_at]
+      properties:
+        id: {type: string, format: uuid}
+        sender_id: {type: string, format: uuid}
+        body: {type: string}
+        created_at: {type: string, format: date-time}
+        read_at: {type: [string, 'null'], format: date-time}
     Error:
       type: object
       additionalProperties: false

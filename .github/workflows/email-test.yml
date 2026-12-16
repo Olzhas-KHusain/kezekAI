@@ -1,0 +1,62 @@
+name: Resend test
+
+on:
+  workflow_dispatch:
+    inputs:
+      to:
+        description: "Recipient email for the test message"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    environment: prod
+    steps:
+      - name: Check secrets
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          RESEND_FROM: ${{ secrets.RESEND_FROM }}
+        run: |
+          test -n "$RESEND_API_KEY" || { echo "RESEND_API_KEY is not configured"; exit 1; }
+          test -n "$RESEND_FROM" || { echo "RESEND_FROM is not configured"; exit 1; }
+          echo "Resend secrets are configured"
+      - name: Send test email
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          RESEND_FROM: ${{ secrets.RESEND_FROM }}
+          TO: ${{ inputs.to }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import urllib.error
+          import urllib.request
+
+          payload = {
+              "from": os.environ["RESEND_FROM"],
+              "to": [os.environ["TO"]],
+              "subject": "KezekAI: тестовое письмо",
+              "text": "Это тестовое письмо от KezekAI. Домен kezekai.kz подтверждён, отправка через Resend работает.",
+          }
+          request = urllib.request.Request(
+              "https://api.resend.com/emails",
+              data=json.dumps(payload).encode(),
+              headers={
+                  "Authorization": "Bearer " + os.environ["RESEND_API_KEY"],
+                  "Content-Type": "application/json",
+              },
+              method="POST",
+          )
+          try:
+              with urllib.request.urlopen(request, timeout=30) as response:
+                  print("HTTP", response.status)
+                  print(response.read().decode())
+          except urllib.error.HTTPError as error:
+              print("HTTP", error.code)
+              print(error.read().decode())
+              raise SystemExit(1)
+          PY

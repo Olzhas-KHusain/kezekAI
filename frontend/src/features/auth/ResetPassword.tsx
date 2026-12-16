@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { api, issue } from '../../api'
-import { Brand, ErrorBox, LangSwitch, ThemeSwitch } from '../../components/Common'
+import { Brand, ErrorBox, LangSwitch, PasswordInput, ThemeSwitch } from '../../components/Common'
 import { useI18n } from '../../i18n'
 
 export function ResetPassword() {
@@ -96,8 +96,7 @@ export function ResetPassword() {
             </label>
             <label>
               {t('auth.newPassword')}
-              <input
-                type="password"
+              <PasswordInput
                 name="password"
                 required
                 minLength={8}

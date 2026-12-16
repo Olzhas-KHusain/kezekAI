@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { api, issue, type Session, type User } from '../../api'
-import { Brand, ErrorBox, LangSwitch, ThemeSwitch } from '../../components/Common'
+import { Brand, ErrorBox, LangSwitch, PasswordInput, ThemeSwitch } from '../../components/Common'
 import { useI18n } from '../../i18n'
 
 export function Credentials({ register }: { register: boolean }) {
@@ -26,8 +26,7 @@ export function Credentials({ register }: { register: boolean }) {
       </label>
       <label>
         {t('auth.password')}
-        <input
-          type="password"
+        <PasswordInput
           name="password"
           required
           minLength={register ? 8 : 1}

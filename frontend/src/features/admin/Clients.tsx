@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Users } from 'lucide-react'
 import { api, dateText, issue, money, time, useData, type S } from '../../api'
 import { Empty, ErrorBox, Pill, Wait } from '../../components/Common'
 import { useI18n } from '../../i18n'
@@ -39,7 +40,7 @@ export function Clients() {
       {!state.data ? (
         <Wait state={state} />
       ) : !state.data.length ? (
-        <Empty>{t('admin.noClients')}</Empty>
+        <Empty icon={<Users />}>{t('admin.noClients')}</Empty>
       ) : (
         state.data.map((c) => (
           <article className="card stack" key={c.user_id}>
@@ -82,7 +83,7 @@ export function Clients() {
               </span>
             </div>
             <div>
-              <button className="link" disabled={busy === c.user_id} onClick={() => toggle(c)}>
+              <button className="link" disabled={busy === c.user_id} aria-expanded={openId === c.user_id} onClick={() => toggle(c)}>
                 {openId === c.user_id ? t('admin.hideHistory') : t('admin.showHistory')}
               </button>
             </div>

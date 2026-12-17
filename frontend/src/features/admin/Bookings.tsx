@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { api, issue, localDay, shift, format, dateText, time, money, useData, type S } from '../../api'
 import { Empty, Pill, Wait, ErrorBox } from '../../components/Common'
-import { ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react'
+import { ChevronLeft, ChevronRight, RefreshCw, CalendarDays } from 'lucide-react'
 import { useI18n } from '../../i18n'
 type Row = S['AdminBooking']
 type Props = { team: S['TeamMember'][] }
@@ -124,7 +124,7 @@ function Record({ row: b, team, refresh }: Props & { row: Row; refresh: () => vo
               </button>
             </div>
           ) : (
-            <Empty>{t('bookings.noEmployees')}</Empty>
+            <Empty icon={<CalendarDays />}>{t('bookings.noEmployees')}</Empty>
           )
         ) : (
           <Wait state={state} />
@@ -189,7 +189,7 @@ export function Bookings({ team, calendar }: Props & { calendar: boolean }) {
           ))}
         </div>
       )}
-      {!rows.length && <Empty>{calendar ? t('bookings.emptyDay') : t('bookings.emptyAll')}</Empty>}
+      {!rows.length && <Empty icon={<CalendarDays />}>{calendar ? t('bookings.emptyDay') : t('bookings.emptyAll')}</Empty>}
       {rows.map((row) => (
         <Record row={row} key={row.id} team={team} refresh={state.reload} />
       ))}

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Plus, Trash2 } from 'lucide-react'
+import { Plus, Trash2, Scissors } from 'lucide-react'
 import { api, issue, money, type S, type Service } from '../../api'
 import { Empty, ErrorBox } from '../../components/Common'
 import { useI18n } from '../../i18n'
@@ -17,6 +17,7 @@ function Price({ value, prefix = '' }: { value?: S['AddonInput']; prefix?: strin
         <input
           name={prefix + 'price_kzt'}
           type="number"
+          inputMode="numeric"
           min={0}
           required
           defaultValue={value?.price_kzt}
@@ -27,6 +28,7 @@ function Price({ value, prefix = '' }: { value?: S['AddonInput']; prefix?: strin
         <input
           name={prefix + 'duration_minutes'}
           type="number"
+          inputMode="numeric"
           min={prefix ? 0 : 1}
           max={1440}
           required
@@ -84,6 +86,7 @@ function Editor({ item, close }: { item?: Service; close: (saved: boolean) => vo
           name="buffer"
           required
           type="number"
+          inputMode="numeric"
           min="0"
           max="1440"
           defaultValue={item?.buffer_minutes || 0}
@@ -102,6 +105,7 @@ function Editor({ item, close }: { item?: Service; close: (saved: boolean) => vo
         <input
           name="deposit_kzt"
           type="number"
+          inputMode="numeric"
           min="1"
           defaultValue={item?.deposit_kzt || ''}
           placeholder={t('services.depositPlaceholder')}
@@ -156,7 +160,7 @@ export function Services({ items, refresh }: { items: Service[]; refresh: () => 
           {t('services.add')}
         </button>
       </div>
-      {!items.length && <Empty>{t('services.empty')}</Empty>}
+      {!items.length && <Empty icon={<Scissors />}>{t('services.empty')}</Empty>}
       {items.map((s) => (
         <article className="card spread" key={s.id}>
           <div>

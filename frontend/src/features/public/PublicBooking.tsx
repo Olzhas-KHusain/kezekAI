@@ -1,6 +1,6 @@
 import { startBooking } from '../../analytics'
 import { useState } from 'react'
-import { ArrowRight, Check, MapPin, Clock, CalendarDays } from 'lucide-react'
+import { ArrowRight, Check, MapPin, Clock, CalendarDays, Scissors, Plus } from 'lucide-react'
 import {
   api,
   issue,
@@ -182,7 +182,7 @@ export function PublicBooking({
           </h2>
           {step === 0 &&
             (!b.services.length ? (
-              <Empty>{t('booking.noServices')}</Empty>
+              <Empty icon={<Scissors />}>{t('booking.noServices')}</Empty>
             ) : (
               b.services.map((s) => (
                 <button
@@ -242,7 +242,7 @@ export function PublicBooking({
                 ))}
               </>
             ) : (
-              <Empty>{t('booking.noAddons')}</Empty>
+              <Empty icon={<Plus />}>{t('booking.noAddons')}</Empty>
             ))}
           {step === 2 && (
             <>
@@ -277,7 +277,7 @@ export function PublicBooking({
                     ))}
                   </div>
                 ) : (
-                  <Empty>{t('booking.noSlots')}</Empty>
+                  <Empty icon={<Clock />}>{t('booking.noSlots')}</Empty>
                 ))}
             </>
           )}

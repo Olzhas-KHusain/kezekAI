@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Plus } from 'lucide-react'
+import { Plus, Users } from 'lucide-react'
 import { api, issue, type Service, type S, type Hours } from '../../api'
 import { Empty, ErrorBox, PasswordInput } from '../../components/Common'
 import { Schedule } from '../onboarding/Setup'
@@ -127,7 +127,7 @@ export function Team(props: Props) {
         </button>
       </div>
       {props.team.length === 0 && (
-        <Empty>{props.services.length ? t('team.emptyAdd') : t('team.emptyNoServices')}</Empty>
+        <Empty icon={<Users />}>{props.services.length ? t('team.emptyAdd') : t('team.emptyNoServices')}</Empty>
       )}
       {props.team.map((m) => (
         <article className="card spread" key={m.id}>

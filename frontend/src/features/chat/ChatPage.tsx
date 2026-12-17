@@ -172,7 +172,7 @@ export function ChatPage({ user }: { user: User }) {
           {!conversations.data ? (
             <Wait state={conversations} />
           ) : !conversations.data.length ? (
-            <p className="hint">{t('chat.empty')}</p>
+            <Empty icon={<MessageCircleX />}>{t('chat.empty')}</Empty>
           ) : (
             <div className="stack chat-list">
               {conversations.data.map((c) => (

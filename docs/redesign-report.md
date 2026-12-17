@@ -40,3 +40,9 @@
 - Virtualization for long lists (clients, bookings) not added.
 - Real Lighthouse/axe measurements not taken (tools not installed).
 - Deeper per-component visual polish (illustrations) optional.
+
+## Completed in second pass
+- Empty states now carry contextual icons on admin services, team, clients, bookings, company profile services, chat conversations, and public booking steps.
+- Numeric form inputs gained inputMode="numeric" on service price/duration/buffer/deposit fields.
+- Client history toggle gained aria-expanded for screen readers.
+- Typecheck and production build pass; git diff --check clean.

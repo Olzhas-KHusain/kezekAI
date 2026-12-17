@@ -7,6 +7,7 @@ import {
   MessageCircle,
   Phone,
   Send,
+  Scissors,
 } from 'lucide-react'
 import { apiBase, money, useData, type S } from '../../api'
 import { Empty, Wait, Breadcrumb } from '../../components/Common'
@@ -118,7 +119,7 @@ export function CompanyProfile({ slug }: { slug: string }) {
               ))}
             </div>
           ) : (
-            <Empty>{t('booking.noServices')}</Empty>
+            <Empty icon={<Scissors />}>{t('booking.noServices')}</Empty>
           )}
         </section>
         <aside className="stack">

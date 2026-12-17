@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { ArrowRight, Copy, ExternalLink, Calendar, ClipboardList, Users, Scissors, UsersRound, CreditCard, Settings } from 'lucide-react'
 import { api, apiBase, issue, useData, type S, type Hours } from '../../api'
-import { ErrorBox, Steps, Wait } from '../../components/Common'
+import { ErrorBox, Steps, Wait, Breadcrumb, PageHeader } from '../../components/Common'
 import { Schedule, Mode, stepKeys } from '../onboarding/Setup'
 import { useI18n, type Key } from '../../i18n'
 import { Team } from './Team'
@@ -247,18 +247,21 @@ export function AdminPage() {
       <DiscoverySettings />
       {b.published ? (
         <>
-          <div className="spread">
-            <h1>{b.name}</h1>
-            <div className="row">
-              <button onClick={share}>
-                <Copy size={16} />
-                {copied ? t('admin.copied') : t('admin.copyLink')}
-              </button>
-              <a className="link" target="_blank" rel="noreferrer" href={path}>
-                {t('admin.open')} <ExternalLink size={15} />
-              </a>
-            </div>
-          </div>
+          <Breadcrumb items={[{ label: t('nav.catalog'), href: '/' }, { label: b.name }]} />
+          <PageHeader
+            title={b.name}
+            actions={
+              <>
+                <button onClick={share}>
+                  <Copy size={16} />
+                  {copied ? t('admin.copied') : t('admin.copyLink')}
+                </button>
+                <a className="link" target="_blank" rel="noreferrer" href={path}>
+                  {t('admin.open')} <ExternalLink size={15} />
+                </a>
+              </>
+            }
+          />
           <nav className="admin-tabs">
             {tabs.map((n) => {
               const Icon =

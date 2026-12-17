@@ -1,23 +1,12 @@
 import { Fragment, useEffect, useRef, useState, type FormEvent } from 'react'
 import { RefreshCw, Search, Send, MessageCircleX } from 'lucide-react'
 import { api, issue, time, dateText, localDay, useData, type S, type User } from '../../api'
-import { Empty, ErrorBox, Wait, Breadcrumb, PageHeader } from '../../components/Common'
+import { Empty, ErrorBox, Wait, Breadcrumb, PageHeader, ProfileIcon } from '../../components/Common'
 import { useI18n } from '../../i18n'
 
 type Conversation = S['ChatConversation']
 type ChatMessage = S['ChatMessage']
 type ChatUser = S['ChatUser']
-
-function initials(name: string) {
-  return (
-    name
-      .trim()
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((word) => word[0]?.toUpperCase() || '')
-      .join('') || '?'
-  )
-}
 
 export function ChatPage({ user }: { user: User }) {
   const { t } = useI18n()
@@ -179,9 +168,7 @@ export function ChatPage({ user }: { user: User }) {
                     disabled={busy}
                     onClick={() => startChat(u.id)}
                   >
-                    <span className="chat-avatar small" aria-hidden="true">
-                      {initials(u.name)}
-                    </span>
+                    <ProfileIcon name={u.name} kind="person" size="sm" />
                     <span>{u.name}</span>
                   </button>
                 ))
@@ -208,9 +195,7 @@ export function ChatPage({ user }: { user: User }) {
                   className={'chat-item' + (c.id === selected ? ' active' : '')}
                   onClick={() => setSelected(c.id)}
                 >
-                  <span className="chat-avatar" aria-hidden="true">
-                    {initials(c.user.name)}
-                  </span>
+                  <ProfileIcon name={c.user.name} kind="person" size="md" />
                   <span className="chat-item-body">
                     <span className="chat-item-top">
                       <strong>{c.user.name}</strong>
@@ -244,9 +229,7 @@ export function ChatPage({ user }: { user: User }) {
           ) : (
             <>
               <div className="chat-thread-head">
-                <span className="chat-avatar" aria-hidden="true">
-                  {initials(active.user.name)}
-                </span>
+                <ProfileIcon name={active.user.name} kind="person" size="md" />
                 <h3>{active.user.name}</h3>
                 <a className="link chat-profile-link" href={'/client/' + active.user.id}>
                   {t('clientProfile.viewProfile')}

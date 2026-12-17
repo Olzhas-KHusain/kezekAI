@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { ArrowRight, Check, MapPin, Clock, CalendarDays, Scissors, Plus } from 'lucide-react'
 import {
   api,
+  apiBase,
   issue,
   useData,
   time,
@@ -13,7 +14,7 @@ import {
   type S,
   type User,
 } from '../../api'
-import { Steps, Empty, Wait, ErrorBox, Pill, Breadcrumb } from '../../components/Common'
+import { Steps, Empty, Wait, ErrorBox, Pill, Breadcrumb, ProfileIcon } from '../../components/Common'
 import { AuthForm } from '../auth/AuthForm'
 import { useI18n } from '../../i18n'
 
@@ -139,7 +140,15 @@ export function PublicBooking({
     <>
       <Breadcrumb items={[{ label: t('nav.catalog'), href: '/' }, { label: b.name, href: '/company/' + slug }, { label: t('company.book') }]} />
       <div className="profile">
-        <h1>{b.name}</h1>
+        <div className="entity-heading">
+          <ProfileIcon
+            name={b.name}
+            src={b.photo_url ? apiBase + b.photo_url : null}
+            kind="business"
+            size="md"
+          />
+          <h1>{b.name}</h1>
+        </div>
         <div className="row">
           <MapPin size={17} />
           {travel ? (

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { api, issue, localDay, shift, format, dateText, time, money, useData, type S } from '../../api'
-import { Empty, Pill, Wait, ErrorBox } from '../../components/Common'
-import { ChevronLeft, ChevronRight, RefreshCw, CalendarDays, MapPin, Wallet, UserRound } from 'lucide-react'
+import { Empty, Pill, Wait, ErrorBox, ProfileIcon } from '../../components/Common'
+import { ChevronLeft, ChevronRight, RefreshCw, CalendarDays, MapPin, Wallet } from 'lucide-react'
 import { useI18n } from '../../i18n'
 type Row = S['AdminBooking']
 type Props = { team: S['TeamMember'][] }
@@ -51,10 +51,16 @@ function Record({ row: b, team, refresh }: Props & { row: Row; refresh: () => vo
             </h3>
             <Pill status={b.job_status === 'in_progress' ? 'in_progress' : b.status} />
           </div>
-          <p className="booking-admin-meta">
-            {b.customer_name} · {t('common.min', { n: b.duration_minutes })}{' '}
-            {b.addons.map((x) => ' + ' + x.name).join('')}
-          </p>
+          <div className="booking-admin-meta">
+            <span className="entity-line">
+              <ProfileIcon name={b.customer_name} kind="person" size="xs" />
+              {b.customer_name}
+            </span>
+            <span>
+              · {t('common.min', { n: b.duration_minutes })}{' '}
+              {b.addons.map((x) => ' + ' + x.name).join('')}
+            </span>
+          </div>
           <p className="meta-line">
             <MapPin size={15} aria-hidden="true" />
             {b.service_address}
@@ -77,7 +83,11 @@ function Record({ row: b, team, refresh }: Props & { row: Row; refresh: () => vo
             </p>
           )}
           <small className="booking-performer">
-            <UserRound size={14} aria-hidden="true" />
+            <ProfileIcon
+              name={team.find((m) => m.id === b.employee_user_id)?.name}
+              kind="person"
+              size="xs"
+            />
             {t('bookings.performer', {
               name: team.find((m) => m.id === b.employee_user_id)?.name || '',
             })}

@@ -66,6 +66,14 @@
 - Header cleanup: reset global `nav` border/margin on workspace nav, remove default underline on pricing link, compact one-row mobile header at <=480px.
 - Local visual check on http://localhost:5180 (desktop 1440px and mobile 390px): onboarding, customer settings/bookings, chat, admin calendar/bookings/clients/services/team/payment/business and service/team editors, employee cabinet. No horizontal overflow; console clean except expected guest 401 on `/auth/me`.
 
+## Completed in fifth pass — profile icons and top bar layout
+- Shared `ProfileIcon` component: shows a photo when available, otherwise the name initial (or a store/person icon when the name is empty). Person icons are round, business icons are rounded squares.
+- Profile icons added next to clients and businesses: header profile chip, catalog business names, public booking business title, admin page header business name, admin client cards, team cards, booking customer and performer lines, customer history business names, client profile settings summary, chat avatars.
+- Workspace header rebuilt as a three-zone grid: logo and theme switch on the left, navigation links in the center, language switch, profile chip and logout button on the right (mobile menu button joins the right group).
+- Setup header aligned the same way: logo and theme switch left, language switch and login link right.
+- Mobile header keeps one row at 390px; profile name and logout label collapse to icons; navigation opens in the dropdown panel.
+- Visual check at 1440px and 390px: guest catalog, setup, public booking, customer account and bookings, admin account/clients/team/bookings/calendar. No horizontal overflow; console clean except expected guest 401s.
+
 ## Still open
 - Virtualization for long lists (clients, bookings).
 - Real Lighthouse/axe measurements.

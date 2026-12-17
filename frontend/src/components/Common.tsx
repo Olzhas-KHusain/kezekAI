@@ -11,6 +11,8 @@ import {
   ArrowLeft,
   Menu,
   X,
+  Store,
+  UserRound,
 } from 'lucide-react'
 import { useState, type InputHTMLAttributes, type ReactNode } from 'react'
 import { langOptions, useI18n, type Key } from '../i18n'
@@ -156,19 +158,56 @@ export function Breadcrumb({ items }: { items: { label: string; href?: string }[
   )
 }
 
+export function ProfileIcon({
+  name,
+  src,
+  kind = 'person',
+  size = 'md',
+  className = '',
+}: {
+  name?: string | null
+  src?: string | null
+  kind?: 'person' | 'business'
+  size?: 'xs' | 'sm' | 'md' | 'lg'
+  className?: string
+}) {
+  const initial = (name || '').trim().charAt(0).toUpperCase()
+  return (
+    <span
+      className={`profile-icon ${kind} ${size}${className ? ' ' + className : ''}`}
+      aria-hidden="true"
+    >
+      {src ? (
+        <img src={src} alt="" loading="lazy" />
+      ) : initial ? (
+        initial
+      ) : kind === 'business' ? (
+        <Store size={16} />
+      ) : (
+        <UserRound size={16} />
+      )}
+    </span>
+  )
+}
+
 export function PageHeader({
   title,
   subtitle,
+  icon,
   actions,
 }: {
   title: string
   subtitle?: string
+  icon?: ReactNode
   actions?: ReactNode
 }) {
   return (
     <div className="page-header">
       <div className="page-header-text">
-        <h1>{title}</h1>
+        <div className="page-header-title">
+          {icon}
+          <h1>{title}</h1>
+        </div>
         {subtitle && <p>{subtitle}</p>}
       </div>
       {actions && <div className="page-header-actions row">{actions}</div>}

@@ -16,7 +16,7 @@ import {
   Phone,
 } from 'lucide-react'
 import { api, apiBase, issue, useData, type S, type Hours } from '../../api'
-import { ErrorBox, Steps, Wait, Breadcrumb, PageHeader } from '../../components/Common'
+import { ErrorBox, Steps, Wait, Breadcrumb, PageHeader, ProfileIcon } from '../../components/Common'
 import { Schedule, Mode, stepKeys } from '../onboarding/Setup'
 import { useI18n, type Key } from '../../i18n'
 import { Team } from './Team'
@@ -307,6 +307,14 @@ export function AdminPage() {
             <Breadcrumb items={[{ label: t('nav.catalog'), href: '/' }, { label: b.name }]} />
             <PageHeader
               title={b.name}
+              icon={
+                <ProfileIcon
+                  name={b.name}
+                  src={b.photo_url ? apiBase + b.photo_url : null}
+                  kind="business"
+                  size="md"
+                />
+              }
               actions={
                 <>
                   <button onClick={share}>

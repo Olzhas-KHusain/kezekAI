@@ -1,19 +1,8 @@
 import { useState } from 'react'
 import { ChevronDown, MessageCircle, UserRound, Users } from 'lucide-react'
 import { api, dateText, issue, money, time, useData, type S } from '../../api'
-import { Empty, ErrorBox, Pill, Wait } from '../../components/Common'
+import { Empty, ErrorBox, Pill, Wait, ProfileIcon } from '../../components/Common'
 import { useI18n } from '../../i18n'
-
-function initials(name: string) {
-  return (
-    name
-      .trim()
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((word) => word[0]?.toUpperCase() || '')
-      .join('') || '?'
-  )
-}
 
 export function Clients() {
   const { t } = useI18n()
@@ -59,9 +48,7 @@ export function Clients() {
             return (
               <article className={'card client-card' + (open ? ' open' : '')} key={c.user_id}>
                 <div className="client-card-head">
-                  <span className="avatar" aria-hidden="true">
-                    {initials(c.name)}
-                  </span>
+                  <ProfileIcon name={c.name} kind="person" size="md" />
                   <div className="client-identity">
                     <h3>{c.name}</h3>
                     <p>{c.email}</p>

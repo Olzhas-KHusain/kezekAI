@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
-import { ChevronDown, UserRound } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import { api, apiBase, issue, useData, type S } from '../../api'
-import { ErrorBox } from '../../components/Common'
+import { ErrorBox, ProfileIcon } from '../../components/Common'
 import { useI18n, type Key } from '../../i18n'
 
 type Directory = { cities: { id: number; name: string }[] }
@@ -107,9 +107,7 @@ export function ClientProfileSettings() {
   return (
     <details className="card settings-card profile-settings">
       <summary className="settings-summary">
-        <span className="section-icon" aria-hidden="true">
-          <UserRound size={19} />
-        </span>
+        <ProfileIcon name={p.name} src={photo ? apiBase + photo : null} kind="person" size="md" />
         <span className="settings-summary-text">
           <strong>{t('profile.clientTitle')}</strong>
           <small>{p.name}</small>

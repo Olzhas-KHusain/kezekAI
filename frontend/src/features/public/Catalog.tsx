@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api, useData, money, issue } from '../../api'
-import { Wait, ErrorBox, Empty } from '../../components/Common'
+import { Wait, ErrorBox, Empty, ProfileIcon } from '../../components/Common'
 import { ChevronDown, Compass, SearchX } from 'lucide-react'
 import { useI18n } from '../../i18n'
 import { cityMatches, cityName, regionName } from '../../geo'
@@ -226,7 +226,10 @@ export function Catalog() {
               {state.data.items.map((s) => (
                 <article className="card stack" key={s.id}>
                   <h2>{s.name}</h2>
-                  <p>{s.business_name}</p>
+                  <p className="entity-line">
+                    <ProfileIcon name={s.business_name} kind="business" size="xs" />
+                    {s.business_name}
+                  </p>
                   <p>
                     {(() => {
                       const found = directory.data?.cities.find(

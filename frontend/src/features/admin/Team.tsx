@@ -1,21 +1,11 @@
 import { useState, type FormEvent } from 'react'
 import { Plus, Users, UserPlus, Pencil } from 'lucide-react'
 import { api, issue, type Service, type S, type Hours } from '../../api'
-import { Empty, ErrorBox, PasswordInput } from '../../components/Common'
+import { Empty, ErrorBox, PasswordInput, ProfileIcon } from '../../components/Common'
 import { Schedule } from '../onboarding/Setup'
 import { useI18n } from '../../i18n'
 
 type Props = { services: Service[]; hours: S['Hours']; team: S['TeamMember'][]; refresh: () => void }
-function initials(name: string) {
-  return (
-    name
-      .trim()
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((word) => word[0]?.toUpperCase() || '')
-      .join('') || '?'
-  )
-}
 function Editor({
   member,
   services,
@@ -158,9 +148,7 @@ export function Team(props: Props) {
             return (
               <article className="card team-card" key={m.id}>
                 <div className="team-card-head">
-                  <span className="avatar" aria-hidden="true">
-                    {initials(m.name)}
-                  </span>
+                  <ProfileIcon name={m.name} kind="person" size="md" />
                   <div>
                     <h3>{m.name}</h3>
                     <p>{m.email}</p>

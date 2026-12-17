@@ -133,12 +133,14 @@ export function Setup() {
   }
   return (
     <>
-      <header>
-        <Brand />
-        <div className="row">
-          <LangSwitch />
+      <header className="workspace-header setup-header">
+        <div className="header-left">
+          <Brand />
           <ThemeSwitch />
-          <a href="/account">{t('nav.login')}</a>
+        </div>
+        <div className="workspace-controls">
+          <LangSwitch />
+          <a className="header-link" href="/account">{t('nav.login')}</a>
         </div>
       </header>
       <main className="narrow onboarding">

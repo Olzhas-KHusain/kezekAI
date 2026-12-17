@@ -10,7 +10,7 @@ import {
   Wallet,
 } from 'lucide-react'
 import { api, issue, time, money, dateText, useData, type Booking, type S } from '../../api'
-import { Empty, Pill, Wait, ErrorBox, Breadcrumb, PageHeader } from '../../components/Common'
+import { Empty, Pill, Wait, ErrorBox, Breadcrumb, PageHeader, ProfileIcon } from '../../components/Common'
 import { useI18n } from '../../i18n'
 
 type EarlyOffer = {
@@ -274,7 +274,10 @@ export function CustomerPage() {
                   </h3>
                   <Pill status={h.status} />
                 </div>
-                <p>{h.business_name}</p>
+                <p className="entity-line">
+                  <ProfileIcon name={h.business_name} kind="business" size="xs" />
+                  {h.business_name}
+                </p>
                 <strong>
                   {dateText(h.start_at)} · {time(h.start_at)}–{time(h.end_at)}
                 </strong>

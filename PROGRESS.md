@@ -577,6 +577,29 @@ Telegram заменён записью событий и адаптером What
 - tdd использован для проверки до и после исправления, systematic-debugging для сверки трёх исключений с исходными выражениями, verification-before-completion для полного локального прогона и сверки сохранности журнала. [Отчёт QA](docs/qa/oncall-responder.md#defensive-response-handling-repair) · [Issue #72](https://github.com/Olzhas-KHusain/kezekAI/issues/72)
 
 
+## 16 декабря 2026 — локальный Mobile Text-to-Dev · Issue #76
+
+- В `feature/76-mobile-pipeline` добавлен локальный CLI на Python 3.12 для JSON-снимка заявки с меткой `phone-triggered`. Он проверяет поля и связь с задачей, выдаёт вопросы для уточнения и запускает симуляцию PM → Dev → QA после явного подтверждения SHA-256 проверенного снимка. Отчёт содержит ссылку на Issue, статусы и симулированные расходы. [Инструкция и результаты](docs/agents/mobile-text-to-dev.md) · [Issue #76](https://github.com/Olzhas-KHusain/kezekAI/issues/76) · [Связанная задача #9](https://github.com/Olzhas-KHusain/kezekAI/issues/9).
+- Проверка на Python 3.12.6: `python3 -m unittest discover -s tools/mobile_intake/tests -p 'test_*.py' -v` — 7 тестов прошли, код 0. На синтетической заявке `760001` проверены `validate` (код 0, ожидание одобрения), `run` без одобрения (код 4, все этапы пропущены) и `run --approve-digest` (код 0, симуляция трёх этапов, 6000 симулированных микродолларов). Точные команды приведены в инструкции.
+- Скиллы: brainstorming помог выбрать ручную передачу из GitHub в отдельный офлайн-инструмент. Writing-plans зафиксировал контракт CLI, объём работ и критерии приёмки. Tdd использован для тестов через публичный CLI с циклами red–green для валидации, уточнения и одобрения. Verification-before-completion применён для повторного запуска тестов, демонстрационных команд и проверки Git diff перед отчётом.
+- Первый локальный прогон использовал синтетическую заявку `760001`. Демонстрация с физического телефона завершена позже на Issue #81 и описана в следующей записи. Полная цепочка до dev-выкладки остаётся отдельным требованием курса.
+
+
+## 16 декабря 2026 — демонстрация с физического телефона · Issues #76 и #81
+
+- **Демонстрация завершена.** С физического телефона создана задача с метками `ai-agent`, `feature`, `phone-triggered` и ссылкой на #76. Три обезличенных снимка показывают форму, метки и созданную задачу. Исходники хранятся локально и исключены правилами Git. [Issue #81](https://github.com/Olzhas-KHusain/kezekAI/issues/81) · [Снимки](docs/agents/mobile-text-to-dev.md#issue-81-physical-phone-evidence).
+- Заявка вручную перенесена в [локальный JSON-снимок](tools/mobile_intake/fixtures/issue-81.json). `validate` завершился с кодом 0, `run` без одобрения — с кодом 4. После явного одобрения SHA-256 локальный запуск завершился с кодом 0 и записал [фактический JSON-отчёт симуляции](docs/agents/evidence/mobile-pipeline/issue-81-report.json). PM, Dev и QA — симуляция. Итоговая симулированная стоимость — 6000 микродолларов.
+- Повторный запуск `python3 -m unittest discover -s tools/mobile_intake/tests -p 'test_*.py' -v` на Python 3.12.6 — 7 тестов прошли, код 0. Скилл verification-before-completion применён для сверки отчёта, результатов тестов, исходных снимков и Git diff. Демонстрация подтверждает ручной путь от телефона до локальной симуляции. Выкладка в dev остаётся отдельным требованием курса.
+- После независимой QA-проверки #76 расширена маска на снимке созданной задачи. Все три PNG-копии проверены на отсутствие встроенных метаданных. SHA-256 исходников совпали со значениями до правки. Повторная проверка дала 7 из 7 пройденных тестов, код 0. Команда `git diff --check` завершилась с кодом 0 без вывода. Семь новых текстовых файлов проверены отдельно, замечаний по пробельным символам нет. [Команды и результаты](docs/agents/mobile-text-to-dev.md#issue-76-qa-repair-verification).
+
+## 2026-12-16 - Mobile and Orchestrator contract review (Issue #76)
+
+- Reviewed the Mobile Intake contract against Orchestrator PR #46, commit e5ceb769efb8b24195b0e8f4b956ec6ddbeed13b.
+- Documented field mapping, approval boundaries and required label differences.
+- The saved Issue #81 snapshot has phone-triggered but lacks the required orchestrator label.
+- Runtime integration is not implemented; DEV deployment through this pipeline remains unverified.
+- No application code, execution policies, GitHub labels or deployment environments were changed.
+- [Integration contract](docs/agents/mobile-text-to-dev.md#orchestrator-integration-contract).
 ## 16.12.2026 — Final Development Summary ([Issue #106](https://github.com/Olzhas-KHusain/kezekAI/issues/106))
 
 - Updated presentation/dev-info.md with architecture, Skills, Orchestrator, Mobile Text-to-Dev and AI On-Call evidence.

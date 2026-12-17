@@ -1,0 +1,7 @@
+{
+  "issue_number": 760001,
+  "labels": ["phone-triggered"],
+  "title": "Synthetic mobile intake demo",
+  "requested_change": "Show a concise confirmation after a demo form is submitted.",
+  "acceptance_criteria": "The demo confirmation is visible immediately after submission."
+}

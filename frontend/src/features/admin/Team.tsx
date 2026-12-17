@@ -58,11 +58,11 @@ function Editor({
         <>
           <label>
             {t('team.name')}
-            <input name="name" maxLength={160} required />
+            <input name="name" maxLength={160} autoComplete="name" required />
           </label>
           <label>
             {t('team.email')}
-            <input name="email" type="email" required />
+            <input name="email" type="email" autoComplete="off" required />
           </label>
           <label>
             {t('team.tempPassword')}

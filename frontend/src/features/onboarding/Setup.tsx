@@ -80,6 +80,7 @@ export function Mode({
             name="address"
             required
             maxLength={500}
+            autoComplete="street-address"
             defaultValue={address || ''}
             placeholder={t('setup.addressPlaceholder')}
           />
@@ -154,7 +155,7 @@ export function Setup() {
           )}
           <label>
             {t('setup.businessName')}
-            <input name="business_name" maxLength={160} required />
+            <input name="business_name" maxLength={160} autoComplete="organization" required />
           </label>
           <label>
             {t('setup.slug')}
@@ -163,6 +164,9 @@ export function Setup() {
               pattern="[a-z0-9]+(-[a-z0-9]+)*"
               required
               maxLength={100}
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
               placeholder="arman-studio"
             />
             <small>{t('setup.slugHint')}</small>

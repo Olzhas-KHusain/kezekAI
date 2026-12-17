@@ -80,7 +80,7 @@ function Record({ row: b, team, refresh }: Props & { row: Row; refresh: () => vo
       {(b.status === 'requested' || assigned) && (
         <div className="row">
           {!unpaid && (
-            <button className="soft" onClick={() => set(!open)}>
+            <button className="soft" aria-expanded={open} onClick={() => set(!open)}>
               {open
                 ? t('bookings.collapse')
                 : assigned

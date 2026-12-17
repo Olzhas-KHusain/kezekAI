@@ -10,7 +10,7 @@ function Price({ value, prefix = '' }: { value?: S['AddonInput']; prefix?: strin
     <div className="fields">
       <label>
         {t('services.name')}
-        <input name={prefix + 'name'} maxLength={160} required defaultValue={value?.name} />
+        <input name={prefix + 'name'} maxLength={160} autoComplete="off" required defaultValue={value?.name} />
       </label>
       <label>
         {t('services.price')}

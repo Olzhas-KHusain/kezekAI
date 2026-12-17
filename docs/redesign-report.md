@@ -46,3 +46,15 @@
 - Numeric form inputs gained inputMode="numeric" on service price/duration/buffer/deposit fields.
 - Client history toggle gained aria-expanded for screen readers.
 - Typecheck and production build pass; git diff --check clean.
+
+## Completed in third pass
+- Mobile header: logo, language/theme/pricing controls and hamburger now sit in one row; primary nav drops below as a full-width panel.
+- Autocomplete hints: owner name/phone, business name/address, staff name, service name, onboarding slug (autocomplete off, no autocapitalize/spellcheck).
+- Bookings performer picker toggle gained `aria-expanded`.
+- Clients history toggle gained `aria-busy` while loading.
+- Local visual check on http://localhost:5180: login screen, catalog (mobile), mobile menu open/close, company profile with breadcrumb.
+- Typecheck, production build pass; `git diff --check` clean; web container rebuilt from current source.
+
+## Still open
+- Virtualization for long lists (clients, bookings).
+- Real Lighthouse/axe measurements.

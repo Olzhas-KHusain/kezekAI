@@ -148,7 +148,7 @@ function Profile({ b, hours, refresh }: { b: S['Business']; hours: S['Hours']; r
       </div>
       <label>
         {t('setup.businessName')}
-        <input required maxLength={160} defaultValue={b.name} name="name" />
+        <input required maxLength={160} defaultValue={b.name} name="name" autoComplete="organization" />
       </label>
       <label>
         {t('profile.description')}
@@ -166,6 +166,7 @@ function Profile({ b, hours, refresh }: { b: S['Business']; hours: S['Hours']; r
         <input
           name="phone"
           type="tel"
+          autoComplete="tel"
           maxLength={40}
           defaultValue={b.phone || ''}
           placeholder={t('profile.phonePlaceholder')}

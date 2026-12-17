@@ -83,7 +83,13 @@ export function Clients() {
               </span>
             </div>
             <div>
-              <button className="link" disabled={busy === c.user_id} aria-expanded={openId === c.user_id} onClick={() => toggle(c)}>
+              <button
+                className="link"
+                disabled={busy === c.user_id}
+                aria-expanded={openId === c.user_id}
+                aria-busy={busy === c.user_id}
+                onClick={() => toggle(c)}
+              >
                 {openId === c.user_id ? t('admin.hideHistory') : t('admin.showHistory')}
               </button>
             </div>

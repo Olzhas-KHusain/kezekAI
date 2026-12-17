@@ -1407,7 +1407,11 @@ textarea {
     justify-content: flex-start;
     min-height: 44px;
   }
-  .workspace-controls { margin-left: 0; }
+  .workspace-header { gap: 8px 10px; }
+  .workspace-header .brand { order: 0; }
+  .workspace-controls { margin-left: auto; order: 1; gap: 6px; }
+  .mobile-menu-btn { order: 2; }
+  .workspace-nav { order: 3; }
 }
 
 /* Breadcrumb */

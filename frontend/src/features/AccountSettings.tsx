@@ -4,6 +4,7 @@ import { api, issue, useData, type User } from '../api'
 import { ErrorBox, PasswordInput } from '../components/Common'
 import { useI18n } from '../i18n'
 import { ClientProfileSettings } from './customer/ClientProfileSettings'
+import { FeedbackForm } from './FeedbackForm'
 
 type TelegramState = { available: boolean; subscribed: boolean }
 
@@ -35,6 +36,7 @@ export function AccountSettings({ user }: { user: User }) {
 
   return (
     <div className="settings-stack stack">
+      <FeedbackForm key={user.id} />
       <details className="card settings-card">
         <summary className="settings-summary">
           <span className="section-icon" aria-hidden="true">

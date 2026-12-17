@@ -7,6 +7,7 @@ from fastapi.responses import JSONResponse
 
 from app import analytics, pricing
 from app.api import admin, auth, bookings, chat, early_slot, employee, profiles, public, telegram, whatsapp
+from app.api import feedback
 from app.api import payments as payments_api
 from app.config import settings
 from app.db import engine, initialize_database
@@ -47,6 +48,7 @@ app.include_router(telegram.router, prefix=API_PREFIX)
 app.include_router(auth.router, prefix=API_PREFIX)
 app.include_router(public.router, prefix=API_PREFIX)
 app.include_router(bookings.router, prefix=API_PREFIX)
+app.include_router(feedback.router, prefix=API_PREFIX)
 app.include_router(chat.router, prefix=API_PREFIX)
 app.include_router(profiles.router, prefix=API_PREFIX)
 app.include_router(early_slot.router, prefix=API_PREFIX)

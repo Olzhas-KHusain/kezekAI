@@ -17,6 +17,7 @@ export class RequestError extends Error {
 }
 export const issue = (e: unknown) =>
   e instanceof RequestError ? e.message : translate('error.network')
+export const journey = globalThis.crypto?.randomUUID?.()
 export const apiBase =
   import.meta.env.VITE_API_BASE_URL || (import.meta.env.DEV ? 'http://localhost:8000/api/v1' : '/api/v1')
 export async function api<T>(path: string, method = 'GET', body?: unknown, key?: string): Promise<T> {
@@ -24,6 +25,9 @@ export async function api<T>(path: string, method = 'GET', body?: unknown, key?:
     credentials: 'include',
     method,
     headers: {
+      ...(journey && method === 'POST' &&
+        ['/bookings', '/auth/register', '/auth/register-owner'].includes(path)
+        ? { 'X-Journey': journey } : {}),
       ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
       ...(key ? { 'Idempotency-Key': key } : {}),
     },

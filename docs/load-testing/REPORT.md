@@ -25,3 +25,16 @@
 - На `dev` (1 реплика `400m` CPU) первым насыщается лимит контейнера API (`CFS-throttling 20.36%` при ~30 rps). В `prod` это смягчается HPA (2–3 реплики).
 - **PgBouncer, Redis и WAF** не внедрялись в рамках single-node MVP (4 GB RAM) во избежание избыточной сложности; запланированы на этап 10K+ пользователей.
 - **Браузерные E2E-тесты** выполняются через Playwright (`frontend/e2e/`), нагрузочный стенд работает на протокольном `k6`.
+
+## 4. Браузерное тестирование (`k6/browser` + Chromium)
+Запущен скрипт `load/browser.js` против `https://dev.kezekai.kz` (2 браузерных VU, 2 минуты, `waitUntil: networkidle`).
+
+| Метрика | Значение |
+|---|---|
+| `checks` (`status 200`) | **42 / 42 (100.00%)** |
+| `browser_web_vital_lcp` | avg **1.04s**, min 756ms, p90 1.28s, p95 **1.66s** |
+| `browser_web_vital_fcp` | avg **892.57ms**, min 632ms, p90 1.13s, p95 **1.19s** |
+| `browser_web_vital_cls` | **0** |
+| `browser_web_vital_inp` | **16ms** |
+| `browser_web_vital_ttfb` | avg **456.68ms**, p95 **645.48ms** |
+| `browser_http_req_failed` | 42 / 252 (16.66% — штатный `401` от `/api/v1/auth/me` без сессии, 1 запрос на итерацию) |

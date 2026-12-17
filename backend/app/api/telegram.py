@@ -91,6 +91,12 @@ def unsubscribe(user: User = Depends(current_user), db: Session = Depends(get_db
         ),
         {"uid": user.id},
     )
+    db.execute(
+        text(
+            "UPDATE chat_notifications SET status='skipped' WHERE user_id=:uid AND status='pending'"
+        ),
+        {"uid": user.id},
+    )
     db.execute(text("DELETE FROM telegram_contacts WHERE user_id=:uid"), {"uid": user.id})
     db.commit()
     return {"subscribed": False}

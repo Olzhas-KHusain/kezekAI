@@ -123,6 +123,12 @@ def apply_update(db, update) -> str | None:
                 {"uid": linked_uid},
             )
             db.execute(
+                text(
+                    "UPDATE chat_notifications SET status='skipped' WHERE user_id=:uid AND status='pending'"
+                ),
+                {"uid": linked_uid},
+            )
+            db.execute(
                 text("DELETE FROM telegram_contacts WHERE chat_id=:chat"), {"chat": chat_id}
             )
         return message_text(chat_language, "stop_done")
@@ -325,6 +331,101 @@ def deliver_one(client):
     return True
 
 
+def deliver_chat_one(client):
+    with SessionLocal.begin() as db:
+        db.execute(
+            text(
+                """
+            UPDATE chat_notifications SET status='uncertain'
+            WHERE status='sending' AND due_at < now() - interval '5 minutes'
+        """
+            )
+        )
+        row = (
+            db.execute(
+                text(
+                    """
+            SELECT n.id,n.attempts,n.user_id,u.active,u.telegram_language,
+                   sender.name AS sender_name,c.chat_id AS current_chat,
+                   c.consent_at IS NOT NULL AND c.chat_id IS NOT NULL AS linked
+            FROM chat_notifications n
+            JOIN chat_messages m ON m.id=n.message_id
+            JOIN users sender ON sender.id=m.sender_id
+            JOIN users u ON u.id=n.user_id
+            LEFT JOIN telegram_contacts c ON c.user_id=n.user_id
+            WHERE n.status='pending' AND n.due_at<=now()
+            ORDER BY n.due_at,n.id LIMIT 1 FOR UPDATE OF n SKIP LOCKED
+        """
+                )
+            )
+            .mappings()
+            .first()
+        )
+        if not row:
+            return False
+        valid = bool(row["active"] and row["linked"] and row["current_chat"] is not None)
+        state = "sending" if valid else "skipped"
+        db.execute(
+            text(
+                "UPDATE chat_notifications SET status=:state, due_at=now(), "
+                "attempts=attempts+1 WHERE id=:id"
+            ),
+            {"state": state, "id": row["id"]},
+        )
+    if state == "skipped":
+        return True
+    language = normalize_language(row["telegram_language"]) or DEFAULT_LANGUAGE
+    body = message_text(language, "chat_message", name=row["sender_name"])
+    provider_id = None
+    state = "uncertain"
+    retry_after = 60
+    try:
+        response = client.post(
+            f"{settings.telegram_api_base}/bot{settings.telegram_bot_token}/sendMessage",
+            json={
+                "chat_id": row["current_chat"],
+                "text": " ".join(body.split()),
+                "disable_web_page_preview": True,
+            },
+            timeout=10,
+        )
+        if response.is_success:
+            try:
+                provider_id = str(response.json()["result"]["message_id"])
+                state = "accepted"
+            except (ValueError, KeyError, TypeError):
+                state = "uncertain"
+        elif response.status_code == 429:
+            try:
+                retry_after = int(
+                    response.json().get("parameters", {}).get("retry_after", 60)
+                )
+            except (ValueError, TypeError, AttributeError):
+                retry_after = 60
+            retry_after = max(1, min(retry_after, 3600))
+            state = "pending" if row["attempts"] < 4 else "failed"
+        elif response.status_code < 500:
+            state = "failed"
+    except (httpx.HTTPError, ValueError):
+        pass  # The provider may already have accepted the message.
+    with SessionLocal.begin() as db:
+        db.execute(
+            text(
+                """
+            UPDATE chat_notifications SET status=:state, provider_id=:provider,
+                due_at=now()+(:delay * interval '1 second') WHERE id=:id
+        """
+            ),
+            {
+                "state": state,
+                "provider": provider_id,
+                "delay": retry_after if state == "pending" else 0,
+                "id": row["id"],
+            },
+        )
+    return True
+
+
 def main():
     if not settings.telegram_enabled:
         raise SystemExit("Telegram configuration is incomplete")
@@ -332,6 +433,8 @@ def main():
         while True:
             poll_once(client)
             while deliver_one(client):
+                pass
+            while deliver_chat_one(client):
                 pass
             time.sleep(1)
 

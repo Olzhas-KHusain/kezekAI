@@ -7,9 +7,10 @@ import {
   MessageCircle,
   Phone,
   Send,
+  Scissors,
 } from 'lucide-react'
 import { apiBase, money, useData, type S } from '../../api'
-import { Empty, Wait } from '../../components/Common'
+import { Empty, Wait, Breadcrumb } from '../../components/Common'
 import { useI18n, type Key } from '../../i18n'
 
 const days: Key[] = [
@@ -52,6 +53,7 @@ export function CompanyProfile({ slug }: { slug: string }) {
   ].filter(Boolean) as { href: string; label: string; icon: typeof Phone }[]
   return (
     <div className="stack company">
+      <Breadcrumb items={[{ label: t('nav.catalog'), href: '/' }, { label: b.name }]} />
       <section className="card company-hero">
         <div className="company-photo">
           {photo ? (
@@ -85,6 +87,11 @@ export function CompanyProfile({ slug }: { slug: string }) {
             <a className="button" href={'/book/' + b.slug}>
               {t('company.book')} <ArrowRight size={16} />
             </a>
+            {b.owner_user_id && (
+              <a className="button soft" href={'/chat?user=' + b.owner_user_id}>
+                {t('admin.openChat')}
+              </a>
+            )}
           </div>
         </div>
       </section>
@@ -112,7 +119,7 @@ export function CompanyProfile({ slug }: { slug: string }) {
               ))}
             </div>
           ) : (
-            <Empty>{t('booking.noServices')}</Empty>
+            <Empty icon={<Scissors />}>{t('booking.noServices')}</Empty>
           )}
         </section>
         <aside className="stack">

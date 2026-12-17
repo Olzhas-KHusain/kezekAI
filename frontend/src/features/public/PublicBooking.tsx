@@ -1,7 +1,9 @@
+import { startBooking } from '../../analytics'
 import { useState } from 'react'
-import { ArrowRight, Check, MapPin, Clock, CalendarDays } from 'lucide-react'
+import { ArrowRight, Check, MapPin, Clock, CalendarDays, Scissors, Plus } from 'lucide-react'
 import {
   api,
+  apiBase,
   issue,
   useData,
   time,
@@ -12,7 +14,7 @@ import {
   type S,
   type User,
 } from '../../api'
-import { Steps, Empty, Wait, ErrorBox, Pill } from '../../components/Common'
+import { Steps, Empty, Wait, ErrorBox, Pill, Breadcrumb, ProfileIcon } from '../../components/Common'
 import { AuthForm } from '../auth/AuthForm'
 import { useI18n } from '../../i18n'
 
@@ -136,8 +138,17 @@ export function PublicBooking({
   const next = step === 0 ? !!service : step === 1 ? !!q : !!slot
   return (
     <>
+      <Breadcrumb items={[{ label: t('nav.catalog'), href: '/' }, { label: b.name, href: '/company/' + slug }, { label: t('company.book') }]} />
       <div className="profile">
-        <h1>{b.name}</h1>
+        <div className="entity-heading">
+          <ProfileIcon
+            name={b.name}
+            src={b.photo_url ? apiBase + b.photo_url : null}
+            kind="business"
+            size="md"
+          />
+          <h1>{b.name}</h1>
+        </div>
         <div className="row">
           <MapPin size={17} />
           {travel ? (
@@ -180,7 +191,7 @@ export function PublicBooking({
           </h2>
           {step === 0 &&
             (!b.services.length ? (
-              <Empty>{t('booking.noServices')}</Empty>
+              <Empty icon={<Scissors />}>{t('booking.noServices')}</Empty>
             ) : (
               b.services.map((s) => (
                 <button
@@ -188,6 +199,7 @@ export function PublicBooking({
                   className="choice"
                   aria-pressed={s.id === id}
                   onClick={() => {
+                    startBooking()
                     pick(s.id)
                     set([])
                     clear()
@@ -221,6 +233,7 @@ export function PublicBooking({
                     aria-pressed={extras.includes(a.id)}
                     onClick={() => {
                       clear()
+                      startBooking()
                       set(extras.includes(a.id) ? extras.filter((x) => x !== a.id) : [...extras, a.id])
                     }}
                   >
@@ -238,7 +251,7 @@ export function PublicBooking({
                 ))}
               </>
             ) : (
-              <Empty>{t('booking.noAddons')}</Empty>
+              <Empty icon={<Plus />}>{t('booking.noAddons')}</Empty>
             ))}
           {step === 2 && (
             <>
@@ -263,6 +276,7 @@ export function PublicBooking({
                         className="soft"
                         aria-pressed={slot === x.starts_at}
                         onClick={() => {
+                          startBooking()
                           choose(x.starts_at)
                           reset(crypto.randomUUID())
                         }}
@@ -272,7 +286,7 @@ export function PublicBooking({
                     ))}
                   </div>
                 ) : (
-                  <Empty>{t('booking.noSlots')}</Empty>
+                  <Empty icon={<Clock />}>{t('booking.noSlots')}</Empty>
                 ))}
             </>
           )}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, useData, money, issue } from '../../api'
-import { Wait, ErrorBox, Empty } from '../../components/Common'
+import { Wait, ErrorBox, Empty, ProfileIcon } from '../../components/Common'
+import { ChevronDown, Compass, SearchX } from 'lucide-react'
 import { useI18n } from '../../i18n'
 import { cityMatches, cityName, regionName } from '../../geo'
 import { categoryName } from '../../categories'
@@ -168,6 +169,8 @@ export function Catalog() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               maxLength={160}
+              inputMode="search"
+              autoComplete="off"
               placeholder={t('catalog.queryPlaceholder')}
             />
           </label>
@@ -215,7 +218,7 @@ export function Catalog() {
         {!state.data ? (
           <Wait state={state} />
         ) : !state.data.items.length ? (
-          <Empty>{t('catalog.notFound')}</Empty>
+          <Empty icon={<SearchX />}>{t('catalog.notFound')}</Empty>
         ) : (
           <>
             <p>{t('catalog.found', { n: state.data.total })}</p>
@@ -223,7 +226,10 @@ export function Catalog() {
               {state.data.items.map((s) => (
                 <article className="card stack" key={s.id}>
                   <h2>{s.name}</h2>
-                  <p>{s.business_name}</p>
+                  <p className="entity-line">
+                    <ProfileIcon name={s.business_name} kind="business" size="xs" />
+                    {s.business_name}
+                  </p>
                   <p>
                     {(() => {
                       const found = directory.data?.cities.find(
@@ -303,7 +309,7 @@ export function DiscoverySettings() {
   }
   return (
     <details
-      className="card"
+      className="card settings-card"
       onToggle={(e) => {
         const open = e.currentTarget.open
         setExpanded(open)
@@ -313,52 +319,66 @@ export function DiscoverySettings() {
         }
       }}
     >
-      <summary>{t('discover.title')}</summary>
-      {expanded &&
-        (directory.data && settings.data && services.data ? (
-          <div className="stack">
-            <CitySelect
-              cities={directory.data.cities}
-              value={city ?? String(settings.data.city_id || '')}
-              onChange={setCity}
+      <summary className="settings-summary">
+        <span className="section-icon" aria-hidden="true">
+          <Compass size={19} />
+        </span>
+        <span className="settings-summary-text">
+          <strong>{t('discover.title')}</strong>
+        </span>
+        <ChevronDown className="settings-chevron" size={18} aria-hidden="true" />
+      </summary>
+      <div className="settings-body stack">
+        {expanded &&
+          (directory.data && settings.data && services.data ? (
+            <div className="stack">
+              <div className="fields fields-2">
+                <CitySelect
+                  cities={directory.data.cities}
+                  value={city ?? String(settings.data.city_id || '')}
+                  onChange={setCity}
+                />
+              </div>
+              <div className="fields fields-2">
+                {services.data.map((s) => (
+                  <label key={s.id}>
+                    {s.name}
+                    <select
+                      value={
+                        categories[s.id] ??
+                        settings.data?.categories[s.id] ??
+                        'other'
+                      }
+                      onChange={(e) =>
+                        setCategories({ ...categories, [s.id]: e.target.value })
+                      }
+                    >
+                      {directory.data?.categories.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {categoryName(c, lang)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ))}
+              </div>
+              <button
+                disabled={busy || !(city ?? settings.data.city_id)}
+                onClick={save}
+              >
+                {t('discover.save')}
+              </button>
+              <ErrorBox error={error} />
+              <p role="status">{message}</p>
+            </div>
+          ) : (
+            <Wait
+              state={
+                [directory, settings, services].find((x) => x.error) || directory
+              }
             />
-            {services.data.map((s) => (
-              <label key={s.id}>
-                {s.name}
-                <select
-                  value={
-                    categories[s.id] ??
-                    settings.data?.categories[s.id] ??
-                    'other'
-                  }
-                  onChange={(e) =>
-                    setCategories({ ...categories, [s.id]: e.target.value })
-                  }
-                >
-                  {directory.data?.categories.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {categoryName(c, lang)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ))}
-            <button
-              disabled={busy || !(city ?? settings.data.city_id)}
-              onClick={save}
-            >
-              {t('discover.save')}
-            </button>
-            <ErrorBox error={error} />
-            <p role="status">{message}</p>
-          </div>
-        ) : (
-          <Wait
-            state={
-              [directory, settings, services].find((x) => x.error) || directory
-            }
-          />
-        ))}
+          ))}
+      </div>
     </details>
   )
 }

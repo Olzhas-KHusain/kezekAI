@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { api, issue, localDay, shift, format, dateText, time, money, useData, type S } from '../../api'
-import { Empty, Pill, Wait, ErrorBox } from '../../components/Common'
-import { ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react'
+import { Empty, Pill, Wait, ErrorBox, ProfileIcon } from '../../components/Common'
+import { ChevronLeft, ChevronRight, RefreshCw, CalendarDays, MapPin, Wallet } from 'lucide-react'
 import { useI18n } from '../../i18n'
 type Row = S['AdminBooking']
 type Props = { team: S['TeamMember'][] }
@@ -38,24 +38,37 @@ function Record({ row: b, team, refresh }: Props & { row: Row; refresh: () => vo
     }
   }
   return (
-    <article className="card stack">
-      <div className="spread">
-        <div className="record">
-          <div className="stamp">
-            <strong>{time(b.start_at)}</strong>
-            <small>{dateText(b.start_at)}</small>
-          </div>
-          <div>
+    <article className="card booking-admin-card">
+      <div className="booking-admin-top">
+        <div className="stamp booking-stamp">
+          <strong>{time(b.start_at)}</strong>
+          <small>{dateText(b.start_at)}</small>
+        </div>
+        <div className="stack booking-admin-info">
+          <div className="spread">
             <h3>
               {b.service_name} · {money(b.total_price_kzt)}
             </h3>
-            <p>
-              {b.customer_name} · {t('common.min', { n: b.duration_minutes })}{' '}
+            <Pill status={b.job_status === 'in_progress' ? 'in_progress' : b.status} />
+          </div>
+          <div className="booking-admin-meta">
+            <span className="entity-line">
+              <ProfileIcon name={b.customer_name} kind="person" size="xs" />
+              {b.customer_name}
+            </span>
+            <span>
+              · {t('common.min', { n: b.duration_minutes })}{' '}
               {b.addons.map((x) => ' + ' + x.name).join('')}
-            </p>
-            <p>{b.service_address}</p>
-            {b.payment_required_kzt > 0 && (
-              <p>
+            </span>
+          </div>
+          <p className="meta-line">
+            <MapPin size={15} aria-hidden="true" />
+            {b.service_address}
+          </p>
+          {b.payment_required_kzt > 0 && (
+            <p className={'notice payment-notice' + (b.payment_status === 'paid' ? ' ok' : '')}>
+              <Wallet size={15} aria-hidden="true" />
+              <span>
                 {b.payment_status === 'paid'
                   ? t('bookings.paid', { amount: money(b.payment_required_kzt) })
                   : b.payment_status === 'pending'
@@ -66,21 +79,25 @@ function Record({ row: b, team, refresh }: Props & { row: Row; refresh: () => vo
                         })
                       : t('bookings.pending', { amount: money(b.payment_required_kzt) })
                     : t('bookings.unpaid')}
-              </p>
-            )}
-            <small>
-              {t('bookings.performer', {
-                name: team.find((m) => m.id === b.employee_user_id)?.name || '',
-              })}
-            </small>
-          </div>
+              </span>
+            </p>
+          )}
+          <small className="booking-performer">
+            <ProfileIcon
+              name={team.find((m) => m.id === b.employee_user_id)?.name}
+              kind="person"
+              size="xs"
+            />
+            {t('bookings.performer', {
+              name: team.find((m) => m.id === b.employee_user_id)?.name || '',
+            })}
+          </small>
         </div>
-        <Pill status={b.job_status === 'in_progress' ? 'in_progress' : b.status} />
       </div>
       {(b.status === 'requested' || assigned) && (
-        <div className="row">
+        <div className="booking-admin-actions">
           {!unpaid && (
-            <button className="soft" onClick={() => set(!open)}>
+            <button className="soft" aria-expanded={open} onClick={() => set(!open)}>
               {open
                 ? t('bookings.collapse')
                 : assigned
@@ -96,7 +113,7 @@ function Record({ row: b, team, refresh }: Props & { row: Row; refresh: () => vo
       {open &&
         (state.data ? (
           state.data.length ? (
-            <div className="row">
+            <div className="assign-panel row">
               <label>
                 {t('bookings.performerLabel')}
                 <select value={chosen} onChange={(e) => pick(e.target.value)}>
@@ -124,7 +141,7 @@ function Record({ row: b, team, refresh }: Props & { row: Row; refresh: () => vo
               </button>
             </div>
           ) : (
-            <Empty>{t('bookings.noEmployees')}</Empty>
+            <Empty icon={<CalendarDays />}>{t('bookings.noEmployees')}</Empty>
           )
         ) : (
           <Wait state={state} />
@@ -141,10 +158,10 @@ export function Bookings({ team, calendar }: Props & { calendar: boolean }) {
   const rows = state.data.filter((b) => !calendar || localDay(new Date(b.start_at)) === day)
   const start = shift(day, -((new Date(day).getUTCDay() + 6) % 7))
   return (
-    <section className="stack">
-      <div className="spread">
+    <section className="stack admin-section">
+      <div className="spread bookings-head">
         <h2>{calendar ? dateText(day) : t('bookings.all')}</h2>
-        <div className="row">
+        <div className="row bookings-controls">
           {calendar && (
             <>
               <button
@@ -166,7 +183,7 @@ export function Bookings({ team, calendar }: Props & { calendar: boolean }) {
               </button>
             </>
           )}
-          <button className="link" onClick={state.reload}>
+          <button className="soft" onClick={state.reload}>
             <RefreshCw size={16} />
             {t('common.refresh')}
           </button>
@@ -189,10 +206,14 @@ export function Bookings({ team, calendar }: Props & { calendar: boolean }) {
           ))}
         </div>
       )}
-      {!rows.length && <Empty>{calendar ? t('bookings.emptyDay') : t('bookings.emptyAll')}</Empty>}
-      {rows.map((row) => (
-        <Record row={row} key={row.id} team={team} refresh={state.reload} />
-      ))}
+      {!rows.length && <Empty icon={<CalendarDays />}>{calendar ? t('bookings.emptyDay') : t('bookings.emptyAll')}</Empty>}
+      {rows.length > 0 && (
+        <div className="booking-admin-list">
+          {rows.map((row) => (
+            <Record row={row} key={row.id} team={team} refresh={state.reload} />
+          ))}
+        </div>
+      )}
     </section>
   )
 }

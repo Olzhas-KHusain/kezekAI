@@ -4,6 +4,22 @@
  */
 
 export interface paths {
+    "/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["submitFeedback"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/analytics/events": {
         parameters: {
             query?: never;
@@ -1128,6 +1144,15 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        FeedbackInput: {
+            /** @enum {string} */
+            category: "bug" | "feature" | "usability" | "booking" | "pricing" | "general";
+            description: string;
+        };
+        FeedbackReceipt: {
+            /** Format: uuid */
+            id: string;
+        };
         ProductEvent: {
             /** @enum {string} */
             event: "page_view" | "booking_started" | "user_active";
@@ -1847,6 +1872,40 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    submitFeedback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedbackInput"];
+            };
+        };
+        responses: {
+            /** @description Отзыв принят */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedbackReceipt"];
+                };
+            };
+            401: components["responses"]["E401"];
+            403: components["responses"]["E403"];
+            422: components["responses"]["E422"];
+            /** @description Лимит 5 отзывов за 10 минут на аккаунт */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     recordProductEvent: {
         parameters: {
             query?: never;

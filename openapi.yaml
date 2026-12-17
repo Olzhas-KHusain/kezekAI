@@ -8,6 +8,25 @@ info:
 servers:
   - url: http://localhost:8000/api/v1
 paths:
+  /feedback:
+    post:
+      operationId: submitFeedback
+      security: [{SessionCookie: []}, {BearerToken: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/FeedbackInput'}
+      responses:
+        '201':
+          description: Отзыв принят
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FeedbackReceipt'}
+        '401': {$ref: '#/components/responses/E401'}
+        '403': {$ref: '#/components/responses/E403'}
+        '422': {$ref: '#/components/responses/E422'}
+        '429': {description: Лимит 5 отзывов за 10 минут на аккаунт}
   /analytics/events:
     post:
       operationId: recordProductEvent
@@ -1288,6 +1307,19 @@ components:
       content:
         application/json: {schema: {$ref: '#/components/schemas/Error'}}
   schemas:
+    FeedbackInput:
+      type: object
+      additionalProperties: false
+      required: [category, description]
+      properties:
+        category: {type: string, enum: [bug, feature, usability, booking, pricing, general]}
+        description: {type: string, minLength: 5, maxLength: 1500, pattern: '^[^\s\x00][^\x00]*[^\s\x00]$'}
+    FeedbackReceipt:
+      type: object
+      additionalProperties: false
+      required: [id]
+      properties:
+        id: {type: string, format: uuid}
     ProductEvent:
       type: object
       additionalProperties: false

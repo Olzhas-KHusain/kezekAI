@@ -682,3 +682,109 @@ Telegram заменён записью событий и адаптером What
 - [Команды, результаты и ограничения](docs/product/feedback-loop-results.md). Backend 151 passed, включая 7 целевых и контрактных проверок. Один Alembic head, локальное обновление PostgreSQL, typegen, typecheck и build прошли. Playwright 1/1 для формы, 23 passed и 6 failed в полном наборе. Шесть отказов селектора воспроизведены на 44c787e.
 - На момент commit AC1–AC8 и AC10–AC11 DONE, AC9 PARTIAL (R01/R02 без подтверждённой цепочки до улучшения), AC12 ожидает связанного [PR ветки](https://github.com/Olzhas-KHusain/kezekAI/pulls?q=head%3A136-fast-user-feedback-loops). Production и удовлетворённость пользователей не измерялись.
 - Навыки brainstorming и frontend-design применены для выбора формы в кабинете, role-access для границ доступа, tdd для API и SQL, webapp-testing для браузерного повтора, systematic-debugging для разделения когорт и сравнения с базой. Code-review выявил пробелы в валидации и обработке информационных отзывов. Verification-before-completion применён для повторных прогонов после исправлений.
+
+## 15 декабря 2026 — аудит и применение Agent Skills (#1)
+
+Ветка: `feature/1-agent-skills`.
+
+### Provenance and licenses
+
+- Проверены 15 external skills из 20 установленных.
+- Подтверждено соответствие 47 файлов upstream Git revisions.
+- В `skills-lock.json` добавлены источники, matching revisions, лицензии и upstream paths.
+- Сохранены оригинальные тексты лицензий Agent Browser, Superpowers и Matt Pocock Skills.
+- Восстановлены executable permissions четырёх upstream-скриптов.
+- Обновлён `docs/agents/SKILLS_INVENTORY.md`.
+
+### Actual skill usage
+
+Задокументировано применение 10 external skills:
+7 исторических записей проекта и 3 новых практических применения.
+
+- `code-review`: независимые Standards и Spec reviews двумя параллельными Codex sub-agents.
+- `codebase-design`: архитектурный анализ и сравнение трёх вариантов интерфейса независимыми агентами.
+- `agent-browser`: smoke testing публичного интерфейса production-сайта KezekAI.
+
+Дополнительно проведён анализ с помощью `domain-modeling`.
+Подготовлен черновик glossary из 15 терминов.
+Окончательные доменные решения остаются открытыми.
+
+### Browser QA
+
+Agent Browser CLI 0.45.1, Chrome 159.0.8154.59.
+
+- 15 scoped smoke checks — PASS.
+- Проверены поиск, выбор города и категории, пустой результат и навигация.
+- Проверено мобильное отображение в эмуляции iPhone 14.
+- Viewport: 390 px; document width: 390 px.
+- Horizontal overflow: false.
+- Сохранены три QA-скриншота.
+
+Авторизация, реальные бронирования и платежи не выполнялись.
+Поиск с непустыми результатами не подтверждён.
+
+### Verification
+
+Команда: `python3 docs/agents/evidence/verify-skills.py`
+
+Результат:
+
+- Verified external skills: 15
+- Verified files: 47
+- ALL CHECKS PASSED
+
+### Evidence
+
+- [Skills Inventory](docs/agents/SKILLS_INVENTORY.md)
+- [Code Review Report](docs/agents/evidence/issue-1-code-review.md)
+- [Codebase Design Report](docs/agents/evidence/issue-1-codebase-design.md)
+- [Domain Modeling Report](docs/agents/evidence/issue-1-domain-modeling.md)
+- [Proposed Glossary](docs/agents/evidence/proposed-glossary.md)
+- [Agent Browser QA Report](docs/agents/evidence/issue-1-agent-browser.md)
+- [Reproducible Verification](docs/agents/evidence/VERIFICATION.md)
+
+### Remaining limitations
+
+- Provenance verification пяти остальных external skills не завершена.
+- Семь исторических применений не воспроизводились повторно.
+- Отсутствует зависимость `grilling`.
+- Некоторые категории skills из первоначального Issue #1 отсутствуют.
+- Полное соответствие лицензионным требованиям отдельно не подтверждено.
+- Issue #1 остаётся открытым до выполнения оставшихся критериев.
+
+
+
+## 16 декабря 2026 — расширенная проверка Agent Skills (#1)
+
+- Verified four additional external skills against pinned upstream revisions.
+- Total: 19 external skills and 87 files verified.
+- Restored 11 additional executable permissions.
+- Independently verified the bundled Vercel guidelines reference.
+- Updated skills-lock.json, inventory and verification evidence.
+- Recorded four project-reported gstack V2 reviews.
+- Verification: python3 -B docs/agents/evidence/verify-skills.py — ALL CHECKS PASSED.
+- Remaining: grilling dependency, thematic skill coverage, Vercel wrapper provenance and runtime verification.
+- Evidence: docs/agents/SKILLS_INVENTORY.md and docs/agents/evidence/VERIFICATION.md.
+
+## 2026-12-16 — Issue #1: Thematic Skills Candidate Audit
+
+- Confirmed existing Playwright and Frontend Design coverage.
+- Identified candidates for all eight remaining thematic categories.
+- Recorded four upstream commit SHAs.
+- Estimated candidate footprint: 112 files, 473388 bytes.
+- Retrieved MIT license texts from three upstream repositories.
+- Documented outstanding Vercel license notice requirements.
+- Added docs/agents/SKILLS_CANDIDATE_AUDIT.md.
+- Existing verification remains: 19 external skills, 87 files,
+  and 10 documented usage records.
+- No new skills installed or external scripts executed.
+- Full review, approval, integration and usage verification remain pending.
+
+## Issue #1 — Research skill usage (2026-12-16)
+
+- Applied the research skill using a fresh background agent.
+- Investigated OpenTelemetry incident diagnosis using primary documentation and pinned repository source.
+- Recorded findings in [Research Report](docs/agents/evidence/issue-1-research.md).
+- The research report records 21 passing offline responder tests with synthetic fixtures.
+- External skills with documented usage evidence: 11 of 19 provenance-verified skills.
+- Live AI diagnosis, deployment and alert delivery remain unverified.

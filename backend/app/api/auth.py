@@ -1,8 +1,9 @@
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response
+from fastapi import Request, APIRouter, BackgroundTasks, Depends, HTTPException, Response
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app import password_reset
+from app.analytics import attribute, synthetic
 from app.api.deps import make_session_response, user_view
 from app.config import settings
 from app.db import get_db
@@ -37,7 +38,10 @@ def find_user(db: Session, email: str) -> User | None:
 
 
 @router.post("/auth/register", response_model=SessionView, status_code=201)
-def register(payload: RegisterInput, response: Response, db: Session = Depends(get_db)):
+def register(
+    request: Request, tasks: BackgroundTasks, payload: RegisterInput, response: Response,
+    db: Session = Depends(get_db),
+):
     email = str(payload.email).strip().lower()
     if db.query(User).filter_by(email=email).first():
         raise HTTPException(status_code=409, detail="Аккаунт с такой почтой уже существует")
@@ -46,10 +50,12 @@ def register(payload: RegisterInput, response: Response, db: Session = Depends(g
         name=payload.name.strip(),
         password_hash=hash_password(payload.password),
         role="customer",
+        analytics_origin="TEST/SYNTHETIC" if synthetic(request) else "UNKNOWN",
     )
     db.add(user)
     db.commit()
     db.refresh(user)
+    attribute(tasks, request, user.id)
     return make_session_response(user, db, response)
 
 
@@ -63,6 +69,7 @@ def login(payload: LoginInput, response: Response, db: Session = Depends(get_db)
 
 @router.post("/auth/logout")
 def logout(response: Response, user: User = Depends(current_user)):
+    response.delete_cookie("product_visitor", path="/")
     response.delete_cookie(
         key="kezekai_session",
         path="/",
@@ -130,5 +137,10 @@ def password_reset_test_code(payload: PasswordResetInput, db: Session = Depends(
 
 
 @router.post("/auth/register-owner", response_model=SessionView, status_code=201)
-def signup_business(payload: OwnerInput, response: Response, db: Session = Depends(get_db)):
-    return make_session_response(register_owner(db, payload), db, response)
+def signup_business(
+    request: Request, tasks: BackgroundTasks, payload: OwnerInput, response: Response,
+    db: Session = Depends(get_db),
+):
+    user = register_owner(db, payload, synthetic=synthetic(request))
+    attribute(tasks, request, user.id)
+    return make_session_response(user, db, response)

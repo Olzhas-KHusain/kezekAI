@@ -69,6 +69,37 @@ class SessionView(BaseModel):
     user: UserView
 
 
+class ChatStartInput(Input):
+    user_id: UUID
+
+
+class ChatMessageInput(Input):
+    body: str = Field(min_length=1, max_length=4000)
+
+
+class ChatUserView(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: UUID
+    name: str
+    role: str
+
+
+class ChatConversationView(BaseModel):
+    id: UUID
+    user: ChatUserView
+    last_message: str | None
+    last_message_at: datetime | None
+    unread_count: int
+
+
+class ChatMessageView(BaseModel):
+    id: UUID
+    sender_id: UUID
+    body: str
+    created_at: datetime
+    read_at: datetime | None
+
+
 class AddonInput(Input):
     name: str = Field(min_length=1, max_length=160)
     price_kzt: int = Field(ge=0, le=10**12, strict=True)
@@ -152,6 +183,7 @@ class PublicBusinessView(BaseModel):
     id: UUID
     name: str
     slug: str
+    owner_user_id: UUID | None = None
     timezone: str
     address: str | None
     description: str | None
@@ -163,6 +195,70 @@ class PublicBusinessView(BaseModel):
     photo_url: str | None
     hours: list[BusinessHoursView]
     services: list[ServiceView]
+
+
+class ClientProfileInput(Input):
+    name: str = Field(min_length=1, max_length=160)
+    description: str | None = Field(default=None, max_length=2000)
+    city_id: int | None = Field(default=None, ge=1)
+    phone: str | None = Field(default=None, max_length=40, pattern=r"^\+?[0-9][0-9 ()-]{4,39}$")
+    instagram: str | None = Field(default=None, max_length=300)
+    telegram: str | None = Field(default=None, max_length=300)
+    whatsapp: str | None = Field(default=None, max_length=300)
+    website: str | None = Field(default=None, max_length=300)
+    profile_visible: bool = True
+
+    @field_validator(
+        "description", "phone", "instagram", "telegram", "whatsapp", "website",
+        mode="before",
+    )
+    @classmethod
+    def blank_to_none(cls, value):
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
+
+    @field_validator("instagram", "telegram", "whatsapp", "website")
+    @classmethod
+    def check_link(cls, value):
+        if value is None:
+            return value
+        parsed = urlparse(value)
+        if (
+            parsed.scheme not in ("http", "https")
+            or not parsed.netloc
+            or any(ch.isspace() for ch in value)
+        ):
+            raise ValueError("Укажите ссылку, начинающуюся с http:// или https://")
+        return value
+
+
+class ClientProfileView(BaseModel):
+    id: UUID
+    name: str
+    role: str
+    description: str | None
+    city_id: int | None
+    phone: str | None
+    instagram: str | None
+    telegram: str | None
+    whatsapp: str | None
+    website: str | None
+    profile_visible: bool
+    photo_url: str | None
+
+
+class PublicClientProfile(BaseModel):
+    id: UUID
+    name: str
+    description: str | None
+    city_id: int | None
+    phone: str | None
+    instagram: str | None
+    telegram: str | None
+    whatsapp: str | None
+    website: str | None
+    photo_url: str | None
 
 
 class PhotoInput(Input):
@@ -220,6 +316,30 @@ class BookingView(CustomerBooking):
 
 class ConfirmInput(Input):
     employee_user_id: UUID
+
+
+class ClientHistoryItem(BaseModel):
+    id: UUID
+    business_name: str
+    service_name: str
+    total_price_kzt: int
+    start_at: datetime
+    end_at: datetime
+    status: str
+    payment_status: str
+    paid_at: datetime | None
+
+
+class AdminClientView(BaseModel):
+    user_id: UUID
+    name: str
+    email: EmailStr
+    visits_completed: int
+    visits_cancelled: int
+    visits_total: int
+    total_spent_kzt: int
+    last_visit_at: datetime | None
+    next_visit_at: datetime | None
 
 
 class PaymentInitView(BaseModel):

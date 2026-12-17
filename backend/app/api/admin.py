@@ -1,6 +1,7 @@
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, HTTPException
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app import payments
@@ -23,6 +24,7 @@ from app.models import (
 from app.onboarding import profile, validate_hours
 from app.payments import expire_overdue
 from app.schemas import (
+    AdminClientView,
     BookingView,
     BusinessInput,
     ConfirmInput,
@@ -114,6 +116,58 @@ def admin_bookings(user: User = Depends(current_user), db: Session = Depends(get
         for b in db.query(Booking)
         .filter_by(business_id=business.id)
         .order_by(Booking.start_at)
+        .all()
+    ]
+
+
+@router.get("/admin/clients", response_model=list[AdminClientView])
+def admin_clients(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    business = get_admin_business(db, user)
+    business_membership(db, user, business.id, "admin")
+    expire_overdue(db, business.id)
+    rows = (
+        db.execute(
+            text(
+                """
+                SELECT u.id AS user_id, u.name, u.email,
+                       count(*) AS visits_total,
+                       count(*) FILTER (WHERE b.status='completed') AS visits_completed,
+                       count(*) FILTER (WHERE b.status='cancelled') AS visits_cancelled,
+                       COALESCE(sum(b.total_price_kzt)
+                           FILTER (WHERE b.status='completed'), 0) AS total_spent_kzt,
+                       max(b.start_at) FILTER (WHERE b.status='completed') AS last_visit_at,
+                       min(b.start_at) FILTER (
+                           WHERE b.status IN ('requested', 'confirmed') AND b.start_at > now()
+                       ) AS next_visit_at
+                FROM bookings b
+                JOIN users u ON u.id=b.customer_user_id
+                WHERE b.business_id=:bid
+                GROUP BY u.id, u.name, u.email
+                ORDER BY last_visit_at DESC NULLS LAST, u.name, u.id
+            """
+            ),
+            {"bid": business.id},
+        )
+        .mappings()
+        .all()
+    )
+    return [dict(row) for row in rows]
+
+
+@router.get("/admin/clients/{customer_id}/bookings", response_model=list[BookingView])
+def admin_client_history(
+    customer_id: UUID,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    business = get_admin_business(db, user)
+    business_membership(db, user, business.id, "admin")
+    expire_overdue(db, business.id)
+    return [
+        flow.admin_view(db, b)
+        for b in db.query(Booking)
+        .filter_by(business_id=business.id, customer_user_id=customer_id)
+        .order_by(Booking.start_at.desc(), Booking.id.desc())
         .all()
     ]
 

@@ -1,7 +1,10 @@
 import { useState, type FormEvent } from 'react'
+import { ChevronDown, Mail, Send, ShieldCheck } from 'lucide-react'
 import { api, issue, useData, type User } from '../api'
 import { ErrorBox, PasswordInput } from '../components/Common'
 import { useI18n } from '../i18n'
+import { ClientProfileSettings } from './customer/ClientProfileSettings'
+import { FeedbackForm } from './FeedbackForm'
 
 type TelegramState = { available: boolean; subscribed: boolean }
 
@@ -32,41 +35,65 @@ export function AccountSettings({ user }: { user: User }) {
   }
 
   return (
-    <details className="card">
-      <summary>{t('account.security')}</summary>
-      <p>
-        {t('account.email')}: {user.email}
-      </p>
-      <form className="stack" onSubmit={changePassword}>
-        <label>
-          {t('account.currentPassword')}
-          <PasswordInput
-            name="current_password"
-            required
-            maxLength={256}
-            autoComplete="current-password"
-          />
-        </label>
-        <label>
-          {t('account.newPassword')}
-          <PasswordInput
-            name="new_password"
-            required
-            minLength={8}
-            maxLength={256}
-            autoComplete="new-password"
-            placeholder={t('auth.passwordNew')}
-          />
-        </label>
-        <ErrorBox error={error} />
-        <button disabled={pending}>
-          {pending ? t('auth.waiting') : t('account.changePassword')}
-        </button>
-        <span role="status">{message}</span>
-      </form>
-      {telegram.data && !telegram.data.subscribed && (
-        <p className="hint">{t('account.telegramHint')}</p>
-      )}
-    </details>
+    <div className="settings-stack stack">
+      <FeedbackForm key={user.id} />
+      <details className="card settings-card">
+        <summary className="settings-summary">
+          <span className="section-icon" aria-hidden="true">
+            <ShieldCheck size={19} />
+          </span>
+          <span className="settings-summary-text">
+            <strong>{t('account.security')}</strong>
+          </span>
+          <ChevronDown className="settings-chevron" size={18} aria-hidden="true" />
+        </summary>
+        <div className="settings-body stack">
+          <p className="settings-email">
+            <Mail size={16} aria-hidden="true" />
+            <span>
+              {t('account.email')}: <strong>{user.email}</strong>
+            </span>
+          </p>
+          <form className="stack settings-form" onSubmit={changePassword}>
+            <div className="fields fields-2">
+              <label>
+                {t('account.currentPassword')}
+                <PasswordInput
+                  name="current_password"
+                  required
+                  maxLength={256}
+                  autoComplete="current-password"
+                />
+              </label>
+              <label>
+                {t('account.newPassword')}
+                <PasswordInput
+                  name="new_password"
+                  required
+                  minLength={8}
+                  maxLength={256}
+                  autoComplete="new-password"
+                  placeholder={t('auth.passwordNew')}
+                />
+              </label>
+            </div>
+            <ErrorBox error={error} />
+            <div className="row form-actions">
+              <button disabled={pending}>
+                {pending ? t('auth.waiting') : t('account.changePassword')}
+              </button>
+              <span role="status">{message}</span>
+            </div>
+          </form>
+          {telegram.data && !telegram.data.subscribed && (
+            <p className="notice">
+              <Send size={15} aria-hidden="true" />
+              <span>{t('account.telegramHint')}</span>
+            </p>
+          )}
+        </div>
+      </details>
+      <ClientProfileSettings />
+    </div>
   )
 }

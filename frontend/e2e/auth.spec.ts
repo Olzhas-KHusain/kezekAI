@@ -55,3 +55,20 @@ test('Восстановление пароля по коду из Telegram и �
   await click('Сменить пароль')
   await expect(page.getByText('Пароль изменён', { exact: true })).toBeVisible()
 })
+
+test('TEST/SYNTHETIC · отказ аналитики не блокирует регистрацию', async ({ page }) => {
+  const events: unknown[] = []
+  await page.route('**/api/v1/analytics/events', route => {
+    events.push(route.request().postDataJSON())
+    return route.abort('failed')
+  })
+  await page.goto('/?utm_source=private-fixture&email=never-send#private')
+  await page.getByRole('button', { name: 'Зарегистрироваться как клиент' }).click()
+  await page.locator('[name=name]').fill('TEST')
+  await page.locator('[name=email]').fill(randomUUID() + '@example.com')
+  await page.locator('[name=password]').fill(randomUUID())
+  await page.getByRole('button', { name: 'Создать аккаунт', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Выйти', exact: true })).toBeVisible()
+  expect(events).toEqual([{ event: 'page_view', page: 'home', source: 'campaign',
+    journey: expect.any(String) }])
+})

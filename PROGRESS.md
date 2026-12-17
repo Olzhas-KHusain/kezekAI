@@ -1,4 +1,48 @@
-# Project Progress
+﻿# Project Progress
+
+## 17 декабря 2026 — [#130](https://github.com/Olzhas-KHusain/kezekAI/issues/130), [#143](https://github.com/Olzhas-KHusain/kezekAI/issues/143)
+
+После [PR #134](https://github.com/Olzhas-KHusain/kezekAI/pull/134) подтверждено 9/11. На 6558196 применён code-review для сверки требований и ограничений доступа, verification-before-completion для повторного запуска профильных тестов (34 passed) и [независимого SELECT](docs/product/analytics-verification.md#повторная-сверка-6558196) по TEST/SYNTHETIC (2 → 1 → 1 → 1). Для AC8–9 нет подтверждённого read-only подключения к production. Запросы к production не выполнялись.
+
+## 17 декабря 2026 — профили клиентов ([Issue #135](https://github.com/Olzhas-KHusain/kezekAI/issues/135))
+
+Добавлены профили пользователей, как у бизнесов: фото (JPEG/PNG/WebP до 2 МБ), имя, описание, город, телефон, ссылки на Instagram, Telegram, WhatsApp и сайт, а также переключатель видимости профиля. Миграция `020_client_profiles`: новые поля `users` и таблица `client_photos`.
+
+API: `GET/PUT /profile/me`, `POST/GET/DELETE /profile/me/photo`, публичные `GET /public/clients/{user_id}` и `/public/clients/{user_id}/photo` (скрытый профиль отдаёт 404, email не публикуется). В кабинете появился блок «Профиль пользователя» с редактированием и загрузкой фото, публичная страница `/client/{id}`, ссылки на профиль из чата и истории клиентов.
+
+Проверки: backend pytest — `test_client_profiles.py`, `test_history.py`, `test_chat.py`, `test_contract.py`, `test_migrations.py` (12 passed, 2 warnings); `npm --prefix frontend run typegen`, `typecheck`, `build` — успешно; `git diff --check`.
+
+## 17 декабря 2026 — история записей и клиентов ([Issue #133](https://github.com/Olzhas-KHusain/kezekAI/issues/133))
+
+Для клиента добавлен `GET /history/bookings` — прошедшие и завершённые/отменённые записи с названием бизнеса, услугой, ценой, датой и статусом оплаты. На странице «Мои записи» активные записи отделены от раздела «История».
+
+Для бизнеса добавлены `GET /admin/clients` (агрегированная история клиентов: визиты, выполненные, отменённые, сумма, последний и следующий визит) и `GET /admin/clients/{customer_id}/bookings` (все записи клиента в этом бизнесе). В кабинете владельца появилась вкладка «Клиенты» с раскрываемой историей и ссылкой «Написать» в чат.
+
+Проверки: backend pytest — `test_history.py`, `test_contract.py`, `test_migrations.py` (7 passed, 2 warnings); `npm --prefix frontend run typegen`, `typecheck`, `build` — успешно; `git diff --check`.
+
+## 17 декабря 2026 — чат между пользователями ([Issue #131](https://github.com/Olzhas-KHusain/kezekAI/issues/131))
+
+Добавлен личный чат между любыми активными пользователями KezekAI: поиск пользователя по имени или почте, список диалогов, непрочитанные сообщения и отметка о прочтении. Новый диалог создаётся в `chat_conversations`, сообщения хранятся в `chat_messages` (миграция `019_chat`). API: `/chat/users`, `/chat/conversations`, `/chat/conversations/{id}/messages`. В интерфейсе появился раздел `/chat` в шапке для всех ролей.
+
+При новом сообщении получателю ставится уведомление в `chat_notifications`, если у него подключён Telegram. `telegram_worker` отправляет только «Новое сообщение от {name} в KezekAI…» без текста сообщения, на языке уведомлений пользователя; отписка `/stop` пропускает ожидающие уведомления чата. Тексты на ru/kk/en.
+
+Проверки: backend pytest — `test_chat.py`, `test_contract.py`, `test_migrations.py`, `test_telegram.py` (20 passed, 2 warnings); `npm --prefix frontend run typegen`, `typecheck`, `build` — успешно; `git diff --check`.
+
+## 17 декабря 2026 — Product Analytics и проверка [#130](https://github.com/Olzhas-KHusain/kezekAI/issues/130)
+
+Реализованы page_view, booking_started и user_active, подписанная cookie посетителя, привязка регистраций и записей после commit, отметки создания и первой публикации без подстановки дат для старых строк. В [отчёте](backend/app/product_analytics.py) три последовательные воронки, acquisition, activation, engagement, точные D1/D7/D14/D30 и отдельное окно D7–14. У Pricing сохранён протокол #102. [Проверка, команды и ограничения](docs/product/analytics-verification.md) · [Метрики](docs/product/analytics.md) · [События](docs/product/analytics-events.md).
+
+На отдельном PostgreSQL 16.15 из backend `python -m pytest -q --tb=short --show-capture=no` — 140 passed, два предупреждения зависимостей. Профильный набор — 34 passed, включая 21 тест аналитики. `alembic heads` показал 019_product_analytics. Проверены чистая и заполненная схемы. Из frontend `npm run e2e` на локальном TEST/SYNTHETIC — 28 passed. Из корня прошли `npm --prefix frontend run typegen`, `npm --prefix frontend run typecheck`, `npm --prefix frontend run build`. В отдельной фикстуре CLI и контрольный SQL совпали по числу записей, завершений и отмен (6, 4, 2). Production UNVERIFIED, коммерческий HOLD сохраняется.
+
+TDD применён к API и расчётам, systematic-debugging — к общему rate limit, портам E2E и порядку записей с совпадающим временем. webapp-testing проверил браузерные пути, booking-rules, status-flow и role-access — границы бронирования и tenant. Внутренняя самопроверка code-review выявила риск повторного зачёта активности, незрелых окон и неизвестного происхождения пилотов. verification-before-completion использован при повторном полном прогоне. Независимого ревью разработчиком не было.
+
+## 17 декабря 2026 — внутренний отчёт [#130](https://github.com/Olzhas-KHusain/kezekAI/issues/130)
+
+По [словарю метрик](docs/product/analytics.md) и [каталогу событий](docs/product/analytics-events.md) добавлен [CLI](backend/app/product_analytics.py). Из backend с отдельным DATABASE_URL для чтения выполнить `python -m app.product_analytics --from 2026-12-02 --to 2026-12-17 --format json`. По умолчанию вывод текстовый. Правая граница исключена, время Алматы. Pricing использует существующий report() для полной пересекающейся кампании. Без подтверждения происхождения выборка UNKNOWN, внешние показатели N/A.
+
+На изолированном PostgreSQL 16 из backend выполнено `python -m pytest -q --tb=short tests/test_product_analytics.py tests/test_pricing.py tests/test_workflow.py tests/test_payments.py` — 45 passed, два предупреждения зависимостей. [Контрольный пример](backend/tests/test_product_analytics.py) через `python -m pytest -q -s tests/test_product_analytics.py -k pricing_and_output` — только TEST/SYNTHETIC. Из шести записей пять подтверждались, четыре завершены, две отменены. D30 ещё не наблюдался. Production не проверялся. Новые события не добавлялись.
+
+Применены tdd для проверки формул до реализации, status-flow и booking-rules для разделения booking и job и учёта истории, role-access для разделения клиентов по бизнесам, verification-before-completion для проверки CLI и повторного прогона тестов.
 
 ## 16 декабря 2026 — статус проекта и решения владельца ([Issue #125](https://github.com/Olzhas-KHusain/kezekAI/issues/125))
 
@@ -41,8 +85,8 @@
 
 Применены tdd (сначала падающие сценарии API и мобильного экрана), frontend-design (сравнение цен, существующая тема и три языка), role-access (изоляция от кабинетов, агрегаты через CLI), verification-before-completion (повторные проверки). В отдельной PostgreSQL 16 выполнен `python -m pytest -q --tb=short` — 109 passed, два предупреждения зависимостей. `alembic heads` — единственная 016_pricing. `npm --prefix frontend run typegen`, `npm --prefix frontend run typecheck`, `npm --prefix frontend run build` прошли. `npm run e2e -- pricing` из frontend на локальном Vite с Chromium и подставным API — 2 passed. Проверка квалификации использует подставную отправку письма и тестовые данные.
 
-- **Last updated:** 2026-12-16 (Asia/Almaty)
-- **Active issue:** нет (Issue #116 и #120 закрыты)
+- **Last updated:** 2026-12-17 (Asia/Almaty)
+- **Active issue:** нет (Issues #131, #133, #135 закрыты)
 - **Working branch:** `main`
 - **Deadline:** 2026-12-17 23:59 Asia/Almaty (UTC+5)
 
@@ -89,6 +133,17 @@
 Проверки: backend pytest в PostgreSQL — 103 passed (2 warnings), включая `test_password_reset.py`, `test_contract.py`, `test_migrations.py`; `npm --prefix frontend run typegen`, `typecheck`, `build`, `git diff --check` — успешно; Playwright e2e на изолированном стенде (`APP_ENV=test`) — 12 passed, включая новый `auth.spec.ts` (сброс пароля по коду и смена пароля в кабинете). Живой Telegram-бот и прод не проверялись.
 
 Скиллы: `implement`, `tdd`, `verification-before-completion` применены при разработке и проверках.
+
+## 16 декабря 2026 — интервью Mom Test ([Issue #127](https://github.com/Olzhas-KHusain/kezekAI/issues/127))
+
+- [Сценарий](docs/product/cusdev-script.md) подготовлен до интервью. После начала разработки проведены две реальные переписки в WhatsApp с представителями клининга и барбершопа. Подготовлены [обезличенный журнал](docs/product/cusdev-log.md) и [анализ с рекомендациями](docs/product/cusdev-synthesis.md).
+- [Recruitment — extensive outreach attempted](docs/product/cusdev-log.md#recruitment-efforts). По оценке Product & Growth Lead, он написал примерно 45–50 представителям бизнеса. Распределение ответов неизвестно. Все 5 лично посещённых бизнесов отказались от интервью. До дедлайна набрать 15 участников не удалось.
+- Требование курса выполнено частично, **2/15**. Рыночная валидация — **HOLD**. Готовность платить за KezekAI не проверена. Обязательств по демо или пилоту не запрашивали и не получили.
+- 17.12.2026 после [PR #128](https://github.com/Olzhas-KHusain/kezekAI/pull/128) уточнили [рекомендации к спецификации](docs/product/cusdev-synthesis.md#возможности-kezekai-и-предложения-к-спецификации) и хронологию интервью в [README](README.md). Учли гарантии раннего переноса (#107) и статус Freedom Pay. Приоритет исследования — перенос на согласованное время, включая более позднее, и уведомление исполнителя. Расширение V1 не утверждено.
+- С помощью `research` сопоставили рекомендации с кодом и спецификацией. По `verification-before-completion` сверили материалы с критериями #127, проверили ссылки и diff.
+- До добавления в индекс `git status -sb` показал три изменённых файла и новый `cusdev-synthesis.md` в ветке `127-mom-test-cusdev`. Команды `git diff --check` и `git diff --merge-base HEAD --check` завершились с кодом 0 для отслеживаемых файлов. Отдельная проверка через `python3 -` подтвердила наличие целей локальных ссылок в `cusdev-*.md`, 6 цитат R01 и 4 цитат R02 в журнале, отсутствие пробелов в конце строк и наличие завершающего перевода строки в новом отчёте.
+
+- После дополнения о привлечении респондентов `git diff --check` завершился с кодом 0. Команда `git diff --name-only` показала только `PROGRESS.md`, `docs/product/cusdev-log.md` и `docs/product/cusdev-synthesis.md`. Сравнение через `python3 -` с версиями из `HEAD` подтвердило, что в журнале и анализе сохранены все прежние строки в исходном порядке, а в журнале по-прежнему две записи интервью.
 
 ## 16 декабря 2026 — язык сообщений Telegram-бота и уведомлений ([Issue #100](https://github.com/Olzhas-KHusain/kezekAI/issues/100))
 
@@ -554,3 +609,9 @@ Telegram заменён записью событий и адаптером What
 - Recorded 110 passed local tests across separate test suites.
 - Confirmed 12/12 CI checks on previously published PR revisions.
 - Live AI integrations and automatic DEV deployment remain unverified.
+## 17.12.2026 · [Issue #136](https://github.com/Olzhas-KHusain/kezekAI/issues/136) · Обратная связь
+
+- [Аудит, каналы и triage](docs/product/user-feedback.md), форма ru/kk/en, POST /feedback, [закрытый журнал и 8 метрик](docs/product/feedback-log.md), миграция 021_feedback. Аналитика #130 используется для разделения когорт.
+- [Команды, результаты и ограничения](docs/product/feedback-loop-results.md). Backend 151 passed, включая 7 целевых и контрактных проверок. Один Alembic head, локальное обновление PostgreSQL, typegen, typecheck и build прошли. Playwright 1/1 для формы, 23 passed и 6 failed в полном наборе. Шесть отказов селектора воспроизведены на 44c787e.
+- На момент commit AC1–AC8 и AC10–AC11 DONE, AC9 PARTIAL (R01/R02 без подтверждённой цепочки до улучшения), AC12 ожидает связанного [PR ветки](https://github.com/Olzhas-KHusain/kezekAI/pulls?q=head%3A136-fast-user-feedback-loops). Production и удовлетворённость пользователей не измерялись.
+- Навыки brainstorming и frontend-design применены для выбора формы в кабинете, role-access для границ доступа, tdd для API и SQL, webapp-testing для браузерного повтора, systematic-debugging для разделения когорт и сравнения с базой. Code-review выявил пробелы в валидации и обработке информационных отзывов. Verification-before-completion применён для повторных прогонов после исправлений.

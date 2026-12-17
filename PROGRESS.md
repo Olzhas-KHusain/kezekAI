@@ -577,6 +577,50 @@ Telegram заменён записью событий и адаптером What
 - tdd использован для проверки до и после исправления, systematic-debugging для сверки трёх исключений с исходными выражениями, verification-before-completion для полного локального прогона и сверки сохранности журнала. [Отчёт QA](docs/qa/oncall-responder.md#defensive-response-handling-repair) · [Issue #72](https://github.com/Olzhas-KHusain/kezekAI/issues/72)
 
 
+## 2026-12-16 · Offline Deployment Context · Issue #115
+
+- Добавлен автономный прототип deployment_context.py для обработки синтетических метаданных ревизий. Отчёт содержит предыдущий и текущий SHA, количество изменённых файлов, статус доступности и фиксированные признаки local_fixture и live_verified=False.
+- Проверяются отсутствующие поля, некорректные SHA, пустые и повторяющиеся имена файлов, противоречивые ревизии. После ревью добавлено отклонение NUL-символов и подклассов str в именах файлов.
+- Первоначальный полный прогон: 34/34 тестов. Независимое ревью: Standards FAIL из-за отсутствия записи в PROGRESS.md, Spec PASS.
+- После рефакторинга тестов: 34/34. Два дополнительных регрессионных теста до исправления: 15 тестов, один failure и один error.
+- После исправления: python3.12 -B -m unittest discover -s k8s/observability/tests -v — 36/36 тестов, 0 ошибок, провалов и пропусков (0.025 сек).
+- brainstorming использован для выбора офлайн-архитектуры, writing-plans для подготовки плана, tdd для проверки RED/GREEN, code-review для независимой проверки Standards и Spec, verification-before-completion для полного локального прогона.
+- Ограничения: только синтетические метаданные. Реальная история деплоев, интеграция с responder, AI и Telegram не проверялись. Runtime responder, Kubernetes, CI/CD и рабочие окружения не изменялись.
+- Issue: https://github.com/Olzhas-KHusain/kezekAI/issues/115
+
+
+### Issue #115 — Final review follow-up
+
+- Second independent review: Standards FAIL, Spec FAIL.
+- The initial NUL test checked an escaped literal instead of an actual NUL character.
+- Corrected regression RED: 15 tests, one failure.
+- Corrected validator GREEN: 36/36 tests passed in 0.025 seconds.
+- QA evidence: [QA Report](docs/qa/oncall-deployment-context.md)
+- Final independent review and CI remain pending.
+
+
+### Issue #115 - Strict type validation follow-up
+
+- Additional review findings addressed through strict built-in type validation.
+
+- RED: 18 test methods, four assertion failures.
+
+- GREEN: 39/39 tests passed in 0.026 seconds.
+
+- Deployment context: 18/18; existing responder: 21/21.
+
+- Evidence: [QA Report](docs/qa/oncall-deployment-context.md)
+
+- Final independent review and CI remain pending.
+
+
+### Issue #115 - Final review
+
+- Standards PASS; Spec PASS.
+- Zero blocking findings.
+- Final regression: 39/39 passed.
+- Evidence: [QA Report](docs/qa/oncall-deployment-context.md)
+- CI remains pending.
 ## 16 декабря 2026 — локальный Mobile Text-to-Dev · Issue #76
 
 - В `feature/76-mobile-pipeline` добавлен локальный CLI на Python 3.12 для JSON-снимка заявки с меткой `phone-triggered`. Он проверяет поля и связь с задачей, выдаёт вопросы для уточнения и запускает симуляцию PM → Dev → QA после явного подтверждения SHA-256 проверенного снимка. Отчёт содержит ссылку на Issue, статусы и симулированные расходы. [Инструкция и результаты](docs/agents/mobile-text-to-dev.md) · [Issue #76](https://github.com/Olzhas-KHusain/kezekAI/issues/76) · [Связанная задача #9](https://github.com/Olzhas-KHusain/kezekAI/issues/9).

@@ -132,4 +132,6 @@ B — записи, созданные в P, с плановым окончан�
 | 8. Точность и происхождение | PARTIAL | Контрольные проверки пройдены. Происхождение production-аккаунтов и полнота сбора UNVERIFIED |
 | 9. Результаты и рекомендации | PARTIAL | Измерения только TEST/SYNTHETIC. Внешние показатели N/A |
 | 10. PROGRESS.md | DONE | Запись #130 с результатами |
-| 11. Связанный PR | Проверяется после push | [Список PR по ветке](https://github.com/Olzhas-KHusain/kezekAI/pulls?q=head%3A130-product-analytics) |
+| 11. Связанный PR | DONE | [PR #134](https://github.com/Olzhas-KHusain/kezekAI/pull/134), merge ab950b9 |
+
+На 17.12.2026 в закрытом #130 отмечено 9/11. [Повторная сверка](analytics-verification.md#повторная-сверка-6558196) и [задача #143](https://github.com/Olzhas-KHusain/kezekAI/issues/143) фиксируют остаток AC8–9.

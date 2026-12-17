@@ -1,5 +1,9 @@
 # Project Progress
 
+## 17 декабря 2026 — [#130](https://github.com/Olzhas-KHusain/kezekAI/issues/130), [#143](https://github.com/Olzhas-KHusain/kezekAI/issues/143)
+
+После [PR #134](https://github.com/Olzhas-KHusain/kezekAI/pull/134) подтверждено 9/11. На 6558196 применён code-review для сверки требований и ограничений доступа, verification-before-completion для повторного запуска профильных тестов (34 passed) и [независимого SELECT](docs/product/analytics-verification.md#повторная-сверка-6558196) по TEST/SYNTHETIC (2 → 1 → 1 → 1). Для AC8–9 нет подтверждённого read-only подключения к production. Запросы к production не выполнялись.
+
 ## 17 декабря 2026 — профили клиентов ([Issue #135](https://github.com/Olzhas-KHusain/kezekAI/issues/135))
 
 Добавлены профили пользователей, как у бизнесов: фото (JPEG/PNG/WebP до 2 МБ), имя, описание, город, телефон, ссылки на Instagram, Telegram, WhatsApp и сайт, а также переключатель видимости профиля. Миграция `020_client_profiles`: новые поля `users` и таблица `client_photos`.

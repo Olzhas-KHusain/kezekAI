@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { RefreshCw } from 'lucide-react'
+import { RefreshCw, CalendarX } from 'lucide-react'
 import { api, issue, time, money, dateText, useData, type Booking, type S } from '../../api'
-import { Empty, Pill, Wait, ErrorBox } from '../../components/Common'
+import { Empty, Pill, Wait, ErrorBox, Breadcrumb } from '../../components/Common'
 import { useI18n } from '../../i18n'
 
 type EarlyOffer = {
@@ -94,6 +94,7 @@ export function CustomerPage() {
   const current = state.data?.filter((b) => !isPast(b)) || []
   return (
     <div className="stack">
+      <Breadcrumb items={[{ label: t('nav.catalog'), href: '/' }, { label: t('customer.title') }]} />
       <div className="spread">
         <h1>{t('customer.title')}</h1>
         <button
@@ -111,7 +112,7 @@ export function CustomerPage() {
       {!state.data ? (
         <Wait state={state} />
       ) : !current.length ? (
-        <Empty>{t('customer.empty')}</Empty>
+        <Empty icon={<CalendarX />}>{t('customer.empty')}</Empty>
       ) : (
         current.map((b) => {
           const active =

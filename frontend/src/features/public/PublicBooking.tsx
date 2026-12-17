@@ -13,7 +13,7 @@ import {
   type S,
   type User,
 } from '../../api'
-import { Steps, Empty, Wait, ErrorBox, Pill } from '../../components/Common'
+import { Steps, Empty, Wait, ErrorBox, Pill, Breadcrumb } from '../../components/Common'
 import { AuthForm } from '../auth/AuthForm'
 import { useI18n } from '../../i18n'
 
@@ -137,6 +137,7 @@ export function PublicBooking({
   const next = step === 0 ? !!service : step === 1 ? !!q : !!slot
   return (
     <>
+      <Breadcrumb items={[{ label: t('nav.catalog'), href: '/' }, { label: b.name, href: '/company/' + slug }, { label: t('company.book') }]} />
       <div className="profile">
         <h1>{b.name}</h1>
         <div className="row">

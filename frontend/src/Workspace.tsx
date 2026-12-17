@@ -4,7 +4,7 @@ import { LogOut } from 'lucide-react'
 import { api, issue, RequestError, type User } from './api'
 import { NotificationSettings } from './features/NotificationSettings'
 import { AccountSettings } from './features/AccountSettings'
-import { Brand, ErrorBox, LangSwitch, ThemeSwitch } from './components/Common'
+import { Brand, ErrorBox, LangSwitch, ThemeSwitch, MobileMenuButton } from './components/Common'
 import { useI18n } from './i18n'
 import { AuthScreen } from './features/auth/AuthForm'
 import { ResetPassword } from './features/auth/ResetPassword'
@@ -21,6 +21,7 @@ import { PublicClientProfile } from './features/public/PublicClientProfile'
 
 export function Workspace() {
   const { t } = useI18n()
+  const [menuOpen, setMenuOpen] = useState(false)
   const [user, set] = useState<User | null>(),
     [error, fail] = useState('')
   useEffect(() => {
@@ -74,28 +75,31 @@ export function Workspace() {
       <a className="skip-link" href="#main">Skip to content</a>
       <header className="workspace-header">
         <Brand />
-        <div className="row">
+        <MobileMenuButton open={menuOpen} onClick={() => setMenuOpen((v) => !v)} />
+        <div className="workspace-controls">
           <LangSwitch />
           <ThemeSwitch />
           <a className="pricing-link" href="/pricing" aria-current={isActive('/pricing') ? 'page' : undefined}>{t('pricing.title')}</a>
+        </div>
+        <nav className={'workspace-nav' + (menuOpen ? ' open' : '')} aria-label="Primary">
           {user ? (
             <>
-              <a href="/" aria-current={isActive('/') ? 'page' : undefined} className={isActive('/') ? 'active' : ''}>{t('nav.catalog')}</a>
-              <a href="/chat" aria-current={isActive('/chat') ? 'page' : undefined} className={isActive('/chat') ? 'active' : ''}>{t('chat.title')}</a>
-              <a href="/account" aria-current={isActive('/account') ? 'page' : undefined} className={isActive('/account') ? 'active' : ''}>{user.name}</a>
-              {user.role === 'admin' && <a href="/my-bookings" aria-current={isActive('/my-bookings') ? 'page' : undefined} className={isActive('/my-bookings') ? 'active' : ''}>{t('nav.myBookings')}</a>}
-              <button className="link" onClick={logout}>
+              <a href="/" aria-current={isActive('/') ? 'page' : undefined} className={isActive('/') ? 'active' : ''} onClick={() => setMenuOpen(false)}>{t('nav.catalog')}</a>
+              <a href="/chat" aria-current={isActive('/chat') ? 'page' : undefined} className={isActive('/chat') ? 'active' : ''} onClick={() => setMenuOpen(false)}>{t('chat.title')}</a>
+              <a href="/account" aria-current={isActive('/account') ? 'page' : undefined} className={isActive('/account') ? 'active' : ''} onClick={() => setMenuOpen(false)}>{user.name}</a>
+              {user.role === 'admin' && <a href="/my-bookings" aria-current={isActive('/my-bookings') ? 'page' : undefined} className={isActive('/my-bookings') ? 'active' : ''} onClick={() => setMenuOpen(false)}>{t('nav.myBookings')}</a>}
+              <button className="link" onClick={() => { setMenuOpen(false); logout() }}>
                 <LogOut size={16} />
                 {t('nav.logout')}
               </button>
             </>
           ) : (
             <>
-              <a href="/" aria-current={isActive('/') ? 'page' : undefined} className={isActive('/') ? 'active' : ''}>{t('nav.login')}</a>
-              <a href="/setup" aria-current={isActive('/setup') ? 'page' : undefined} className={isActive('/setup') ? 'active' : ''}>{t('nav.addBusiness')}</a>
+              <a href="/" aria-current={isActive('/') ? 'page' : undefined} className={isActive('/') ? 'active' : ''} onClick={() => setMenuOpen(false)}>{t('nav.login')}</a>
+              <a href="/setup" aria-current={isActive('/setup') ? 'page' : undefined} className={isActive('/setup') ? 'active' : ''} onClick={() => setMenuOpen(false)}>{t('nav.addBusiness')}</a>
             </>
           )}
-        </div>
+        </nav>
       </header>
       <main id="main">
         <ErrorBox error={error} />

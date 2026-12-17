@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { MessageSquare, RefreshCw, Search, Send } from 'lucide-react'
+import { RefreshCw, Search, Send, MessageCircleX } from 'lucide-react'
 import { api, issue, time, useData, type S, type User } from '../../api'
-import { Empty, ErrorBox, Wait } from '../../components/Common'
+import { Empty, ErrorBox, Wait, Breadcrumb } from '../../components/Common'
 import { useI18n } from '../../i18n'
 
 type Conversation = S['ChatConversation']
@@ -121,6 +121,7 @@ export function ChatPage({ user }: { user: User }) {
   const active = conversations.data?.find((c) => c.id === selected)
   return (
     <div className="stack">
+      <Breadcrumb items={[{ label: t('nav.catalog'), href: '/' }, { label: t('chat.title') }]} />
       <div className="spread">
         <h1>{t('chat.title')}</h1>
         <button
@@ -199,8 +200,7 @@ export function ChatPage({ user }: { user: User }) {
         </aside>
         <section className="card stack chat-thread">
           {!active ? (
-            <Empty>
-              <MessageSquare size={22} />
+            <Empty icon={<MessageCircleX />}>
               <span>{t('chat.select')}</span>
             </Empty>
           ) : (

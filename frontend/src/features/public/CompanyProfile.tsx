@@ -9,7 +9,7 @@ import {
   Send,
 } from 'lucide-react'
 import { apiBase, money, useData, type S } from '../../api'
-import { Empty, Wait } from '../../components/Common'
+import { Empty, Wait, Breadcrumb } from '../../components/Common'
 import { useI18n, type Key } from '../../i18n'
 
 const days: Key[] = [
@@ -52,6 +52,7 @@ export function CompanyProfile({ slug }: { slug: string }) {
   ].filter(Boolean) as { href: string; label: string; icon: typeof Phone }[]
   return (
     <div className="stack company">
+      <Breadcrumb items={[{ label: t('nav.catalog'), href: '/' }, { label: b.name }]} />
       <section className="card company-hero">
         <div className="company-photo">
           {photo ? (

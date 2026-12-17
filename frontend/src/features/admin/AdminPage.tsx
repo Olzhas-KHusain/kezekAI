@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
-import { ArrowRight, Copy, ExternalLink } from 'lucide-react'
+import { ArrowRight, Copy, ExternalLink, Calendar, ClipboardList, Users, Scissors, UsersRound, CreditCard, Settings } from 'lucide-react'
 import { api, apiBase, issue, useData, type S, type Hours } from '../../api'
 import { ErrorBox, Steps, Wait } from '../../components/Common'
 import { Schedule, Mode, stepKeys } from '../onboarding/Setup'
@@ -259,12 +259,29 @@ export function AdminPage() {
               </a>
             </div>
           </div>
-          <nav>
-            {tabs.map((n) => (
-              <button key={n} aria-pressed={n === tab} onClick={() => select(n)}>
-                {t(('page.' + n) as Key)}
-              </button>
-            ))}
+          <nav className="admin-tabs">
+            {tabs.map((n) => {
+              const Icon =
+                n === 'calendar'
+                  ? Calendar
+                  : n === 'bookings'
+                    ? ClipboardList
+                    : n === 'clients'
+                      ? Users
+                      : n === 'services'
+                        ? Scissors
+                        : n === 'team'
+                          ? UsersRound
+                          : n === 'payment'
+                            ? CreditCard
+                            : Settings
+              return (
+                <button key={n} aria-pressed={n === tab} onClick={() => select(n)}>
+                  <Icon size={16} />
+                  {t(('page.' + n) as Key)}
+                </button>
+              )
+            })}
           </nav>
         </>
       ) : (

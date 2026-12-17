@@ -7,6 +7,10 @@ import {
   Check,
   Moon,
   Sun,
+  ChevronRight,
+  ArrowLeft,
+  Menu,
+  X,
 } from 'lucide-react'
 import { useState, type InputHTMLAttributes, type ReactNode } from 'react'
 import { langOptions, useI18n, type Key } from '../i18n'
@@ -79,10 +83,12 @@ export function Wait({ state }: { state: { error?: string; reload: () => void } 
     </p>
   )
 }
-export function Empty({ children }: { children: ReactNode }) {
+export function Empty({ children, icon }: { children: ReactNode; icon?: ReactNode }) {
   return (
     <div className="empty" role="status">
-      <CalendarDays aria-hidden="true" />
+      <span className="empty-icon" aria-hidden="true">
+        {icon ?? <CalendarDays />}
+      </span>
       {children}
     </div>
   )
@@ -127,5 +133,79 @@ export function Steps({ labels, step }: { labels: string[]; step: number }) {
         </li>
       ))}
     </ol>
+  )
+}
+
+export function Breadcrumb({ items }: { items: { label: string; href?: string }[] }) {
+  if (!items.length) return null
+  return (
+    <nav className="breadcrumb" aria-label="Breadcrumb">
+      <ol>
+        {items.map((item, i) => (
+          <li key={i}>
+            {i > 0 && <ChevronRight size={14} aria-hidden="true" />}
+            {item.href && i < items.length - 1 ? (
+              <a href={item.href}>{item.label}</a>
+            ) : (
+              <span aria-current={i === items.length - 1 ? 'page' : undefined}>{item.label}</span>
+            )}
+          </li>
+        ))}
+      </ol>
+    </nav>
+  )
+}
+
+export function PageHeader({
+  title,
+  subtitle,
+  actions,
+}: {
+  title: string
+  subtitle?: string
+  actions?: ReactNode
+}) {
+  return (
+    <header className="page-header">
+      <div className="page-header-text">
+        <h1>{title}</h1>
+        {subtitle && <p>{subtitle}</p>}
+      </div>
+      {actions && <div className="page-header-actions row">{actions}</div>}
+    </header>
+  )
+}
+
+export function BackLink({ href, label }: { href: string; label?: string }) {
+  const { t } = useI18n()
+  return (
+    <a className="back-link" href={href}>
+      <ArrowLeft size={16} />
+      {label ?? t('common.back')}
+    </a>
+  )
+}
+
+export function Skeleton({ lines = 3 }: { lines?: number }) {
+  return (
+    <div className="skeleton" aria-hidden="true">
+      {Array.from({ length: lines }).map((_, i) => (
+        <div key={i} className="skeleton-line" style={{ width: i === lines - 1 ? '60%' : '100%' }} />
+      ))}
+    </div>
+  )
+}
+
+export function MobileMenuButton({ open, onClick }: { open: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      className="mobile-menu-btn"
+      aria-expanded={open}
+      aria-label={open ? 'Close menu' : 'Open menu'}
+      onClick={onClick}
+    >
+      {open ? <X size={20} /> : <Menu size={20} />}
+    </button>
   )
 }

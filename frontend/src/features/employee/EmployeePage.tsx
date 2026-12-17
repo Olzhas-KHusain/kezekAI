@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { MapPin, RefreshCw } from 'lucide-react'
+import { MapPin, RefreshCw, ClipboardList } from 'lucide-react'
 import { api, issue, time, localDay, useData, type S } from '../../api'
-import { Empty, Pill, Wait, ErrorBox } from '../../components/Common'
+import { Empty, Pill, Wait, ErrorBox, Breadcrumb } from '../../components/Common'
 import { useI18n } from '../../i18n'
 export function EmployeePage() {
   const { t } = useI18n()
@@ -28,6 +28,7 @@ export function EmployeePage() {
   }
   return (
     <div className="stack">
+      <Breadcrumb items={[{ label: t('nav.catalog'), href: '/' }, { label: t('employee.title') }]} />
       <h1>{t('employee.title')}</h1>
       <div className="row">
         <input
@@ -48,7 +49,7 @@ export function EmployeePage() {
       {!state.data ? (
         <Wait state={state} />
       ) : !state.data.length ? (
-        <Empty>{t('employee.empty')}</Empty>
+        <Empty icon={<ClipboardList />}>{t('employee.empty')}</Empty>
       ) : (
         state.data.map((j) => (
           <article className="card stack" key={j.id}>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, useData, money, issue } from '../../api'
 import { Wait, ErrorBox, Empty } from '../../components/Common'
+import { SearchX } from 'lucide-react'
 import { useI18n } from '../../i18n'
 import { cityMatches, cityName, regionName } from '../../geo'
 import { categoryName } from '../../categories'
@@ -168,6 +169,8 @@ export function Catalog() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               maxLength={160}
+              inputMode="search"
+              autoComplete="off"
               placeholder={t('catalog.queryPlaceholder')}
             />
           </label>
@@ -215,7 +218,7 @@ export function Catalog() {
         {!state.data ? (
           <Wait state={state} />
         ) : !state.data.items.length ? (
-          <Empty>{t('catalog.notFound')}</Empty>
+          <Empty icon={<SearchX />}>{t('catalog.notFound')}</Empty>
         ) : (
           <>
             <p>{t('catalog.found', { n: state.data.total })}</p>

@@ -26,8 +26,17 @@
 - npm run typecheck / npm run build in frontend.
 - Local stack: docker compose -p kezekai-v1 up.
 
+## Completed in this pass
+- Mobile navigation: hamburger menu, collapsible nav, 44px tap targets.
+- Breadcrumbs added to company profile, booking, chat, customer, employee pages.
+- Empty states: consistent icon support (catalog, customer, employee, chat).
+- Admin tabs: icons, horizontal scroll, clearer active state.
+- Card hover elevation and consistent transitions.
+- Skeleton loader component and shimmer styles.
+- Page header, back link, mobile menu components added.
+- Form inputs: autocomplete/inputMode hints where missing.
+
 ## Not finished / next steps
-- Full per-page layout redesign (admin, customer, employee, chat, settings).
-- Breadcrumbs and empty-state illustrations.
-- Virtualization for long lists.
-- Real Lighthouse/axe measurements.
+- Virtualization for long lists (clients, bookings) not added.
+- Real Lighthouse/axe measurements not taken (tools not installed).
+- Deeper per-component visual polish (illustrations) optional.

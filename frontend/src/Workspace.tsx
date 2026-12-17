@@ -110,14 +110,12 @@ export function Workspace() {
           !catalog &&
           !company &&
           !clientProfile &&
-          path !== '/chat' && <NotificationSettings />}
-        {user &&
-          !slug &&
-          !payment &&
-          !catalog &&
-          !company &&
-          !clientProfile &&
-          path !== '/chat' && <AccountSettings user={user} />}
+          path !== '/chat' && (
+            <div className="account-settings-area stack">
+              <NotificationSettings />
+              <AccountSettings user={user} />
+            </div>
+          )}
         {payment ? (
           <PaymentSimulator id={payment} />
         ) : clientProfile ? (

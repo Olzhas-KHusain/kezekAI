@@ -1,5 +1,20 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
-import { ArrowRight, Copy, ExternalLink, Calendar, ClipboardList, Users, Scissors, UsersRound, CreditCard, Settings } from 'lucide-react'
+import {
+  ArrowRight,
+  Camera,
+  Clock,
+  Copy,
+  ExternalLink,
+  Calendar,
+  ClipboardList,
+  Users,
+  Scissors,
+  UsersRound,
+  CreditCard,
+  Settings,
+  MapPin,
+  Phone,
+} from 'lucide-react'
 import { api, apiBase, issue, useData, type S, type Hours } from '../../api'
 import { ErrorBox, Steps, Wait, Breadcrumb, PageHeader } from '../../components/Common'
 import { Schedule, Mode, stepKeys } from '../onboarding/Setup'
@@ -100,98 +115,138 @@ function Profile({ b, hours, refresh }: { b: S['Business']; hours: S['Hours']; r
     }
   }
   return (
-    <form className="card stack narrow" onSubmit={save}>
-      <h3>{t('profile.photo')}</h3>
-      <div className="photo-editor">
-        <div className="photo-preview">
-          {photo ? (
-            <img src={apiBase + photo} alt={t('company.photo')} width={96} height={96} />
-          ) : (
-            <div className="photo-empty" aria-hidden>
-              {(b.name[0] || '').toUpperCase()}
-            </div>
-          )}
-          <div className="stack photo-actions">
-            <div className="row">
-              <button
-                type="button"
-                className="soft"
-                disabled={photoBusy}
-                onClick={() => file.current?.click()}
-              >
-                {photoBusy ? t('common.loading') : t('profile.photoChoose')}
-              </button>
-              {photo && (
-                <button
-                  type="button"
-                  className="link danger"
-                  disabled={photoBusy}
-                  onClick={removePhoto}
-                >
-                  {t('profile.photoRemove')}
-                </button>
-              )}
-            </div>
-            <small>{t('profile.photoHint')}</small>
-          </div>
-          <input
-            ref={file}
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            hidden
-            onChange={uploadPhoto}
-            aria-label={t('profile.photoChoose')}
-          />
+    <form className="stack admin-form" onSubmit={save}>
+      <section className="card form-section stack">
+        <div className="section-head">
+          <span className="section-icon" aria-hidden="true">
+            <Camera size={19} />
+          </span>
+          <h3>{t('company.profile')}</h3>
         </div>
-        <ErrorBox error={photoError} />
-        <span role="status">{photoMessage}</span>
+        <div className="profile-edit-grid">
+          <div className="photo-editor">
+            <div className="photo-preview">
+              {photo ? (
+                <img src={apiBase + photo} alt={t('company.photo')} width={96} height={96} />
+              ) : (
+                <div className="photo-empty" aria-hidden>
+                  {(b.name[0] || '').toUpperCase()}
+                </div>
+              )}
+              <div className="stack photo-actions">
+                <div className="row">
+                  <button
+                    type="button"
+                    className="soft"
+                    disabled={photoBusy}
+                    onClick={() => file.current?.click()}
+                  >
+                    {photoBusy ? t('common.loading') : t('profile.photoChoose')}
+                  </button>
+                  {photo && (
+                    <button
+                      type="button"
+                      className="link danger"
+                      disabled={photoBusy}
+                      onClick={removePhoto}
+                    >
+                      {t('profile.photoRemove')}
+                    </button>
+                  )}
+                </div>
+                <small>{t('profile.photoHint')}</small>
+              </div>
+              <input
+                ref={file}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                hidden
+                onChange={uploadPhoto}
+                aria-label={t('profile.photoChoose')}
+              />
+            </div>
+            <ErrorBox error={photoError} />
+            <span role="status">{photoMessage}</span>
+          </div>
+          <div className="stack">
+            <label>
+              {t('setup.businessName')}
+              <input required maxLength={160} defaultValue={b.name} name="name" autoComplete="organization" />
+            </label>
+            <label>
+              {t('profile.description')}
+              <textarea
+                name="description"
+                rows={5}
+                maxLength={2000}
+                defaultValue={b.description || ''}
+                placeholder={t('profile.descriptionPlaceholder')}
+              />
+            </label>
+          </div>
+        </div>
+      </section>
+      <section className="card form-section stack">
+        <div className="section-head">
+          <span className="section-icon" aria-hidden="true">
+            <Phone size={19} />
+          </span>
+          <h3>{t('profile.contacts')}</h3>
+        </div>
+        <label>
+          {t('profile.phone')}
+          <input
+            name="phone"
+            type="tel"
+            autoComplete="tel"
+            inputMode="tel"
+            maxLength={40}
+            defaultValue={b.phone || ''}
+            placeholder={t('profile.phonePlaceholder')}
+          />
+        </label>
+        <div className="fields profile-links">
+          {(['instagram', 'telegram', 'whatsapp', 'website'] as const).map((name) => (
+            <label key={name}>
+              {t(('profile.' + name) as Key)}
+              <input
+                name={name}
+                type="url"
+                inputMode="url"
+                autoComplete="url"
+                maxLength={300}
+                defaultValue={b[name] || ''}
+                placeholder={t('profile.linkPlaceholder')}
+              />
+            </label>
+          ))}
+        </div>
+      </section>
+      <section className="card form-section stack">
+        <div className="section-head">
+          <span className="section-icon" aria-hidden="true">
+            <MapPin size={19} />
+          </span>
+          <h3>{t('setup.where')}</h3>
+        </div>
+        <Mode mode={mode} set={setMode} address={b.address} />
+      </section>
+      <section className="card form-section stack">
+        <div className="section-head">
+          <span className="section-icon" aria-hidden="true">
+            <Clock size={19} />
+          </span>
+          <h3>{t('setup.hours')}</h3>
+        </div>
+        <Schedule value={shifts} change={set} />
+      </section>
+      <div className="card form-submit-bar stack">
+        <ErrorBox error={error} />
+        <div className="row form-actions">
+          <button disabled={busy}>{t('admin.saveSettings')}</button>
+          <span role="status">{message}</span>
+        </div>
       </div>
-      <label>
-        {t('setup.businessName')}
-        <input required maxLength={160} defaultValue={b.name} name="name" autoComplete="organization" />
-      </label>
-      <label>
-        {t('profile.description')}
-        <textarea
-          name="description"
-          rows={4}
-          maxLength={2000}
-          defaultValue={b.description || ''}
-          placeholder={t('profile.descriptionPlaceholder')}
-        />
-      </label>
-      <h3>{t('profile.contacts')}</h3>
-      <label>
-        {t('profile.phone')}
-        <input
-          name="phone"
-          type="tel"
-          autoComplete="tel"
-          maxLength={40}
-          defaultValue={b.phone || ''}
-          placeholder={t('profile.phonePlaceholder')}
-        />
-      </label>
-      <div className="fields profile-links">
-        {(['instagram', 'telegram', 'whatsapp', 'website'] as const).map((name) => (
-          <label key={name}>
-            {t(('profile.' + name) as Key)}
-            <input
-              name={name}
-              type="url"
-              maxLength={300}
-              defaultValue={b[name] || ''}
-              placeholder={t('profile.linkPlaceholder')}
-            />
-          </label>
-        ))}
-      </div>
-      <Mode mode={mode} set={setMode} address={b.address} />
-      <h3>{t('setup.hours')}</h3>
-      <Schedule value={shifts} change={set} />
-      <ErrorBox error={error} />
-      <button disabled={busy}>{t('admin.saveSettings')}</button>
-      <span role="status">{message}</span>
     </form>
   )
 }
@@ -244,25 +299,27 @@ export function AdminPage() {
     }
   }
   return (
-    <>
+    <div className="stack admin-shell">
       <DiscoverySettings />
       {b.published ? (
         <>
-          <Breadcrumb items={[{ label: t('nav.catalog'), href: '/' }, { label: b.name }]} />
-          <PageHeader
-            title={b.name}
-            actions={
-              <>
-                <button onClick={share}>
-                  <Copy size={16} />
-                  {copied ? t('admin.copied') : t('admin.copyLink')}
-                </button>
-                <a className="link" target="_blank" rel="noreferrer" href={path}>
-                  {t('admin.open')} <ExternalLink size={15} />
-                </a>
-              </>
-            }
-          />
+          <div>
+            <Breadcrumb items={[{ label: t('nav.catalog'), href: '/' }, { label: b.name }]} />
+            <PageHeader
+              title={b.name}
+              actions={
+                <>
+                  <button onClick={share}>
+                    <Copy size={16} />
+                    {copied ? t('admin.copied') : t('admin.copyLink')}
+                  </button>
+                  <a className="link" target="_blank" rel="noreferrer" href={path}>
+                    {t('admin.open')} <ExternalLink size={15} />
+                  </a>
+                </>
+              }
+            />
+          </div>
           <nav className="admin-tabs">
             {tabs.map((n) => {
               const Icon =
@@ -280,7 +337,7 @@ export function AdminPage() {
                             ? CreditCard
                             : Settings
               return (
-                <button key={n} aria-pressed={n === tab} onClick={() => select(n)}>
+                <button key={n} type="button" aria-pressed={n === tab} onClick={() => select(n)}>
                   <Icon size={16} />
                   {t(('page.' + n) as Key)}
                 </button>
@@ -322,6 +379,6 @@ export function AdminPage() {
           )}
         </div>
       )}
-    </>
+    </div>
   )
 }

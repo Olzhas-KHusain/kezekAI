@@ -1,11 +1,21 @@
 import { useState, type FormEvent } from 'react'
-import { Plus, Users } from 'lucide-react'
+import { Plus, Users, UserPlus, Pencil } from 'lucide-react'
 import { api, issue, type Service, type S, type Hours } from '../../api'
 import { Empty, ErrorBox, PasswordInput } from '../../components/Common'
 import { Schedule } from '../onboarding/Setup'
 import { useI18n } from '../../i18n'
 
 type Props = { services: Service[]; hours: S['Hours']; team: S['TeamMember'][]; refresh: () => void }
+function initials(name: string) {
+  return (
+    name
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((word) => word[0]?.toUpperCase() || '')
+      .join('') || '?'
+  )
+}
 function Editor({
   member,
   services,
@@ -52,55 +62,66 @@ function Editor({
     }
   }
   return (
-    <form onSubmit={save} className="card stack">
-      <h3>{member?.name || t('team.newTitle')}</h3>
-      {!member && !created && (
-        <>
-          <label>
-            {t('team.name')}
-            <input name="name" maxLength={160} autoComplete="name" required />
-          </label>
-          <label>
-            {t('team.email')}
-            <input name="email" type="email" autoComplete="off" required />
-          </label>
-          <label>
-            {t('team.tempPassword')}
-            <PasswordInput
-              name="password"
-              autoComplete="new-password"
-              minLength={8}
-              maxLength={256}
-              required
-              placeholder={t('auth.passwordNew')}
-            />
-          </label>
-        </>
-      )}
-      <fieldset>
-        <legend>{t('team.servicesLegend')}</legend>
-        {services.map((s) => (
-          <label key={s.id} className="tick">
-            <input
-              type="checkbox"
-              name="service"
-              value={s.id}
-              defaultChecked={member?.service_ids.includes(s.id) ?? true}
-            />
-            {s.name}
-          </label>
-        ))}
-      </fieldset>
-      <h3>{t('team.schedule')}</h3>
-      <Schedule value={shifts} change={set} />
-      <ErrorBox error={error} />
-      {created && <p>{t('team.created')}</p>}
-      <div className="row">
-        <button disabled={busy}>{t('team.save')}</button>
-        <button className="link" type="button" onClick={() => close(true)}>
-          {t('common.cancel')}
-        </button>
+    <form onSubmit={save} className="stack admin-editor">
+      <div className="section-title-row">
+        <span className="section-icon" aria-hidden="true">
+          <UserPlus size={19} />
+        </span>
+        <h2>{member?.name || t('team.newTitle')}</h2>
       </div>
+      <section className="card form-section stack">
+        {!member && !created && (
+          <div className="fields fields-3 team-fields">
+            <label>
+              {t('team.name')}
+              <input name="name" maxLength={160} autoComplete="name" required />
+            </label>
+            <label>
+              {t('team.email')}
+              <input name="email" type="email" autoComplete="off" required />
+            </label>
+            <label>
+              {t('team.tempPassword')}
+              <PasswordInput
+                name="password"
+                autoComplete="new-password"
+                minLength={8}
+                maxLength={256}
+                required
+                placeholder={t('auth.passwordNew')}
+              />
+            </label>
+          </div>
+        )}
+        <fieldset className="check-fieldset">
+          <legend>{t('team.servicesLegend')}</legend>
+          <div className="check-grid">
+            {services.map((s) => (
+              <label key={s.id} className="tick check-chip">
+                <input
+                  type="checkbox"
+                  name="service"
+                  value={s.id}
+                  defaultChecked={member?.service_ids.includes(s.id) ?? true}
+                />
+                {s.name}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <div className="stack">
+          <h3>{t('team.schedule')}</h3>
+          <Schedule value={shifts} change={set} />
+        </div>
+        <ErrorBox error={error} />
+        {created && <p className="notice">{t('team.created')}</p>}
+        <div className="row form-actions">
+          <button disabled={busy}>{t('team.save')}</button>
+          <button className="link" type="button" onClick={() => close(true)}>
+            {t('common.cancel')}
+          </button>
+        </div>
+      </section>
     </form>
   )
 }
@@ -119,8 +140,9 @@ export function Team(props: Props) {
       />
     )
   return (
-    <div className="stack">
-      <div>
+    <section className="stack admin-section">
+      <div className="section-toolbar">
+        <span className="count-badge">{props.team.length}</span>
         <button disabled={!props.services.length} onClick={() => set('new')}>
           <Plus size={17} />
           {t('team.add')}
@@ -129,23 +151,43 @@ export function Team(props: Props) {
       {props.team.length === 0 && (
         <Empty icon={<Users />}>{props.services.length ? t('team.emptyAdd') : t('team.emptyNoServices')}</Empty>
       )}
-      {props.team.map((m) => (
-        <article className="card spread" key={m.id}>
-          <div>
-            <h3>{m.name}</h3>
-            <p>{m.email}</p>
-            <p>
-              {props.services
-                .filter((s) => m.service_ids.includes(s.id))
-                .map((s) => s.name)
-                .join(' · ') || t('team.noServices')}
-            </p>
-          </div>
-          <button className="soft" onClick={() => set(m)}>
-            {t('team.servicesAndSchedule')}
-          </button>
-        </article>
-      ))}
-    </div>
+      {props.team.length > 0 && (
+        <div className="team-grid">
+          {props.team.map((m) => {
+            const assigned = props.services.filter((s) => m.service_ids.includes(s.id))
+            return (
+              <article className="card team-card" key={m.id}>
+                <div className="team-card-head">
+                  <span className="avatar" aria-hidden="true">
+                    {initials(m.name)}
+                  </span>
+                  <div>
+                    <h3>{m.name}</h3>
+                    <p>{m.email}</p>
+                  </div>
+                </div>
+                <div className="chip-row">
+                  {assigned.length > 0 ? (
+                    assigned.map((s) => (
+                      <span className="chip" key={s.id}>
+                        {s.name}
+                      </span>
+                    ))
+                  ) : (
+                    <span className="chip muted">{t('team.noServices')}</span>
+                  )}
+                </div>
+                <div className="card-actions">
+                  <button className="soft" onClick={() => set(m)}>
+                    <Pencil size={15} />
+                    {t('team.servicesAndSchedule')}
+                  </button>
+                </div>
+              </article>
+            )
+          })}
+        </div>
+      )}
+    </section>
   )
 }

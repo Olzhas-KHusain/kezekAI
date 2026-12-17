@@ -166,13 +166,13 @@ export function PageHeader({
   actions?: ReactNode
 }) {
   return (
-    <header className="page-header">
+    <div className="page-header">
       <div className="page-header-text">
         <h1>{title}</h1>
         {subtitle && <p>{subtitle}</p>}
       </div>
       {actions && <div className="page-header-actions row">{actions}</div>}
-    </header>
+    </div>
   )
 }
 

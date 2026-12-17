@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
+import { ChevronDown, UserRound } from 'lucide-react'
 import { api, apiBase, issue, useData, type S } from '../../api'
 import { ErrorBox } from '../../components/Common'
 import { useI18n, type Key } from '../../i18n'
@@ -104,9 +105,18 @@ export function ClientProfileSettings() {
   if (!state.data) return null
   const p = state.data
   return (
-    <details className="card">
-      <summary>{t('profile.clientTitle')}</summary>
-      <div className="stack">
+    <details className="card settings-card profile-settings">
+      <summary className="settings-summary">
+        <span className="section-icon" aria-hidden="true">
+          <UserRound size={19} />
+        </span>
+        <span className="settings-summary-text">
+          <strong>{t('profile.clientTitle')}</strong>
+          <small>{p.name}</small>
+        </span>
+        <ChevronDown className="settings-chevron" size={18} aria-hidden="true" />
+      </summary>
+      <div className="settings-body stack">
         <div className="photo-editor">
           <div className="photo-preview">
             {photo ? (
@@ -117,6 +127,7 @@ export function ClientProfileSettings() {
               </div>
             )}
             <div className="stack photo-actions">
+              <strong>{t('profile.photo')}</strong>
               <div className="row">
                 <button
                   type="button"
@@ -151,11 +162,25 @@ export function ClientProfileSettings() {
           <ErrorBox error={photoError} />
           <span role="status">{photoMessage}</span>
         </div>
+        <hr />
         <form className="stack" onSubmit={save}>
-          <label>
-            {t('auth.name')}
-            <input name="name" required maxLength={160} defaultValue={p.name} />
-          </label>
+          <div className="fields fields-2">
+            <label>
+              {t('auth.name')}
+              <input name="name" required maxLength={160} autoComplete="name" defaultValue={p.name} />
+            </label>
+            <label>
+              {t('profile.city')}
+              <select name="city_id" defaultValue={p.city_id ? String(p.city_id) : ''}>
+                <option value="">{t('profile.cityNotSet')}</option>
+                {directory.data?.cities.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
           <label>
             {t('profile.clientDescription')}
             <textarea
@@ -167,21 +192,12 @@ export function ClientProfileSettings() {
             />
           </label>
           <label>
-            {t('profile.city')}
-            <select name="city_id" defaultValue={p.city_id ? String(p.city_id) : ''}>
-              <option value="">{t('profile.cityNotSet')}</option>
-              {directory.data?.cities.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
             {t('profile.phone')}
             <input
               name="phone"
               type="tel"
+              autoComplete="tel"
+              inputMode="tel"
               maxLength={40}
               defaultValue={p.phone || ''}
               placeholder={t('profile.phonePlaceholder')}
@@ -194,6 +210,8 @@ export function ClientProfileSettings() {
                 <input
                   name={name}
                   type="url"
+                  inputMode="url"
+                  autoComplete="url"
                   maxLength={300}
                   defaultValue={p[name] || ''}
                   placeholder={t('profile.linkPlaceholder')}
@@ -201,20 +219,20 @@ export function ClientProfileSettings() {
               </label>
             ))}
           </div>
-          <label className="row">
+          <label className="check-card">
             <input type="checkbox" name="profile_visible" defaultChecked={p.profile_visible} />
-            {t('profile.visibility')}
+            <span>{t('profile.visibility')}</span>
           </label>
           <ErrorBox error={error} />
-          <div className="row">
+          <div className="row form-actions">
             <button disabled={busy}>
               {busy ? t('auth.waiting') : t('profile.save')}
             </button>
             <a className="link" target="_blank" rel="noreferrer" href={'/client/' + p.id}>
               {t('profile.openPublic')}
             </a>
+            <span role="status">{message}</span>
           </div>
-          <span role="status">{message}</span>
         </form>
       </div>
     </details>

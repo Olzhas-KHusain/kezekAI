@@ -55,6 +55,18 @@
 - Local visual check on http://localhost:5180: login screen, catalog (mobile), mobile menu open/close, company profile with breadcrumb.
 - Typecheck, production build pass; `git diff --check` clean; web container rebuilt from current source.
 
+## Completed in fourth pass — deep page redesign (layout only, no logic/API/data changes)
+- Onboarding (`Setup`): section cards with icon headers, template picker cards, two-column business fields, grouped schedule rows with full-width time inputs on mobile, owner account grid and action row.
+- Account settings (`AccountSettings`, `NotificationSettings`, `ClientProfileSettings`, `DiscoverySettings`): settings cards with icon summary rows, status chips, chevron state, two-column password form, profile photo/field grid, collapsible history/phone blocks.
+- Settings area in `Workspace` now grouped in one `.account-settings-area` container (same render condition); `PageHeader` changed from `<header>` to `<div>` so global header styles no longer leak into page headers.
+- Customer cabinet (`CustomerPage`): page header with refresh action, booking cards with date tile, meta rows, payment notice, earlier-slot offer panel, action footer and separate history grid.
+- Employee cabinet (`EmployeePage`): page header with refresh, date toolbar card, status count strip, job cards with time tile, addon chips, address and action row.
+- Chat (`ChatPage`): unified chat shell with avatar list, unread badges, search field with icon, thread header, date separators, grouped bubbles, empty states and compose bar.
+- Admin tabs: segmented scrollable tab bar (single row, no shrink), profile form split into photo/description, contacts, location and hours cards; services and team cards with addon/checkbox chips and editor forms; booking cards with stamp, payment notice, performer picker panel; client cards with stat grid and expandable history; payment settings two-column form with status chip and note panel.
+- Header cleanup: reset global `nav` border/margin on workspace nav, remove default underline on pricing link, compact one-row mobile header at <=480px.
+- Local visual check on http://localhost:5180 (desktop 1440px and mobile 390px): onboarding, customer settings/bookings, chat, admin calendar/bookings/clients/services/team/payment/business and service/team editors, employee cabinet. No horizontal overflow; console clean except expected guest 401 on `/auth/me`.
+
 ## Still open
 - Virtualization for long lists (clients, bookings).
 - Real Lighthouse/axe measurements.
+- Populated employee job card and active customer booking card were not visually checked against live data (seed data had none for the current day).

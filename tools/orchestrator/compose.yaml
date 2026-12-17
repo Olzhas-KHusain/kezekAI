@@ -1,0 +1,22 @@
+name: kezekai-issue9
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: orchestrator_setup
+      POSTGRES_PASSWORD: ${ORCHESTRATOR_SETUP_PASSWORD:-}
+      POSTGRES_DB: kezekai_orchestrator
+      POSTGRES_HOST_AUTH_METHOD: scram-sha-256
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    ports:
+      - "127.0.0.1:55439:5432"
+    volumes:
+      - orchestrator_pg:/var/lib/postgresql/data
+      - ./migrations/local-bootstrap.psql:/stage1/local-bootstrap.psql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "orchestrator_setup", "-d", "kezekai_orchestrator"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+volumes:
+  orchestrator_pg:

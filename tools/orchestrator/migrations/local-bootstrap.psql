@@ -1,0 +1,61 @@
+\set ON_ERROR_STOP on
+
+-- Serialize bootstrap across the transaction boundary required by CREATE DATABASE.
+SELECT pg_advisory_lock(43507209);
+
+BEGIN;
+SET LOCAL password_encryption = 'scram-sha-256';
+
+SELECT count(*) = 0 AS create_roles, count(*) = 2 AS roles_exist
+FROM pg_roles
+WHERE rolname IN ('orchestrator_runtime', 'orchestrator_test_runtime') \gset
+
+\if :create_roles
+CREATE ROLE orchestrator_runtime LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+CREATE ROLE orchestrator_test_runtime LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+-- psql consumes the two password pairs from stdin and derives SCRAM verifiers locally.
+\password orchestrator_runtime
+\password orchestrator_test_runtime
+\elif :roles_exist
+\echo 'Existing runtime roles found. Preserving their credentials.'
+\else
+DO $$ BEGIN RAISE EXCEPTION 'Incomplete Stage 1 runtime role pair'; END $$;
+\endif
+
+DO $validate$
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM pg_authid r
+        WHERE rolname IN ('orchestrator_runtime', 'orchestrator_test_runtime')
+          AND (NOT rolcanlogin OR rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls
+            OR rolpassword IS NULL OR rolpassword NOT LIKE 'SCRAM-SHA-256$%'
+            OR EXISTS (SELECT 1 FROM pg_auth_members m WHERE m.member = r.oid))
+    ) THEN
+        RAISE EXCEPTION 'Stage 1 runtime roles must retain restricted SCRAM login permissions';
+    END IF;
+    IF EXISTS (
+        SELECT 1 FROM pg_database
+        WHERE datname IN ('kezekai_orchestrator', 'kezekai_orchestrator_test')
+          AND pg_get_userbyid(datdba) <> 'orchestrator_setup'
+    ) THEN
+        RAISE EXCEPTION 'Unexpected owner for a Stage 1 database';
+    END IF;
+END;
+$validate$;
+
+REVOKE CONNECT, TEMPORARY ON DATABASE postgres, template1, kezekai_orchestrator FROM PUBLIC;
+REVOKE CONNECT, TEMPORARY ON DATABASE postgres, template1 FROM orchestrator_runtime, orchestrator_test_runtime;
+REVOKE CONNECT, TEMPORARY ON DATABASE kezekai_orchestrator FROM orchestrator_test_runtime;
+GRANT CONNECT ON DATABASE kezekai_orchestrator TO orchestrator_runtime;
+COMMIT;
+
+-- A restart can finish provisioning if the process stopped after committing the roles.
+-- Keep a newly created test database inaccessible until its role grants are in place.
+SELECT 'CREATE DATABASE kezekai_orchestrator_test OWNER orchestrator_setup ALLOW_CONNECTIONS false'
+WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = 'kezekai_orchestrator_test') \gexec
+
+BEGIN;
+REVOKE CONNECT, TEMPORARY ON DATABASE kezekai_orchestrator_test FROM PUBLIC, orchestrator_runtime;
+GRANT CONNECT ON DATABASE kezekai_orchestrator_test TO orchestrator_test_runtime;
+ALTER DATABASE kezekai_orchestrator_test ALLOW_CONNECTIONS true;
+COMMIT;

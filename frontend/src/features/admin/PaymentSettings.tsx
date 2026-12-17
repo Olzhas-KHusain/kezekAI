@@ -37,54 +37,66 @@ export function PaymentSettings() {
     }
   }
   return (
-    <form className="card stack narrow" onSubmit={submit}>
-      <h2>
-        <CreditCard size={20} /> Freedom Pay
-      </h2>
-      <p>{t('paySettings.intro')}</p>
+    <form className="card stack payment-form" onSubmit={submit}>
+      <div className="payment-head">
+        <span className="section-icon" aria-hidden="true">
+          <CreditCard size={20} />
+        </span>
+        <div className="payment-head-text">
+          <h2>Freedom Pay</h2>
+          <p>{t('paySettings.intro')}</p>
+        </div>
+        <span className={'status-chip' + (p.configured ? ' ok' : '')}>
+          {p.configured && <ShieldCheck size={15} aria-hidden="true" />}
+          {p.configured ? t('paySettings.configured') : t('paySettings.notConfigured')}
+        </span>
+      </div>
       {!p.encryption_ready && (
-        <p className="danger">
-          <TriangleAlert size={16} /> {t('paySettings.noKey')}
+        <p className="notice notice-warning danger">
+          <TriangleAlert size={16} aria-hidden="true" />
+          <span>{t('paySettings.noKey')}</span>
         </p>
       )}
-      <label>
-        Merchant ID
-        <input
-          name="merchant_id"
-          required
-          inputMode="numeric"
-          pattern="[0-9]+"
-          maxLength={64}
-          defaultValue={p.merchant_id || ''}
-          placeholder={t('paySettings.merchantPlaceholder')}
-        />
-      </label>
-      <label>
-        {t('paySettings.secret')}
-        <PasswordInput
-          name="secret"
-          autoComplete="new-password"
-          maxLength={512}
-          placeholder={t(p.secret_set ? 'paySettings.secretSet' : 'paySettings.secretPlaceholder')}
-        />
-      </label>
-      <label>
-        <input name="test_mode" type="checkbox" defaultChecked={p.test_mode} />
-        {t('paySettings.testMode')}
-      </label>
-      <div className="row">
-        {p.configured ? (
-          <span>
-            <ShieldCheck size={16} /> {t('paySettings.configured')}
+      <div className="payment-grid">
+        <div className="stack">
+          <label>
+            Merchant ID
+            <input
+              name="merchant_id"
+              required
+              inputMode="numeric"
+              pattern="[0-9]+"
+              maxLength={64}
+              defaultValue={p.merchant_id || ''}
+              placeholder={t('paySettings.merchantPlaceholder')}
+            />
+          </label>
+          <label>
+            {t('paySettings.secret')}
+            <PasswordInput
+              name="secret"
+              autoComplete="new-password"
+              maxLength={512}
+              placeholder={t(p.secret_set ? 'paySettings.secretSet' : 'paySettings.secretPlaceholder')}
+            />
+          </label>
+          <label className="check-card">
+            <input name="test_mode" type="checkbox" defaultChecked={p.test_mode} />
+            <span>{t('paySettings.testMode')}</span>
+          </label>
+        </div>
+        <aside className="payment-side stack">
+          <span className="section-icon" aria-hidden="true">
+            <ShieldCheck size={18} />
           </span>
-        ) : (
-          <span>{t('paySettings.notConfigured')}</span>
-        )}
+          <small>{t('paySettings.note')}</small>
+        </aside>
       </div>
       <ErrorBox error={error} />
-      <button disabled={busy}>{t('paySettings.save')}</button>
-      <span role="status">{message}</span>
-      <small>{t('paySettings.note')}</small>
+      <div className="row form-actions">
+        <button disabled={busy}>{t('paySettings.save')}</button>
+        <span role="status">{message}</span>
+      </div>
     </form>
   )
 }

@@ -72,10 +72,32 @@ class User(Base):
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
     email: Mapped[str] = mapped_column(String(320), unique=True, index=True)
     name: Mapped[str] = mapped_column(String(160))
+    analytics_origin: Mapped[str] = mapped_column(Text, server_default="UNKNOWN")
     password_hash: Mapped[str] = mapped_column(String(512))
     role: Mapped[str] = mapped_column(String(16), default=Role.CUSTOMER.value)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    city_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    phone: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    instagram: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    telegram: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    whatsapp: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    website: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    profile_visible: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+
+
+class ClientPhoto(Base):
+    __tablename__ = "client_photos"
+
+    user_id: Mapped[UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    content_type: Mapped[str] = mapped_column(String(32))
+    data: Mapped[bytes] = mapped_column(LargeBinary)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=now_utc, onupdate=now_utc
+    )
 
 
 class Business(Base):
@@ -94,6 +116,10 @@ class Business(Base):
     telegram: Mapped[str | None] = mapped_column(String(300), nullable=True)
     whatsapp: Mapped[str | None] = mapped_column(String(300), nullable=True)
     website: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    first_published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    creator_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"))
+    pilot_group: Mapped[UUID | None] = mapped_column(PGUUID(as_uuid=True))
     published: Mapped[bool] = mapped_column(Boolean, default=False)
     opening_time: Mapped[time] = mapped_column(Time, default=time(9, 0))
     closing_time: Mapped[time] = mapped_column(Time, default=time(18, 0))

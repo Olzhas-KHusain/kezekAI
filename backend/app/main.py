@@ -5,7 +5,9 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api import admin, auth, bookings, early_slot, employee, public, telegram, whatsapp
+from app import analytics, pricing
+from app.api import admin, auth, bookings, chat, early_slot, employee, profiles, public, telegram, whatsapp
+from app.api import feedback
 from app.api import payments as payments_api
 from app.config import settings
 from app.db import engine, initialize_database
@@ -27,7 +29,7 @@ app.add_middleware(
     allow_origins=[settings.web_origin],
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type", "Idempotency-Key"],
+    allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-Journey"],
     expose_headers=["X-Trace-Id"],
 )
 
@@ -37,6 +39,8 @@ def health():
     return {"status": "ok"}
 
 
+app.include_router(analytics.router, prefix=API_PREFIX)
+app.include_router(pricing.router, prefix=API_PREFIX)
 app.include_router(discovery_router, prefix=API_PREFIX)
 app.include_router(whatsapp.webhook)
 app.include_router(whatsapp.router, prefix=API_PREFIX)
@@ -44,6 +48,9 @@ app.include_router(telegram.router, prefix=API_PREFIX)
 app.include_router(auth.router, prefix=API_PREFIX)
 app.include_router(public.router, prefix=API_PREFIX)
 app.include_router(bookings.router, prefix=API_PREFIX)
+app.include_router(feedback.router, prefix=API_PREFIX)
+app.include_router(chat.router, prefix=API_PREFIX)
+app.include_router(profiles.router, prefix=API_PREFIX)
 app.include_router(early_slot.router, prefix=API_PREFIX)
 app.include_router(payments_api.router, prefix=API_PREFIX)
 if settings.payments_fake_enabled:

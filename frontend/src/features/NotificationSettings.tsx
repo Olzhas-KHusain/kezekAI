@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ChevronDown, MessageCircle, Send } from 'lucide-react'
 import { api, issue, useData } from '../api'
 import { ErrorBox } from '../components/Common'
 import { useI18n, type Lang } from '../i18n'
@@ -58,48 +59,61 @@ function Telegram() {
     }
   }
   return (
-    <details className="card">
-      <summary>{t('notif.telegram')}</summary>
-      {!state.data.available ? (
-        <p>{t('notif.notConnected')}</p>
-      ) : state.data.subscribed ? (
-        <p>{t('notif.enabled')}</p>
-      ) : (
-        <p>{t('notif.telegramHint')}</p>
-      )}
-      {state.data.available && (
-        <label>
-          <span>{t('notif.language')}</span>
-          <select
-            value={language}
-            disabled={busy}
-            onChange={(e) => changeLanguage(e.target.value as Lang)}
-          >
-            {LANGUAGES.map((item) => (
-              <option key={item.value} value={item.value}>
-                {item.label}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-      {state.data.available && (
-        <button className="soft" disabled={busy} onClick={update}>
-          {state.data.subscribed ? t('notif.disconnect') : t('notif.connectTelegram')}
-        </button>
-      )}
-      {url && !state.data.subscribed && (
-        <p>
-          <a href={url} target="_blank" rel="noreferrer">
-            {t('notif.openTelegram')}
-          </a>
-          {' · '}
-          <button className="link" onClick={state.reload}>
-            {t('notif.check')}
-          </button>
-        </p>
-      )}
-      <ErrorBox error={error} />
+    <details className="card settings-card">
+      <summary className="settings-summary">
+        <span className="section-icon" aria-hidden="true">
+          <Send size={19} />
+        </span>
+        <span className="settings-summary-text">
+          <strong>{t('notif.telegram')}</strong>
+        </span>
+        <span className={'status-chip' + (state.data.subscribed ? ' ok' : '')}>
+          {state.data.subscribed ? t('notif.enabled') : t('notif.notConnected')}
+        </span>
+        <ChevronDown className="settings-chevron" size={18} aria-hidden="true" />
+      </summary>
+      <div className="settings-body stack">
+        {!state.data.available ? (
+          <p>{t('notif.notConnected')}</p>
+        ) : state.data.subscribed ? (
+          <p>{t('notif.enabled')}</p>
+        ) : (
+          <p>{t('notif.telegramHint')}</p>
+        )}
+        {state.data.available && (
+          <div className="settings-controls">
+            <label>
+              <span>{t('notif.language')}</span>
+              <select
+                value={language}
+                disabled={busy}
+                onChange={(e) => changeLanguage(e.target.value as Lang)}
+              >
+                {LANGUAGES.map((item) => (
+                  <option key={item.value} value={item.value}>
+                    {item.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button className="soft" disabled={busy} onClick={update}>
+              {state.data.subscribed ? t('notif.disconnect') : t('notif.connectTelegram')}
+            </button>
+          </div>
+        )}
+        {url && !state.data.subscribed && (
+          <p className="settings-link-row">
+            <a href={url} target="_blank" rel="noreferrer">
+              {t('notif.openTelegram')}
+            </a>
+            {' · '}
+            <button className="link" onClick={state.reload}>
+              {t('notif.check')}
+            </button>
+          </p>
+        )}
+        <ErrorBox error={error} />
+      </div>
     </details>
   )
 }
@@ -133,37 +147,52 @@ function WhatsApp() {
     }
   }
   return (
-    <details className="card">
-      <summary>{t('notif.whatsapp')}</summary>
-      {state.data.subscribed ? (
-        <p>{t('notif.enabled')}</p>
-      ) : (
-        <p>{t('notif.whatsappHint')}</p>
-      )}
-      <button className="soft" disabled={busy} onClick={update}>
-        {state.data.subscribed ? t('notif.disconnect') : t('notif.getLink')}
-      </button>
-      {url && !state.data.subscribed && (
-        <p>
-          <a href={url} target="_blank" rel="noreferrer">
-            {t('notif.openWhatsapp')}
-          </a>
-          {' · '}
-          <button className="link" onClick={state.reload}>
-            {t('notif.check')}
+    <details className="card settings-card">
+      <summary className="settings-summary">
+        <span className="section-icon" aria-hidden="true">
+          <MessageCircle size={19} />
+        </span>
+        <span className="settings-summary-text">
+          <strong>{t('notif.whatsapp')}</strong>
+        </span>
+        <span className={'status-chip' + (state.data.subscribed ? ' ok' : '')}>
+          {state.data.subscribed ? t('notif.enabled') : t('notif.notConnected')}
+        </span>
+        <ChevronDown className="settings-chevron" size={18} aria-hidden="true" />
+      </summary>
+      <div className="settings-body stack">
+        {state.data.subscribed ? (
+          <p>{t('notif.enabled')}</p>
+        ) : (
+          <p>{t('notif.whatsappHint')}</p>
+        )}
+        <div className="settings-controls">
+          <button className="soft" disabled={busy} onClick={update}>
+            {state.data.subscribed ? t('notif.disconnect') : t('notif.getLink')}
           </button>
-        </p>
-      )}
-      <ErrorBox error={error} />
+        </div>
+        {url && !state.data.subscribed && (
+          <p className="settings-link-row">
+            <a href={url} target="_blank" rel="noreferrer">
+              {t('notif.openWhatsapp')}
+            </a>
+            {' · '}
+            <button className="link" onClick={state.reload}>
+              {t('notif.check')}
+            </button>
+          </p>
+        )}
+        <ErrorBox error={error} />
+      </div>
     </details>
   )
 }
 
 export function NotificationSettings() {
   return (
-    <>
+    <div className="settings-stack stack">
       <Telegram />
       <WhatsApp />
-    </>
+    </div>
   )
 }

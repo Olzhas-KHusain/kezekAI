@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Plus, Trash2 } from 'lucide-react'
+import { Plus, Trash2, Scissors, Pencil, Clock, Wallet } from 'lucide-react'
 import { api, issue, money, type S, type Service } from '../../api'
 import { Empty, ErrorBox } from '../../components/Common'
 import { useI18n } from '../../i18n'
@@ -10,13 +10,14 @@ function Price({ value, prefix = '' }: { value?: S['AddonInput']; prefix?: strin
     <div className="fields">
       <label>
         {t('services.name')}
-        <input name={prefix + 'name'} maxLength={160} required defaultValue={value?.name} />
+        <input name={prefix + 'name'} maxLength={160} autoComplete="off" required defaultValue={value?.name} />
       </label>
       <label>
         {t('services.price')}
         <input
           name={prefix + 'price_kzt'}
           type="number"
+          inputMode="numeric"
           min={0}
           required
           defaultValue={value?.price_kzt}
@@ -27,6 +28,7 @@ function Price({ value, prefix = '' }: { value?: S['AddonInput']; prefix?: strin
         <input
           name={prefix + 'duration_minutes'}
           type="number"
+          inputMode="numeric"
           min={prefix ? 0 : 1}
           max={1440}
           required
@@ -71,67 +73,95 @@ function Editor({ item, close }: { item?: Service; close: (saved: boolean) => vo
     }
   }
   return (
-    <form onSubmit={submit} className="card stack">
-      <h3>{t(item ? 'services.editTitle' : 'services.newTitle')}</h3>
-      <Price value={item} />
-      <label>
-        {t('services.description')}
-        <input name="description" defaultValue={item?.description || ''} maxLength={4000} />
-      </label>
-      <label>
-        {t('services.buffer')}
-        <input
-          name="buffer"
-          required
-          type="number"
-          min="0"
-          max="1440"
-          defaultValue={item?.buffer_minutes || 0}
-        />
-      </label>
-      <label>
-        {t('services.payment')}
-        <select name="payment_mode" defaultValue={item?.payment_mode || 'none'}>
-          <option value="none">{t('services.paymentNone')}</option>
-          <option value="full">{t('services.paymentFull')}</option>
-          <option value="deposit">{t('services.paymentDeposit')}</option>
-        </select>
-      </label>
-      <label>
-        {t('services.deposit')}
-        <input
-          name="deposit_kzt"
-          type="number"
-          min="1"
-          defaultValue={item?.deposit_kzt || ''}
-          placeholder={t('services.depositPlaceholder')}
-        />
-      </label>
-      {extras.map((x, i) => (
-        <fieldset className="stack" key={x.key}>
-          <legend>{t('services.addonLegend', { n: i + 1 })}</legend>
-          <Price prefix={x.key} value={x.value} />
-          <button type="button" className="link" onClick={() => add(extras.filter((y) => y !== x))}>
-            <Trash2 size={16} />
-            {t('services.removeAddon')}
-          </button>
-        </fieldset>
-      ))}
-      <button
-        className="soft"
-        type="button"
-        onClick={() => add([...extras, { key: crypto.randomUUID(), value: undefined }])}
-      >
-        <Plus size={17} />
-        {t('services.addAddon')}
-      </button>
-      <ErrorBox error={error} />
-      <div className="row">
-        <button disabled={busy}>{t('services.save')}</button>
-        <button type="button" className="link" onClick={() => close(false)}>
-          {t('common.cancel')}
-        </button>
+    <form onSubmit={submit} className="stack admin-editor">
+      <div className="section-title-row">
+        <span className="section-icon" aria-hidden="true">
+          <Scissors size={19} />
+        </span>
+        <h2>{t(item ? 'services.editTitle' : 'services.newTitle')}</h2>
       </div>
+      <section className="card form-section stack">
+        <Price value={item} />
+        <label>
+          {t('services.description')}
+          <textarea
+            name="description"
+            rows={3}
+            defaultValue={item?.description || ''}
+            maxLength={4000}
+          />
+        </label>
+        <div className="fields fields-3">
+          <label>
+            {t('services.buffer')}
+            <input
+              name="buffer"
+              required
+              type="number"
+              inputMode="numeric"
+              min="0"
+              max="1440"
+              defaultValue={item?.buffer_minutes || 0}
+            />
+          </label>
+          <label>
+            {t('services.payment')}
+            <select name="payment_mode" defaultValue={item?.payment_mode || 'none'}>
+              <option value="none">{t('services.paymentNone')}</option>
+              <option value="full">{t('services.paymentFull')}</option>
+              <option value="deposit">{t('services.paymentDeposit')}</option>
+            </select>
+          </label>
+          <label>
+            {t('services.deposit')}
+            <input
+              name="deposit_kzt"
+              type="number"
+              inputMode="numeric"
+              min="1"
+              defaultValue={item?.deposit_kzt || ''}
+              placeholder={t('services.depositPlaceholder')}
+            />
+          </label>
+        </div>
+        {extras.length > 0 && (
+          <div className="stack addon-stack">
+            {extras.map((x, i) => (
+              <fieldset className="stack addon-card" key={x.key}>
+                <legend>{t('services.addonLegend', { n: i + 1 })}</legend>
+                <Price prefix={x.key} value={x.value} />
+                <div>
+                  <button
+                    type="button"
+                    className="link danger"
+                    onClick={() => add(extras.filter((y) => y !== x))}
+                  >
+                    <Trash2 size={16} />
+                    {t('services.removeAddon')}
+                  </button>
+                </div>
+              </fieldset>
+            ))}
+          </div>
+        )}
+        <div>
+          <button
+            className="soft"
+            type="button"
+            onClick={() => add([...extras, { key: crypto.randomUUID(), value: undefined }])}
+          >
+            <Plus size={17} />
+            {t('services.addAddon')}
+          </button>
+        </div>
+        <ErrorBox error={error} />
+        <div className="row form-actions">
+          <button disabled={busy}>{t('services.save')}</button>
+          <button type="button" className="link" onClick={() => close(false)}>
+            {t('common.cancel')}
+          </button>
+        </div>
+      </section>
     </form>
   )
 }
@@ -149,38 +179,56 @@ export function Services({ items, refresh }: { items: Service[]; refresh: () => 
       />
     )
   return (
-    <section className="stack">
-      <div>
+    <section className="stack admin-section">
+      <div className="section-toolbar">
+        <span className="count-badge">{items.length}</span>
         <button onClick={() => set('new')}>
           <Plus size={16} />
           {t('services.add')}
         </button>
       </div>
-      {!items.length && <Empty>{t('services.empty')}</Empty>}
-      {items.map((s) => (
-        <article className="card spread" key={s.id}>
-          <div>
-            <h3>{s.name}</h3>
-            <p>{t('services.meta', { duration: s.duration_minutes, buffer: s.buffer_minutes })}</p>
-            <p>
-              {s.payment_mode === 'full'
-                ? t('services.paymentFull')
-                : s.payment_mode === 'deposit'
-                  ? t('services.depositAmount', { amount: money(s.deposit_kzt || 0) })
-                  : t('services.paymentOnsite')}
-            </p>
-            {s.addons.map((a) => (
-              <p key={a.id}>
-                + {a.name} · {t('common.min', { n: a.duration_minutes })} · {money(a.price_kzt)}
-              </p>
-            ))}
-          </div>
-          <strong>{money(s.price_kzt)}</strong>
-          <button className="soft" onClick={() => set(s)}>
-            {t('services.edit')}
-          </button>
-        </article>
-      ))}
+      {!items.length && <Empty icon={<Scissors />}>{t('services.empty')}</Empty>}
+      {items.length > 0 && (
+        <div className="service-grid">
+          {items.map((s) => (
+            <article className="card service-card" key={s.id}>
+              <div className="service-card-head">
+                <h3>{s.name}</h3>
+                <strong className="price">{money(s.price_kzt)}</strong>
+              </div>
+              <div className="chip-row">
+                <span className="chip">
+                  <Clock size={14} aria-hidden="true" />
+                  {t('services.meta', { duration: s.duration_minutes, buffer: s.buffer_minutes })}
+                </span>
+                <span className="chip">
+                  <Wallet size={14} aria-hidden="true" />
+                  {s.payment_mode === 'full'
+                    ? t('services.paymentFull')
+                    : s.payment_mode === 'deposit'
+                      ? t('services.depositAmount', { amount: money(s.deposit_kzt || 0) })
+                      : t('services.paymentOnsite')}
+                </span>
+              </div>
+              {s.addons.length > 0 && (
+                <ul className="addon-list">
+                  {s.addons.map((a) => (
+                    <li key={a.id}>
+                      + {a.name} · {t('common.min', { n: a.duration_minutes })} · {money(a.price_kzt)}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div className="card-actions">
+                <button className="soft" onClick={() => set(s)}>
+                  <Pencil size={15} />
+                  {t('services.edit')}
+                </button>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
     </section>
   )
 }

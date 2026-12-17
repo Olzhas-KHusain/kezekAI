@@ -1,0 +1,49 @@
+name: Resend test
+
+on:
+  workflow_dispatch:
+    inputs:
+      to:
+        description: "Recipient email for the test message"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    environment: prod
+    steps:
+      - name: Check secrets
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          RESEND_FROM: ${{ secrets.RESEND_FROM }}
+        run: |
+          test -n "$RESEND_API_KEY" || { echo "RESEND_API_KEY is not configured"; exit 1; }
+          test -n "$RESEND_FROM" || { echo "RESEND_FROM is not configured"; exit 1; }
+          echo "Resend secrets are configured"
+      - name: Send test email
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          RESEND_FROM: ${{ secrets.RESEND_FROM }}
+          TO: ${{ inputs.to }}
+        run: |
+          python - <<'PY' > "$RUNNER_TEMP/payload.json"
+          import json
+          import os
+
+          print(json.dumps({
+              "from": os.environ["RESEND_FROM"],
+              "to": [os.environ["TO"]],
+              "subject": "KezekAI: тестовое письмо",
+              "text": "Это тестовое письмо от KezekAI. Домен kezekai.kz подтверждён, отправка через Resend работает.",
+          }, ensure_ascii=False))
+          PY
+          curl -sS --max-time 30 -X POST "https://api.resend.com/emails" \
+            -H "Authorization: Bearer $RESEND_API_KEY" \
+            -H "Content-Type: application/json" \
+            -H "User-Agent: KezekAI-email/1.0" \
+            --data-binary @"$RUNNER_TEMP/payload.json" \
+            -w "\nHTTP %{http_code}\n"

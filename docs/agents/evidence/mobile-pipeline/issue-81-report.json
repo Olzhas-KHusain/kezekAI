@@ -1,0 +1,31 @@
+{
+  "mode": "fixture",
+  "status": "simulated_completed",
+  "issue": {
+    "number": 81,
+    "url": "https://github.com/Olzhas-KHusain/kezekAI/issues/81",
+    "label": "phone-triggered"
+  },
+  "snapshot_sha256": "5f733fc9ea94a3a2048650f5fff88aa6c8537e6b9d449eb3f09b69fd899cc5cb",
+  "stages": [
+    {
+      "name": "PM",
+      "status": "simulated_completed",
+      "simulated_result": "Fixture scope and acceptance criteria recorded.",
+      "simulated_cost_microdollars": 1000
+    },
+    {
+      "name": "Dev",
+      "status": "simulated_completed",
+      "simulated_result": "Fixture implementation result prepared.",
+      "simulated_cost_microdollars": 3000
+    },
+    {
+      "name": "QA",
+      "status": "simulated_passed",
+      "simulated_result": "Fixture verification verdict: pass.",
+      "simulated_cost_microdollars": 2000
+    }
+  ],
+  "simulated_total_cost_microdollars": 6000
+}

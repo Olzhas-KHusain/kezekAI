@@ -76,3 +76,7 @@ def test_upgrade_keeps_existing_catalog_unpublished():
             """), ids
         ).one()
         assert tuple(row) == (False, None, "Мойка", 45, 15, None)
+        assert connection.execute(text("""
+            SELECT created_at, first_published_at, creator_id FROM businesses WHERE id=:business
+        """), ids).one() == (None, None, None)
+        assert connection.scalar(text("SELECT analytics_origin FROM users LIMIT 1")) == "UNKNOWN"

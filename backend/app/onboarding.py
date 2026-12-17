@@ -39,13 +39,14 @@ def validate_hours(rows):
         seen.add(key)
 
 
-def register_owner(db, data):
+def register_owner(db, data, *, synthetic=False):
     validate_hours(data.business_hours)
     user = User(
         email=str(data.email).lower(),
         name=data.name,
         password_hash=hash_password(data.password),
         role="admin",
+        analytics_origin="TEST/SYNTHETIC" if synthetic else "UNKNOWN",
     )
     business = Business(
         name=data.business_name,
@@ -56,6 +57,8 @@ def register_owner(db, data):
     try:
         db.add_all([user, business])
         db.flush()
+        business.creator_id = user.id
+        business.created_at = user.created_at
         db.add(Membership(business_id=business.id, user_id=user.id, role="admin"))
         for row in data.business_hours:
             db.add(BusinessHours(business_id=business.id, **row.model_dump()))

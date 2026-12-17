@@ -4,6 +4,103 @@
  */
 
 export interface paths {
+    "/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["submitFeedback"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/analytics/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Public views and starts, authenticated daily activity. No read access. */
+        post: operations["recordProductEvent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/pricing/view": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pricingView"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/pricing/click": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pricingClick"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/pricing/leads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pricingLead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/pricing/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pricingConfirmation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/public/directory": {
         parameters: {
             query?: never;
@@ -868,10 +965,289 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/profile/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Профиль текущего пользователя */
+        get: operations["myClientProfile"];
+        /** Обновить профиль пользователя */
+        put: operations["updateClientProfile"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/profile/me/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Фото своего профиля */
+        get: operations["myClientPhoto"];
+        put?: never;
+        /** Загрузить фото профиля */
+        post: operations["uploadClientPhoto"];
+        /** Удалить фото профиля */
+        delete: operations["deleteClientPhoto"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/clients/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Публичный профиль пользователя */
+        get: operations["publicClientProfile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/clients/{user_id}/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Фото публичного профиля */
+        get: operations["publicClientPhoto"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/history/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** История записей и полученных услуг клиента */
+        get: operations["clientHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/clients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Клиенты бизнеса с агрегированной историей */
+        get: operations["adminClients"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/clients/{customer_id}/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** История записей клиента в бизнесе */
+        get: operations["adminClientHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/chat/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Найти пользователя для личного чата */
+        get: operations["chatUsers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/chat/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Личные диалоги текущего пользователя */
+        get: operations["chatConversations"];
+        put?: never;
+        /** Начать или открыть личный диалог с пользователем */
+        post: operations["startChatConversation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/chat/conversations/{conversation_id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Сообщения диалога с отметкой о прочтении */
+        get: operations["chatMessages"];
+        put?: never;
+        /** Отправить сообщение в личный диалог */
+        post: operations["sendChatMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        FeedbackInput: {
+            /** @enum {string} */
+            category: "bug" | "feature" | "usability" | "booking" | "pricing" | "general";
+            description: string;
+        };
+        FeedbackReceipt: {
+            /** Format: uuid */
+            id: string;
+        };
+        ProductEvent: {
+            /** @enum {string} */
+            event: "page_view" | "booking_started" | "user_active";
+            /** Format: uuid */
+            journey: string;
+            /** @enum {string} */
+            page?: "home" | "catalog" | "company" | "booking" | "setup" | "pricing";
+            slug?: string;
+            /** @enum {string} */
+            source?: "direct" | "referral" | "campaign" | "unknown";
+        };
+        /** PricingView */
+        PricingView: {
+            /**
+             * Visitor
+             * Format: uuid4
+             */
+            visitor: string;
+            /** Test */
+            test: boolean;
+            /**
+             * Plan
+             * @default null
+             */
+            plan: ("Starter" | "Business" | "Pro") | null;
+        };
+        /** PricingClick */
+        PricingClick: {
+            /**
+             * Visitor
+             * Format: uuid4
+             */
+            visitor: string;
+            /** Test */
+            test: boolean;
+            /**
+             * Plan
+             * @enum {string}
+             */
+            plan: "Starter" | "Business" | "Pro";
+            /**
+             * Intent
+             * @enum {string}
+             */
+            intent: "demo" | "pilot";
+        };
+        /** PricingLead */
+        PricingLead: {
+            /**
+             * Visitor
+             * Format: uuid4
+             */
+            visitor: string;
+            /** Test */
+            test: boolean;
+            /**
+             * Plan
+             * @enum {string}
+             */
+            plan: "Starter" | "Business" | "Pro";
+            /**
+             * Intent
+             * @enum {string}
+             */
+            intent: "demo" | "pilot";
+            /**
+             * City
+             * @enum {string}
+             */
+            city: "almaty" | "other";
+            /**
+             * Business
+             * @enum {string}
+             */
+            business: "cleaning" | "other";
+            /** Team */
+            team: number;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "owner" | "admin" | "other";
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /** Consent */
+            consent: boolean;
+        };
+        /** PricingConfirmation */
+        PricingConfirmation: {
+            /** Token */
+            token: string;
+        };
         TelegramLanguageInput: {
             /** @enum {string} */
             language: "ru" | "kk" | "en";
@@ -1067,6 +1443,8 @@ export interface components {
             photo_url: string | null;
             hours: components["schemas"]["HoursEntry"][];
             services: components["schemas"]["Service"][];
+            /** Format: uuid */
+            owner_user_id?: string | null;
         };
         EmployeeInput: {
             /** Format: email */
@@ -1333,6 +1711,109 @@ export interface components {
             /** @enum {string} */
             maps: "not_configured";
         };
+        ClientProfileInput: {
+            name: string;
+            description?: string | null;
+            city_id?: number | null;
+            phone?: string | null;
+            instagram?: string | null;
+            telegram?: string | null;
+            whatsapp?: string | null;
+            website?: string | null;
+            profile_visible?: boolean;
+        };
+        ClientProfile: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            role: string;
+            description: string | null;
+            city_id: number | null;
+            phone: string | null;
+            instagram: string | null;
+            telegram: string | null;
+            whatsapp: string | null;
+            website: string | null;
+            profile_visible: boolean;
+            photo_url: string | null;
+        };
+        PublicClientProfile: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            description: string | null;
+            city_id: number | null;
+            phone: string | null;
+            instagram: string | null;
+            telegram: string | null;
+            whatsapp: string | null;
+            website: string | null;
+            photo_url: string | null;
+        };
+        ClientHistoryItem: {
+            /** Format: uuid */
+            id: string;
+            business_name: string;
+            service_name: string;
+            total_price_kzt: number;
+            /** Format: date-time */
+            start_at: string;
+            /** Format: date-time */
+            end_at: string;
+            status: string;
+            payment_status: string;
+            /** Format: date-time */
+            paid_at: string | null;
+        };
+        AdminClient: {
+            /** Format: uuid */
+            user_id: string;
+            name: string;
+            /** Format: email */
+            email: string;
+            visits_completed: number;
+            visits_cancelled: number;
+            visits_total: number;
+            total_spent_kzt: number;
+            /** Format: date-time */
+            last_visit_at: string | null;
+            /** Format: date-time */
+            next_visit_at: string | null;
+        };
+        ChatStartInput: {
+            /** Format: uuid */
+            user_id: string;
+        };
+        ChatMessageInput: {
+            body: string;
+        };
+        ChatUser: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @enum {string} */
+            role: "customer" | "employee" | "admin";
+        };
+        ChatConversation: {
+            /** Format: uuid */
+            id: string;
+            user: components["schemas"]["ChatUser"];
+            last_message: string | null;
+            /** Format: date-time */
+            last_message_at: string | null;
+            unread_count: number;
+        };
+        ChatMessage: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            sender_id: string;
+            body: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            read_at: string | null;
+        };
         Error: {
             detail: string;
         };
@@ -1391,6 +1872,244 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    submitFeedback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedbackInput"];
+            };
+        };
+        responses: {
+            /** @description Отзыв принят */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedbackReceipt"];
+                };
+            };
+            401: components["responses"]["E401"];
+            403: components["responses"]["E403"];
+            422: components["responses"]["E422"];
+            /** @description Лимит 5 отзывов за 10 минут на аккаунт */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    recordProductEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductEvent"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                    };
+                };
+            };
+            401: components["responses"]["E401"];
+            /** @description Origin forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No public page */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing matching journey */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            422: components["responses"]["E422"];
+            /** @description Rate limit exceeded */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    pricingView: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PricingView"];
+            };
+        };
+        responses: {
+            /** @description Processing result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        status: "ok" | "inactive";
+                    };
+                };
+            };
+            422: components["responses"]["E422"];
+            /** @description Rate limit exceeded */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    pricingClick: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PricingClick"];
+            };
+        };
+        responses: {
+            /** @description Processing result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        status: "ok";
+                    };
+                };
+            };
+            422: components["responses"]["E422"];
+            /** @description Rate limit exceeded */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    pricingLead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PricingLead"];
+            };
+        };
+        responses: {
+            /** @description Processing result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        status: "accepted" | "unavailable" | "inactive";
+                    };
+                };
+            };
+            422: components["responses"]["E422"];
+            /** @description Rate limit exceeded */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Storage unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    pricingConfirmation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PricingConfirmation"];
+            };
+        };
+        responses: {
+            /** @description Processing result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        status: "ok";
+                    };
+                };
+            };
+            422: components["responses"]["E422"];
+            /** @description Rate limit exceeded */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     discoveryDirectory: {
         parameters: {
             query?: never;
@@ -1998,7 +2717,9 @@ export interface operations {
     registerCustomer: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "X-Journey"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -2024,7 +2745,9 @@ export interface operations {
     registerOwner: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "X-Journey"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -2326,6 +3049,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                "X-Journey"?: string;
                 "Idempotency-Key": string;
             };
             path?: never;
@@ -3244,6 +3968,360 @@ export interface operations {
             403: components["responses"]["E403"];
             404: components["responses"]["E404"];
             409: components["responses"]["E409"];
+            422: components["responses"]["E422"];
+        };
+    };
+    myClientProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Профиль */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientProfile"];
+                };
+            };
+            401: components["responses"]["E401"];
+        };
+    };
+    updateClientProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClientProfileInput"];
+            };
+        };
+        responses: {
+            /** @description Профиль */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientProfile"];
+                };
+            };
+            401: components["responses"]["E401"];
+            422: components["responses"]["E422"];
+        };
+    };
+    myClientPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Фото */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["E401"];
+            404: components["responses"]["E404"];
+        };
+    };
+    uploadClientPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhotoInput"];
+            };
+        };
+        responses: {
+            /** @description Профиль */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientProfile"];
+                };
+            };
+            401: components["responses"]["E401"];
+            422: components["responses"]["E422"];
+        };
+    };
+    deleteClientPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Профиль */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientProfile"];
+                };
+            };
+            401: components["responses"]["E401"];
+        };
+    };
+    publicClientProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Профиль */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicClientProfile"];
+                };
+            };
+            404: components["responses"]["E404"];
+            422: components["responses"]["E422"];
+        };
+    };
+    publicClientPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Фото */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["E404"];
+            422: components["responses"]["E422"];
+        };
+    };
+    clientHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description История */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientHistoryItem"][];
+                };
+            };
+            401: components["responses"]["E401"];
+        };
+    };
+    adminClients: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Клиенты */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminClient"][];
+                };
+            };
+            401: components["responses"]["E401"];
+            403: components["responses"]["E403"];
+        };
+    };
+    adminClientHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Записи клиента */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminBooking"][];
+                };
+            };
+            401: components["responses"]["E401"];
+            403: components["responses"]["E403"];
+            422: components["responses"]["E422"];
+        };
+    };
+    chatUsers: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Найденные пользователи */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatUser"][];
+                };
+            };
+            401: components["responses"]["E401"];
+            422: components["responses"]["E422"];
+        };
+    };
+    chatConversations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Диалоги */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatConversation"][];
+                };
+            };
+            401: components["responses"]["E401"];
+        };
+    };
+    startChatConversation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatStartInput"];
+            };
+        };
+        responses: {
+            /** @description Диалог */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatConversation"];
+                };
+            };
+            401: components["responses"]["E401"];
+            404: components["responses"]["E404"];
+            422: components["responses"]["E422"];
+        };
+    };
+    chatMessages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Сообщения */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatMessage"][];
+                };
+            };
+            401: components["responses"]["E401"];
+            404: components["responses"]["E404"];
+            422: components["responses"]["E422"];
+        };
+    };
+    sendChatMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatMessageInput"];
+            };
+        };
+        responses: {
+            /** @description Сообщение */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatMessage"];
+                };
+            };
+            401: components["responses"]["E401"];
+            404: components["responses"]["E404"];
             422: components["responses"]["E422"];
         };
     };

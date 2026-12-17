@@ -8,7 +8,7 @@ from app.booking import available_starts
 from app.catalog import find_business, quote
 from app.company import photo_response, photo_url
 from app.db import get_db
-from app.models import BusinessHours, BusinessPhoto, Service
+from app.models import BusinessHours, BusinessPhoto, Membership, Service
 from app.payments import expire_overdue
 from app.schemas import PublicBusinessView
 from app.team import qualified
@@ -34,10 +34,21 @@ def public_business(slug: str, db: Session = Depends(get_db)):
         .order_by(BusinessHours.weekday)
         .all()
     )
+    owner_user_id = b.creator_id
+    if owner_user_id is None:
+        admin_membership = (
+            db.query(Membership)
+            .filter_by(business_id=b.id, role="admin")
+            .order_by(Membership.id)
+            .first()
+        )
+        if admin_membership is not None:
+            owner_user_id = admin_membership.user_id
     return dict(
         id=b.id,
         name=b.name,
         slug=slug,
+        owner_user_id=owner_user_id,
         mode=b.mode,
         timezone=b.timezone,
         address=b.address if b.mode == "at_business" else None,

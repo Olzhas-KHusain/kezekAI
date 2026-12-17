@@ -8,6 +8,140 @@ info:
 servers:
   - url: http://localhost:8000/api/v1
 paths:
+  /feedback:
+    post:
+      operationId: submitFeedback
+      security: [{SessionCookie: []}, {BearerToken: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/FeedbackInput'}
+      responses:
+        '201':
+          description: Отзыв принят
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FeedbackReceipt'}
+        '401': {$ref: '#/components/responses/E401'}
+        '403': {$ref: '#/components/responses/E403'}
+        '422': {$ref: '#/components/responses/E422'}
+        '429': {description: Лимит 5 отзывов за 10 минут на аккаунт}
+  /analytics/events:
+    post:
+      operationId: recordProductEvent
+      security: []
+      description: Public views and starts, authenticated daily activity. No read access.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ProductEvent'}
+      responses:
+        '200':
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: {const: ok}
+        '401': {$ref: '#/components/responses/E401'}
+        '403': {description: Origin forbidden}
+        '404': {description: No public page}
+        '409': {description: Missing matching journey}
+        '422': {$ref: '#/components/responses/E422'}
+        '429': {description: Rate limit exceeded}
+  /public/pricing/view:
+    post:
+      operationId: pricingView
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PricingView'}
+      responses:
+        '200':
+          description: Processing result
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                additionalProperties: false
+                properties:
+                  status: {type: string, enum: [ok, inactive]}
+        '422': {$ref: '#/components/responses/E422'}
+        '429': {description: Rate limit exceeded}
+  /public/pricing/click:
+    post:
+      operationId: pricingClick
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PricingClick'}
+      responses:
+        '200':
+          description: Processing result
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                additionalProperties: false
+                properties:
+                  status: {type: string, enum: [ok]}
+        '422': {$ref: '#/components/responses/E422'}
+        '429': {description: Rate limit exceeded}
+  /public/pricing/leads:
+    post:
+      operationId: pricingLead
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PricingLead'}
+      responses:
+        '200':
+          description: Processing result
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                additionalProperties: false
+                properties:
+                  status: {type: string, enum: [accepted, unavailable, inactive]}
+        '422': {$ref: '#/components/responses/E422'}
+        '429': {description: Rate limit exceeded}
+        '503': {description: Storage unavailable}
+  /public/pricing/confirm:
+    post:
+      operationId: pricingConfirmation
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PricingConfirmation'}
+      responses:
+        '200':
+          description: Processing result
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                additionalProperties: false
+                properties:
+                  status: {type: string, enum: [ok]}
+        '422': {$ref: '#/components/responses/E422'}
+        '429': {description: Rate limit exceeded}
   /public/directory:
     get:
       operationId: discoveryDirectory
@@ -199,6 +333,8 @@ paths:
   /auth/register:
     post:
       operationId: registerCustomer
+      parameters:
+        - {name: X-Journey, in: header, required: false, schema: {type: string, format: uuid}}
       summary: Создать клиента
       tags:
         - public
@@ -213,6 +349,8 @@ paths:
   /auth/register-owner:
     post:
       operationId: registerOwner
+      parameters:
+        - {name: X-Journey, in: header, required: false, schema: {type: string, format: uuid}}
       summary: Создать владельца и новый неопубликованный бизнес с графиком и выбранным шаблоном
       tags:
         - public
@@ -386,6 +524,7 @@ paths:
         - {BearerToken: []}
       x-role: customer
       parameters:
+        - {name: X-Journey, in: header, required: false, schema: {type: string, format: uuid}}
         - {name: Idempotency-Key, in: header, required: true, schema: {type: string, minLength: 8, maxLength: 120, description: Повтор от того же пользователя с тем же телом и маршрутом возвращает текущее состояние без повторных эффектов. Другое содержимое с тем же ключом даёт 409.}}
       requestBody:
         required: true
@@ -988,6 +1127,154 @@ paths:
         '404': {$ref: '#/components/responses/E404'}
         '409': {$ref: '#/components/responses/E409'}
         '422': {$ref: '#/components/responses/E422'}
+  /profile/me:
+    get:
+      operationId: myClientProfile
+      summary: Профиль текущего пользователя
+      security: [{SessionCookie: []}, {BearerToken: []}]
+      responses:
+        '200': {description: Профиль, content: {application/json: {schema: {$ref: '#/components/schemas/ClientProfile'}}}}
+        '401': {$ref: '#/components/responses/E401'}
+    put:
+      operationId: updateClientProfile
+      summary: Обновить профиль пользователя
+      security: [{SessionCookie: []}, {BearerToken: []}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ClientProfileInput'}}}}
+      responses:
+        '200': {description: Профиль, content: {application/json: {schema: {$ref: '#/components/schemas/ClientProfile'}}}}
+        '401': {$ref: '#/components/responses/E401'}
+        '422': {$ref: '#/components/responses/E422'}
+  /profile/me/photo:
+    post:
+      operationId: uploadClientPhoto
+      summary: Загрузить фото профиля
+      security: [{SessionCookie: []}, {BearerToken: []}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/PhotoInput'}}}}
+      responses:
+        '200': {description: Профиль, content: {application/json: {schema: {$ref: '#/components/schemas/ClientProfile'}}}}
+        '401': {$ref: '#/components/responses/E401'}
+        '422': {$ref: '#/components/responses/E422'}
+    get:
+      operationId: myClientPhoto
+      summary: Фото своего профиля
+      security: [{SessionCookie: []}, {BearerToken: []}]
+      responses:
+        '200': {description: Фото}
+        '401': {$ref: '#/components/responses/E401'}
+        '404': {$ref: '#/components/responses/E404'}
+    delete:
+      operationId: deleteClientPhoto
+      summary: Удалить фото профиля
+      security: [{SessionCookie: []}, {BearerToken: []}]
+      responses:
+        '200': {description: Профиль, content: {application/json: {schema: {$ref: '#/components/schemas/ClientProfile'}}}}
+        '401': {$ref: '#/components/responses/E401'}
+  /public/clients/{user_id}:
+    get:
+      operationId: publicClientProfile
+      summary: Публичный профиль пользователя
+      security: []
+      parameters:
+        - {name: user_id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200': {description: Профиль, content: {application/json: {schema: {$ref: '#/components/schemas/PublicClientProfile'}}}}
+        '404': {$ref: '#/components/responses/E404'}
+        '422': {$ref: '#/components/responses/E422'}
+  /public/clients/{user_id}/photo:
+    get:
+      operationId: publicClientPhoto
+      summary: Фото публичного профиля
+      security: []
+      parameters:
+        - {name: user_id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200': {description: Фото}
+        '404': {$ref: '#/components/responses/E404'}
+        '422': {$ref: '#/components/responses/E422'}
+  /history/bookings:
+    get:
+      operationId: clientHistory
+      summary: История записей и полученных услуг клиента
+      security: [{SessionCookie: []}, {BearerToken: []}]
+      responses:
+        '200': {description: История, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ClientHistoryItem'}}}}}
+        '401': {$ref: '#/components/responses/E401'}
+  /admin/clients:
+    get:
+      operationId: adminClients
+      summary: Клиенты бизнеса с агрегированной историей
+      tags: [admin]
+      security: [{SessionCookie: []}, {BearerToken: []}]
+      responses:
+        '200': {description: Клиенты, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/AdminClient'}}}}}
+        '401': {$ref: '#/components/responses/E401'}
+        '403': {$ref: '#/components/responses/E403'}
+  /admin/clients/{customer_id}/bookings:
+    get:
+      operationId: adminClientHistory
+      summary: История записей клиента в бизнесе
+      tags: [admin]
+      security: [{SessionCookie: []}, {BearerToken: []}]
+      parameters:
+        - {name: customer_id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200': {description: Записи клиента, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/AdminBooking'}}}}}
+        '401': {$ref: '#/components/responses/E401'}
+        '403': {$ref: '#/components/responses/E403'}
+        '422': {$ref: '#/components/responses/E422'}
+  /chat/users:
+    get:
+      operationId: chatUsers
+      summary: Найти пользователя для личного чата
+      security: [{SessionCookie: []}, {BearerToken: []}]
+      parameters:
+        - {name: q, in: query, required: true, schema: {type: string, minLength: 2, maxLength: 100}}
+      responses:
+        '200': {description: Найденные пользователи, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ChatUser'}}}}}
+        '401': {$ref: '#/components/responses/E401'}
+        '422': {$ref: '#/components/responses/E422'}
+  /chat/conversations:
+    get:
+      operationId: chatConversations
+      summary: Личные диалоги текущего пользователя
+      security: [{SessionCookie: []}, {BearerToken: []}]
+      responses:
+        '200': {description: Диалоги, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ChatConversation'}}}}}
+        '401': {$ref: '#/components/responses/E401'}
+    post:
+      operationId: startChatConversation
+      summary: Начать или открыть личный диалог с пользователем
+      security: [{SessionCookie: []}, {BearerToken: []}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ChatStartInput'}}}}
+      responses:
+        '200': {description: Диалог, content: {application/json: {schema: {$ref: '#/components/schemas/ChatConversation'}}}}
+        '401': {$ref: '#/components/responses/E401'}
+        '404': {$ref: '#/components/responses/E404'}
+        '422': {$ref: '#/components/responses/E422'}
+  /chat/conversations/{conversation_id}/messages:
+    get:
+      operationId: chatMessages
+      summary: Сообщения диалога с отметкой о прочтении
+      security: [{SessionCookie: []}, {BearerToken: []}]
+      parameters:
+        - {name: conversation_id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200': {description: Сообщения, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ChatMessage'}}}}}
+        '401': {$ref: '#/components/responses/E401'}
+        '404': {$ref: '#/components/responses/E404'}
+        '422': {$ref: '#/components/responses/E422'}
+    post:
+      operationId: sendChatMessage
+      summary: Отправить сообщение в личный диалог
+      security: [{SessionCookie: []}, {BearerToken: []}]
+      parameters:
+        - {name: conversation_id, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ChatMessageInput'}}}}
+      responses:
+        '201': {description: Сообщение, content: {application/json: {schema: {$ref: '#/components/schemas/ChatMessage'}}}}
+        '401': {$ref: '#/components/responses/E401'}
+        '404': {$ref: '#/components/responses/E404'}
+        '422': {$ref: '#/components/responses/E422'}
 components:
   securitySchemes:
     SessionCookie:
@@ -1020,6 +1307,43 @@ components:
       content:
         application/json: {schema: {$ref: '#/components/schemas/Error'}}
   schemas:
+    FeedbackInput:
+      type: object
+      additionalProperties: false
+      required: [category, description]
+      properties:
+        category: {type: string, enum: [bug, feature, usability, booking, pricing, general]}
+        description: {type: string, minLength: 5, maxLength: 1500, pattern: '^[^\s\x00][^\x00]*[^\s\x00]$'}
+    FeedbackReceipt:
+      type: object
+      additionalProperties: false
+      required: [id]
+      properties:
+        id: {type: string, format: uuid}
+    ProductEvent:
+      type: object
+      additionalProperties: false
+      required: [event, journey]
+      properties:
+        event: {type: string, enum: [page_view, booking_started, user_active]}
+        journey: {type: string, format: uuid, pattern: '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$'}
+        page: {type: string, enum: [home, catalog, company, booking, setup, pricing]}
+        slug: {type: string, maxLength: 100, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$'}
+        source: {type: string, enum: [direct, referral, campaign, unknown]}
+      if:
+        properties: {event: {const: page_view}}
+      then:
+        required: [page]
+        if:
+          properties: {page: {enum: [company, booking]}}
+        then: {required: [slug]}
+        else: {not: {required: [slug]}}
+      else:
+        maxProperties: 2
+    PricingView: {"additionalProperties": false, "properties": {"visitor": {"format": "uuid4", "title": "Visitor", "type": "string"}, "test": {"title": "Test", "type": "boolean"}, "plan": {"anyOf": [{"enum": ["Starter", "Business", "Pro"], "type": "string"}, {"type": "null"}], "default": null, "title": "Plan"}}, "required": ["visitor", "test"], "title": "PricingView", "type": "object"}
+    PricingClick: {"additionalProperties": false, "properties": {"visitor": {"format": "uuid4", "title": "Visitor", "type": "string"}, "test": {"title": "Test", "type": "boolean"}, "plan": {"enum": ["Starter", "Business", "Pro"], "title": "Plan", "type": "string"}, "intent": {"enum": ["demo", "pilot"], "title": "Intent", "type": "string"}}, "required": ["visitor", "test", "plan", "intent"], "title": "PricingClick", "type": "object"}
+    PricingLead: {"additionalProperties": false, "properties": {"visitor": {"format": "uuid4", "title": "Visitor", "type": "string"}, "test": {"title": "Test", "type": "boolean"}, "plan": {"enum": ["Starter", "Business", "Pro"], "title": "Plan", "type": "string"}, "intent": {"enum": ["demo", "pilot"], "title": "Intent", "type": "string"}, "city": {"enum": ["almaty", "other"], "title": "City", "type": "string"}, "business": {"enum": ["cleaning", "other"], "title": "Business", "type": "string"}, "team": {"maximum": 100000, "minimum": 1, "title": "Team", "type": "integer"}, "role": {"enum": ["owner", "admin", "other"], "title": "Role", "type": "string"}, "email": {"format": "email", "maxLength": 254, "title": "Email", "type": "string"}, "consent": {"title": "Consent", "type": "boolean"}}, "required": ["visitor", "test", "plan", "intent", "city", "business", "team", "role", "email", "consent"], "title": "PricingLead", "type": "object"}
+    PricingConfirmation: {"properties": {"token": {"pattern": "^[a-f0-9]{64}$", "title": "Token", "type": "string"}}, "required": ["token"], "title": "PricingConfirmation", "type": "object"}
     TelegramLanguageInput:
       type: object
       additionalProperties: false
@@ -1345,6 +1669,7 @@ components:
         photo_url: {type: [string, 'null'], maxLength: 300}
         hours: {type: array, items: {$ref: '#/components/schemas/HoursEntry'}}
         services: {type: array, items: {$ref: '#/components/schemas/Service'}}
+        owner_user_id: {type: [string, 'null'], format: uuid}
     EmployeeInput:
       type: object
       additionalProperties: false
@@ -1753,6 +2078,120 @@ components:
         payments: {type: string, enum: [configured, not_configured]}
         calendar: {type: string, enum: [not_configured]}
         maps: {type: string, enum: [not_configured]}
+    ClientProfileInput:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 160}
+        description: {type: [string, 'null'], maxLength: 2000}
+        city_id: {type: [integer, 'null'], minimum: 1}
+        phone: {type: [string, 'null'], maxLength: 40}
+        instagram: {type: [string, 'null'], maxLength: 300}
+        telegram: {type: [string, 'null'], maxLength: 300}
+        whatsapp: {type: [string, 'null'], maxLength: 300}
+        website: {type: [string, 'null'], maxLength: 300}
+        profile_visible: {type: boolean}
+    ClientProfile:
+      type: object
+      additionalProperties: false
+      required: [id, name, role, description, city_id, phone, instagram, telegram, whatsapp, website, profile_visible, photo_url]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        role: {type: string}
+        description: {type: [string, 'null']}
+        city_id: {type: [integer, 'null']}
+        phone: {type: [string, 'null']}
+        instagram: {type: [string, 'null']}
+        telegram: {type: [string, 'null']}
+        whatsapp: {type: [string, 'null']}
+        website: {type: [string, 'null']}
+        profile_visible: {type: boolean}
+        photo_url: {type: [string, 'null']}
+    PublicClientProfile:
+      type: object
+      additionalProperties: false
+      required: [id, name, description, city_id, phone, instagram, telegram, whatsapp, website, photo_url]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        description: {type: [string, 'null']}
+        city_id: {type: [integer, 'null']}
+        phone: {type: [string, 'null']}
+        instagram: {type: [string, 'null']}
+        telegram: {type: [string, 'null']}
+        whatsapp: {type: [string, 'null']}
+        website: {type: [string, 'null']}
+        photo_url: {type: [string, 'null']}
+    ClientHistoryItem:
+      type: object
+      additionalProperties: false
+      required: [id, business_name, service_name, total_price_kzt, start_at, end_at, status, payment_status, paid_at]
+      properties:
+        id: {type: string, format: uuid}
+        business_name: {type: string}
+        service_name: {type: string}
+        total_price_kzt: {type: integer}
+        start_at: {type: string, format: date-time}
+        end_at: {type: string, format: date-time}
+        status: {type: string}
+        payment_status: {type: string}
+        paid_at: {type: [string, 'null'], format: date-time}
+    AdminClient:
+      type: object
+      additionalProperties: false
+      required: [user_id, name, email, visits_completed, visits_cancelled, visits_total, total_spent_kzt, last_visit_at, next_visit_at]
+      properties:
+        user_id: {type: string, format: uuid}
+        name: {type: string}
+        email: {type: string, format: email}
+        visits_completed: {type: integer}
+        visits_cancelled: {type: integer}
+        visits_total: {type: integer}
+        total_spent_kzt: {type: integer}
+        last_visit_at: {type: [string, 'null'], format: date-time}
+        next_visit_at: {type: [string, 'null'], format: date-time}
+    ChatStartInput:
+      type: object
+      additionalProperties: false
+      required: [user_id]
+      properties:
+        user_id: {type: string, format: uuid}
+    ChatMessageInput:
+      type: object
+      additionalProperties: false
+      required: [body]
+      properties:
+        body: {type: string, minLength: 1, maxLength: 4000}
+    ChatUser:
+      type: object
+      additionalProperties: false
+      required: [id, name, role]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        role: {type: string, enum: [customer, employee, admin]}
+    ChatConversation:
+      type: object
+      additionalProperties: false
+      required: [id, user, last_message, last_message_at, unread_count]
+      properties:
+        id: {type: string, format: uuid}
+        user: {$ref: '#/components/schemas/ChatUser'}
+        last_message: {type: [string, 'null']}
+        last_message_at: {type: [string, 'null'], format: date-time}
+        unread_count: {type: integer, minimum: 0}
+    ChatMessage:
+      type: object
+      additionalProperties: false
+      required: [id, sender_id, body, created_at, read_at]
+      properties:
+        id: {type: string, format: uuid}
+        sender_id: {type: string, format: uuid}
+        body: {type: string}
+        created_at: {type: string, format: date-time}
+        read_at: {type: [string, 'null'], format: date-time}
     Error:
       type: object
       additionalProperties: false

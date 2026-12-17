@@ -8,6 +8,12 @@ on:
         type: choice
         default: prod
         options: [prod, dev]
+      target:
+        description: Sync shared integrations, prepare Pricing SMTP only, or schedule Pricing
+        required: true
+        type: choice
+        options: [integrations, prepare, schedule]
+        default: integrations
       restart_api:
         description: Restart the API so envFrom picks up the new values
         required: true
@@ -48,6 +54,12 @@ jobs:
           persist-credentials: false
       - name: Apply integrations Secret over SSH
         env:
+          PRICING_MODE: ${{ inputs.target }}
+          PRICING_START: ${{ vars.PRICING_START }}
+          PRICING_SMTP_HOST: ${{ secrets.PRICING_SMTP_HOST }}
+          PRICING_SMTP_FROM: ${{ secrets.PRICING_SMTP_FROM }}
+          PRICING_SMTP_USER: ${{ secrets.PRICING_SMTP_USER }}
+          PRICING_SMTP_PASSWORD: ${{ secrets.PRICING_SMTP_PASSWORD }}
           TARGET_ENV: ${{ inputs.environment }}
           RESTART_API: ${{ inputs.restart_api }}
           START_WORKER: ${{ inputs.start_whatsapp_worker }}
@@ -110,28 +122,39 @@ jobs:
           }
           trap cleanup EXIT
 
-          # Only non-empty values are written; the file never reaches git or a log.
-          add() {
-            local key=$1 value=${2:-}
-            [[ -z $value ]] && return 0
-            [[ $value == *$'\n'* ]] && { echo "::error::$key must be a single line"; exit 1; }
-            printf '%s=%s\n' "$key" "$value" >> "$payload"
-          }
-          add WHATSAPP_ACCESS_TOKEN "${WHATSAPP_ACCESS_TOKEN:-}"
-          add WHATSAPP_PHONE_ID "${WHATSAPP_PHONE_ID:-}"
-          add WHATSAPP_PHONE_NUMBER "${WHATSAPP_PHONE_NUMBER:-}"
-          add WHATSAPP_APP_SECRET "${WHATSAPP_APP_SECRET:-}"
-          add WHATSAPP_VERIFY_TOKEN "${WHATSAPP_VERIFY_TOKEN:-}"
-          add WHATSAPP_API_VERSION "${WHATSAPP_API_VERSION:-}"
-          add WHATSAPP_TEMPLATE "${WHATSAPP_TEMPLATE:-}"
-          add WHATSAPP_LANGUAGE "${WHATSAPP_LANGUAGE:-}"
-          add PAYMENTS_ENCRYPTION_KEY "${PAYMENTS_ENCRYPTION_KEY:-}"
-          add PUBLIC_API_URL "${PUBLIC_API_URL:-}"
-          add TWOGIS_API_KEY "${TWOGIS_API_KEY:-}"
-          add TELEGRAM_BOT_TOKEN "${TELEGRAM_BOT_TOKEN:-}"
-          add TELEGRAM_BOT_USERNAME "${TELEGRAM_BOT_USERNAME:-}"
-          add RESEND_API_KEY "${RESEND_API_KEY:-}"
-          add RESEND_FROM "${RESEND_FROM:-}"
+          secret=integrations
+          if [[ $PRICING_MODE == integrations ]]; then
+            # Only non-empty values are written; the file never reaches git or a log.
+            add() {
+              local key=$1 value=${2:-}
+              [[ -z $value ]] && return 0
+              [[ $value == *$'\n'* ]] && { echo "::error::$key must be a single line"; exit 1; }
+              printf '%s=%s\n' "$key" "$value" >> "$payload"
+            }
+            add WHATSAPP_ACCESS_TOKEN "${WHATSAPP_ACCESS_TOKEN:-}"
+            add WHATSAPP_PHONE_ID "${WHATSAPP_PHONE_ID:-}"
+            add WHATSAPP_PHONE_NUMBER "${WHATSAPP_PHONE_NUMBER:-}"
+            add WHATSAPP_APP_SECRET "${WHATSAPP_APP_SECRET:-}"
+            add WHATSAPP_VERIFY_TOKEN "${WHATSAPP_VERIFY_TOKEN:-}"
+            add WHATSAPP_API_VERSION "${WHATSAPP_API_VERSION:-}"
+            add WHATSAPP_TEMPLATE "${WHATSAPP_TEMPLATE:-}"
+            add WHATSAPP_LANGUAGE "${WHATSAPP_LANGUAGE:-}"
+            add PAYMENTS_ENCRYPTION_KEY "${PAYMENTS_ENCRYPTION_KEY:-}"
+            add PUBLIC_API_URL "${PUBLIC_API_URL:-}"
+            add TWOGIS_API_KEY "${TWOGIS_API_KEY:-}"
+            add TELEGRAM_BOT_TOKEN "${TELEGRAM_BOT_TOKEN:-}"
+            add TELEGRAM_BOT_USERNAME "${TELEGRAM_BOT_USERNAME:-}"
+            add RESEND_API_KEY "${RESEND_API_KEY:-}"
+            add RESEND_FROM "${RESEND_FROM:-}"
+
+          else
+            [[ $WORKER$TELEGRAM_WORKER$EMAIL_WORKER == 000 && $RESTART == 1 ]] || {
+              echo "::error::Pricing requires API restart and all worker flags off"
+              exit 1
+            }
+            secret=pricing
+            python3 scripts/pricing-config.py "$payload"
+          fi
 
           if [[ ! -s $payload ]]; then
             echo "::error::No integration secrets are configured for the $TARGET_ENV environment"
@@ -141,5 +164,5 @@ jobs:
 
           scp -q "${ssh_opts[@]}" "$payload" "$SSH_USER@$SERVER_HOST:$remote"
           ssh -T "${ssh_opts[@]}" "$SSH_USER@$SERVER_HOST" \
-            bash -s -- "kezekai-$TARGET_ENV" "$remote" "$RESTART" "$WORKER" "$TELEGRAM_WORKER" "$EMAIL_WORKER" \
+            bash -s -- "kezekai-$TARGET_ENV" "$remote" "$RESTART" "$WORKER" "$TELEGRAM_WORKER" "$EMAIL_WORKER" "$secret" \
             < scripts/sync-integrations.sh

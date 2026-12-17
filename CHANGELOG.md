@@ -2,6 +2,16 @@
 
 Все даты — по Алматы (UTC+5). Записи описывают только то, что действительно влито в `main`. Ссылки ведут на Issues и коммиты GitHub.
 
+## 2.3.0 — 17.12.2026
+
+Личный чат между пользователями.
+
+### Добавлено
+
+- Личный чат между любыми активными пользователями: поиск людей, диалоги, непрочитанные и прочитанные сообщения; уведомление в Telegram только с именем отправителя, без текста сообщения. ([#131](https://github.com/Olzhas-KHusain/kezekAI/issues/131))
+- История записей и полученных услуг для клиента; история клиентов для бизнеса с агрегированными визитами, суммами и раскрываемой историей записей. ([#133](https://github.com/Olzhas-KHusain/kezekAI/issues/133))
+- Профили клиентов с фото, описанием, городом, контактами, настройкой видимости, редактированием в кабинете и публичной страницей `/client/{id}`. ([#135](https://github.com/Olzhas-KHusain/kezekAI/issues/135))
+
 ## 2.2.0 — 16.12.2026
 
 Языки, тёмная тема, профиль компании, сброс и показ пароля, ранний перенос записи, Resend и живой 2GIS.
@@ -12,12 +22,14 @@
 - Публичная страница компании `/company/{slug}` с фото, описанием, контактами, ссылками и часами работы. ([#92](https://github.com/Olzhas-KHusain/kezekAI/issues/92))
 - Сброс пароля кодом через Telegram-бота и смена пароля в кабинете; показ пароля по кнопке во всех полях пароля. ([#93](https://github.com/Olzhas-KHusain/kezekAI/issues/93), [#104](https://github.com/Olzhas-KHusain/kezekAI/issues/104))
 - Ранний перенос: ожидание более раннего времени и предложение при освобождении слота у того же сотрудника; уведомления в Telegram и на почту. ([#107](https://github.com/Olzhas-KHusain/kezekAI/issues/107))
-- Resend как третий внешний API: письма о записи через очередь `email_deliveries` и worker. Ключ добавлен в секреты prod/dev; живая отправка ждёт подтверждения домена. ([#111](https://github.com/Olzhas-KHusain/kezekAI/issues/111))
+- Resend как третий внешний API: письма о записи через очередь `email_deliveries` и worker. Ключ добавлен в секреты prod/dev; домен `kezekai.kz` подтверждён, живая отправка проверена 16.12.2026 (Resend HTTP 200). ([#111](https://github.com/Olzhas-KHusain/kezekAI/issues/111))
 - Работающий 2GIS Catalog API для определения города с локальным fallback; dev-окружение обновляется из `main`. ([#60](https://github.com/Olzhas-KHusain/kezekAI/issues/60))
 
 ### Исправлено
 
 - Аудит документации: README, SPEC, PLAN и инструкция по интеграциям приведены к текущему состоянию; предложения раннего переноса скрываются для прошедших записей. ([#113](https://github.com/Olzhas-KHusain/kezekAI/issues/113))
+- Resend API: явный `User-Agent: KezekAI-email/1.0` в worker и тестовом workflow — Cloudflare отклонял прежний User-Agent с `403 error code 1010`. Добавлен ручной workflow `Resend test`. ([#116](https://github.com/Olzhas-KHusain/kezekAI/issues/116))
+- Ранний перенос записи пересчитывает и письмо-напоминание в `email_deliveries` на новое время. ([#120](https://github.com/Olzhas-KHusain/kezekAI/issues/120))
 
 ## 2.1.0 — 15.12.2026
 

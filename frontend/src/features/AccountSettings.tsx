@@ -1,3 +1,4 @@
+import { FeedbackForm } from './FeedbackForm'
 import { useState, type FormEvent } from 'react'
 import { api, issue, useData, type User } from '../api'
 import { ErrorBox, PasswordInput } from '../components/Common'
@@ -34,6 +35,7 @@ export function AccountSettings({ user }: { user: User }) {
 
   return (
     <>
+    <FeedbackForm key={user.id} />
     <details className="card">
       <summary>{t('account.security')}</summary>
       <p>

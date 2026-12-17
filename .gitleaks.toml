@@ -1,0 +1,16 @@
+# Gitleaks configuration for KezekAI.
+# The default ruleset is extended. The allowlist covers only reviewed false
+# positives: vendored gstack tests/patterns, synthetic test values and image tags.
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Reviewed false positives in vendored source and test fixtures"
+paths = [
+  '''^\.agents/skills/gstack/(test|browse/test)/''',
+  '''^\.agents/skills/gstack/(lib/redact-patterns\.ts|bin/gstack-design-md\.ts|extension/manifest\.json|supabase/config\.sh)$''',
+  '''^backend/tests/test_product_analytics\.py$''',
+  '''^compose\.e2e\.yaml$''',
+  '''^docs/qa/v2\.md$''',
+]

@@ -31,3 +31,15 @@ jobs:
       - run: npm --prefix frontend run typegen
       - run: git diff --exit-code -- frontend/src/api/generated.d.ts
       - run: npm --prefix frontend run build
+
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Scan git history for secrets (Gitleaks)
+        run: |
+          curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.28.0/gitleaks_8.28.0_linux_x64.tar.gz | tar -xz gitleaks
+          ./gitleaks git --config .gitleaks.toml --no-banner --redact --verbose

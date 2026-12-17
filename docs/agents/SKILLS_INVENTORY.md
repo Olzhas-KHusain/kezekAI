@@ -1,212 +1,79 @@
 # Agent Skills Inventory
 
-## Overview
+**Updated:** 2026-12-17 (Asia/Almaty)
 
-KezekAI contains 24 skill directories:
+The repository contains 20 upstream skill snapshots (copied from the owner's
+approved local installation), 3 original project skills in `.agents/skills/`,
+and one vendored source snapshot of `garrytan/gstack`. Machine-readable entries
+are in [`skills-lock.json`](../../skills-lock.json) at the repository root.
+A directory being present does not verify its upstream origin, revision, license
+or successful execution. Where a source is unknown, it stays explicit below.
 
-- 20 owner-approved external skills.
-- 3 custom project skills.
-- 1 gstack source snapshot.
+## Custom project skills
 
-Nineteen external skills have been matched against upstream
-GitHub revisions. Their sources, revisions, licenses,
-and local paths are recorded in `skills-lock.json`.
+| Skill | Purpose | Evidence of use |
+|---|---|---|
+| [`booking-rules`](../../.agents/skills/booking-rules/SKILL.md) | Availability, price/duration/buffer, atomic reservation and reassignment rules | `PROGRESS.md` 16–17.12: early slot (#107), pricing (#102), analytics (#130); tests `test_early_slot.py`, `test_booking*.py`, `test_pricing.py`; `backend/app/booking.py`, `reservations.py` |
+| [`role-access`](../../.agents/skills/role-access/SKILL.md) | Server-side tenant and role boundaries for customer, employee, admin | `PROGRESS.md` 16–17.12: #19, #102, #107, #130; foreign-access tests in `backend/tests/`; `backend/app/security.py` |
+| [`status-flow`](../../.agents/skills/status-flow/SKILL.md) | Booking and job status transitions, cancellation and start races | `PROGRESS.md` 16–17.12: #107, #130; `backend/app/workflow.py`, `test_workflow.py` |
 
-Matching revisions were identified by comparing Git
-objects. The original installation revisions remain unknown.
+All three are owner-approved, project-authored skills (
+`source: "custom project skill"`, `license: "project-authored"` in
+`skills-lock.json`).
 
-## Verified External Skills
+## Upstream snapshots
 
-| Skill | GitHub source | License | Purpose |
+Source URL, revision and license are recorded only where the snapshot contains
+that metadata. "Not recorded" means the information was not found in the copy
+and must not be guessed.
+
+| Skill | Purpose (from SKILL.md) | Source / revision / license | Evidence of use in this repo |
 |---|---|---|---|
-| agent-browser | [vercel-labs/agent-browser](https://github.com/vercel-labs/agent-browser) | Apache-2.0 | Browser automation and UI verification |
-| brainstorming | [obra/superpowers](https://github.com/obra/superpowers) | MIT | Explore requirements and design alternatives |
-| code-review | [mattpocock/skills](https://github.com/mattpocock/skills) | MIT | Review implementation quality |
-| codebase-design | [mattpocock/skills](https://github.com/mattpocock/skills) | MIT | Improve codebase architecture |
-| domain-modeling | [mattpocock/skills](https://github.com/mattpocock/skills) | MIT | Define domain concepts and relationships |
-| frontend-design | [anthropics/skills](https://github.com/anthropics/skills) | Apache-2.0 | Design frontend interfaces |
-| grill-me | [mattpocock/skills](https://github.com/mattpocock/skills) | MIT | Clarify requirements through questions |
-| grill-with-docs | [mattpocock/skills](https://github.com/mattpocock/skills) | MIT | Clarify decisions and document them |
-| implement | [mattpocock/skills](https://github.com/mattpocock/skills) | MIT | Implement specifications with tests and review |
-| research | [mattpocock/skills](https://github.com/mattpocock/skills) | MIT | Research primary sources and document findings |
-| systematic-debugging | [obra/superpowers](https://github.com/obra/superpowers) | MIT | Diagnose root causes of software defects |
-| tdd | [mattpocock/skills](https://github.com/mattpocock/skills) | MIT | Test-driven development |
-| verification-before-completion | [obra/superpowers](https://github.com/obra/superpowers) | MIT | Verify results before reporting completion |
-| webapp-testing | [anthropics/skills](https://github.com/anthropics/skills) | Apache-2.0 | Browser-based web application testing |
-| writing-plans | [obra/superpowers](https://github.com/obra/superpowers) | MIT | Create structured implementation plans |
-| skill-creator | [anthropics/skills](https://github.com/anthropics/skills) | Apache-2.0 | Skill creation and evaluation |
-| subagent-driven-development | [obra/superpowers](https://github.com/obra/superpowers) | MIT | Independent implementation and review |
-| to-spec | [mattpocock/skills](https://github.com/mattpocock/skills) | MIT | Specification preparation |
-| triage | [mattpocock/skills](https://github.com/mattpocock/skills) | MIT | Issue classification and preparation |
+| `agent-browser` | Browser automation CLI for agents | Not recorded | No recorded use |
+| `brainstorming` | Explore intent before creative work | Not recorded | Used for `docs/superpowers/plans/2026-12-14-observability.md` plan (`PROGRESS.md`, 15.12) |
+| `code-review` | Two-axis review: standards and spec | Not recorded | Internal self-review for #130 and local review of `docs/qa/oncall-responder.md`; no independent developer review |
+| `codebase-design` | Deep-module design vocabulary | Not recorded | No recorded use |
+| `domain-modeling` | Domain model, glossary and ADR discipline | Not recorded | No recorded use |
+| `frontend-design` | Visual direction and UI design | Not recorded; `LICENSE.txt` in skill folder | #92 company page, #95 dark theme, #102 pricing UI, redesign passes (`PROGRESS.md`, `docs/redesign-report.md`) |
+| `grill-me` | Structured questioning of a plan | Not recorded | No recorded use |
+| `grill-with-docs` | Question a plan against project docs | Not recorded | No recorded use |
+| `implement` | Bounded implementation workflow | Not recorded | #93 Telegram password reset (`PROGRESS.md`, 16.12) |
+| `research` | Evidence lookup and synthesis | Not recorded | #127 CusDev synthesis matched against code/spec (`PROGRESS.md`, 17.12) |
+| `skill-creator` | Create and refine skills | Not recorded; `LICENSE.txt` in skill folder | No recorded use |
+| `subagent-driven-development` | Plan execution with isolated sub-agents | Not recorded | Referenced in `docs/superpowers/plans/2026-12-12-kezekai-booking-v1.md`; no recorded execution evidence |
+| `systematic-debugging` | Reproduce and trace root causes | Not recorded | #102 Alembic/import conflict, observability routing fix, #130 rate-limit/E2E ordering (`PROGRESS.md`) |
+| `tdd` | Test-first implementation | Not recorded | #24 payments, #102 pricing, #107 early slot, #111 email, #130 analytics, #135 profiles (`PROGRESS.md`) |
+| `to-spec` | Turn a request into a spec | Not recorded | No recorded use |
+| `triage` | Triage incoming issues and feedback | Not recorded | No recorded use |
+| `verification-before-completion` | Run checks before reporting completion | Not recorded | Many entries in `PROGRESS.md` (#102, #107, #111, #130, #135) and `docs/qa/oncall-responder.md` |
+| `web-design-guidelines` | Web interface guidelines | <https://github.com/vercel-labs/web-interface-guidelines/blob/434b7f91364665f2f733b310ec54809bf8f37937/command.md>, revision `434b7f91364665f2f733b310ec54809bf8f37937`, version 1.1.0, license not recorded in SKILL.md | Read during logo work; UI audit not required (`PROGRESS.md`, 16.12) |
+| `webapp-testing` | Browser testing of web apps | Not recorded; `LICENSE.txt` in skill folder | #102 navigation/pricing checks, #130 browser paths, redesign checks (`PROGRESS.md`) |
+| `writing-plans` | Write implementation plans | Not recorded | Plans `docs/plans/resend-email.md`, `early-slot-offer.md`, `2026-12-14-observability.md`, translations (#100) (`PROGRESS.md`) |
 
-Exact matching commits and upstream paths are recorded
-in [skills-lock.json](../../skills-lock.json).
-
-## Provenance Verification
-
-Verification performed on 2026-12-15 for Issue #1:
-
-- Compared fifteen SKILL.md files against upstream Git blobs.
-- Compared all 47 files across fifteen skill directories.
-- Twelve directory trees matched upstream exactly.
-- Three directory trees differed only in executable permissions
-  at their selected matching upstream revisions.
-- Restored executable permissions for four scripts:
-  - brainstorming/scripts/start-server.sh
-  - brainstorming/scripts/stop-server.sh
-  - systematic-debugging/find-polluter.sh
-  - webapp-testing/scripts/with_server.py
-- Matched the existing webapp-testing copyright notice
-  against a newer upstream revision.
-- Preserved original upstream license texts.
-- Validated skills-lock.json after updating fifteen entries.
-
-Content verification does not establish successful
-runtime execution or actual historical usage.
-
-### Additional verification on 2026-12-16
-
-- Verified four additional external skills and 40 files.
-- Restored eleven executable permissions.
-- Total: 19 verified external skills and 87 files.
-- Automated verification completed successfully.
-- Independently matched the Vercel guidelines reference
-  against its pinned upstream revision.
-
-## License Files
-
-- [Agent Browser — Apache-2.0](licenses/agent-browser-LICENSE.txt)
-- [Superpowers — MIT](licenses/superpowers-LICENSE.txt)
-- [Matt Pocock Skills — MIT](licenses/mattpocock-skills-LICENSE.txt)
-- [Frontend Design — Apache-2.0](../../.agents/skills/frontend-design/LICENSE.txt)
-- [Webapp Testing — Apache-2.0](../../.agents/skills/webapp-testing/LICENSE.txt)
-
-- [Skill Creator - Apache-2.0](../../.agents/skills/skill-creator/LICENSE.txt)
-
-The copied upstream license texts are preserved without
-modification. Full redistribution compliance has not
-been independently established.
-
-## Documented Actual Usage Evidence
-
-The following usage records combine historical evidence from
-[PROGRESS.md](../../PROGRESS.md) and new Issue #1 evidence reports.
-
-| Skill | Recorded application | Evidence |
-|---|---|---|
-| brainstorming | Observability planning | [Issue #30](https://github.com/Olzhas-KHusain/kezekAI/issues/30), observability plan |
-| frontend-design | V1 interfaces and public catalog | [Issue #12](https://github.com/Olzhas-KHusain/kezekAI/issues/12), [Issue #18](https://github.com/Olzhas-KHusain/kezekAI/issues/18) |
-| writing-plans | V1 and observability implementation plans | Issues #12 and #30 |
-| verification-before-completion | Build and implementation verification | Issues #12 and #30 |
-| tdd | Booking rules and PostgreSQL tests | Issue #12 |
-| webapp-testing | Browser acceptance testing | Issue #12 |
-| systematic-debugging | FastAPI route compatibility diagnosis | Issue #30 |
-| code-review | Independent Standards and Spec reviews using parallel Codex sub-agents | [Issue #1 Code Review Report](evidence/issue-1-code-review.md) |
-| codebase-design | Architecture review and comparison of three independently proposed interfaces | [Issue #1 Codebase Design Report](evidence/issue-1-codebase-design.md) |
-| agent-browser | Public website smoke testing and mobile viewport verification | [Issue #1 Agent Browser Report](evidence/issue-1-agent-browser.md) |
-| research | OpenTelemetry incident diagnosis research using a fresh background agent and primary sources | [Issue #1 Research Report](evidence/issue-1-research.md) |
-
-### Supporting artifacts
-
-- [V1 implementation plan](../superpowers/plans/2026-12-12-kezekai-booking-v1.md)
-- [Observability plan](../superpowers/plans/2026-12-14-observability.md)
-- [V1 UI decisions](../product/v1-ui.md)
-- [V1 QA report](../qa/v1.md)
-- [V2 QA report](../qa/v2.md)
-- [PR #14](https://github.com/Olzhas-KHusain/kezekAI/pull/14)
-
-Eleven external skills have documented usage evidence:
-
-- Seven historical usage records are project-reported.
-- Three skills were directly exercised on 2026-12-15:
-  code-review, codebase-design, and agent-browser.
-
-The research skill was directly exercised on 2026-12-16.
-
-Eight other provenance-verified external skills do not yet
-have complete usage evidence.
-
-### Partial usage evidence
-
-The domain-modeling skill was used for domain analysis and
-glossary preparation. Final domain decisions remain unresolved.
-This skill is not included in the eleven completed usage records.
-
-- [Domain Modeling Report](evidence/issue-1-domain-modeling.md)
-- [Proposed Glossary](evidence/proposed-glossary.md)
-
-## Runtime Dependencies and Limitations
-
-| Skill | Dependency | Status |
-|---|---|---|
-| grill-me | grilling | Missing from project skill directories |
-| grill-with-docs | grilling, domain-modeling | grilling missing; domain-modeling present |
-| implement | tdd, code-review | Both present; execution not verified |
-| research | Background agent with fresh context | Execution documented in Issue #1 Research Report |
-
-Agent Browser CLI 0.45.1 and Chrome 159.0.8154.59
-were installed locally for public UI smoke testing.
-No new project runtime dependencies were added.
-
-## Remaining External Skills
-
-| Skill | Provenance status |
-|---|---|
-| web-design-guidelines | Bundled reference independently verified; wrapper provenance and license pending |
-
-## Custom Project Skills
-
-| Skill | Purpose | Documented usage |
-|---|---|---|
-| booking-rules | Booking, scheduling and reservation rules | Issue #12 |
-| role-access | Authorization and tenant isolation | Issue #12; updated in Issue #19 |
-| status-flow | Booking and job status transitions | Issue #12 |
-
-All three skills are project-authored and stored under
-`.agents/skills/`.
+The `.agents/skills/` directory also contains `gstack`, described separately
+below; it is not counted as one of the 20 upstream snapshots.
 
 ## gstack
 
-The full upstream source snapshot is vendored at
-`.agents/skills/gstack/`.
+The full upstream source snapshot is vendored at `.agents/skills/gstack/` from
+`garrytan/gstack`, version `1.110.3.0`, revision
+`dcd1627d952db2312b8102c971fa62ad8815a705`, MIT. This is source, not a
+successfully generated Codex installation. Official setup was attempted and
+blocked by a Git Bash initialization error; the four requested gstack slash
+commands (`/office-hours`, `/plan-ceo-review`, `/plan-design-review`,
+`/plan-eng-review`) were not run. The files in `docs/product/office-hours.md`,
+`ceo-review.md`, `design-review.md`, `eng-review.md` and
+`docs/product/gstack-retrospective/` are retrospective outputs, not evidence of
+skill execution. See `docs/product/gstack-run.md`.
 
-- Source: https://github.com/garrytan/gstack
-- Version: 1.110.3.0
-- Revision: dcd1627d952db2312b8102c971fa62ad8815a705
-- License: MIT
-- Status: vendored source snapshot; successful Codex setup
-  subsequently reported by the project.
-- Four V2 reviews are documented through read-only Codex CLI:
-  office-hours, plan-ceo-review, plan-design-review,
-  and plan-eng-review.
+## Next verification work
 
-The original failed setup remains historical evidence.
-Native slash-command execution and pre-code timing
-are not independently verified.
-
-See [gstack execution report](../product/gstack-run.md).
-
-gstack is excluded from the external skill count.
-
-## Remaining Work
-
-- Verify provenance for the remaining external skills.
-- Resolve missing runtime dependencies.
-- Extend usage evidence beyond the eleven documented skills.
-- Resolve outstanding domain-modeling decisions.
-- Address the remaining skill categories requested in Issue #1.
-- Verify remaining license and notice obligations.
-- Keep Issue #1 open until its acceptance criteria
-  are satisfied.
-
-## Thematic Coverage Audit — 2026-12-16
-
-Eight additional external skill candidates have been identified
-for the remaining categories in Issue #1.
-
-See [External Skills Candidate Audit](SKILLS_CANDIDATE_AUDIT.md)
-for upstream revisions, estimated sizes, license findings,
-and integration limitations.
-
-The candidates are not installed and are excluded from
-the verified external skill count.
+1. Find original metadata for each local snapshot without changing files or
+   assuming a likely same-name repository.
+2. Verify source license/revision and retain notices before redistributing an
+   upstream copy.
+3. Record concrete skill use and checks in linked issues/PRs; keep QA evidence
+   separate from instructions in a skill.
+4. Add missing evidence for skills with no recorded use, or remove unused
+   snapshots from the approved install.
+5. Keep Issue #1 open until its acceptance criteria are verified.
